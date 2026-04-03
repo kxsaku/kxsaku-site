@@ -465,15 +465,11 @@
     </div>
   </div>
 
-  <script src="/vendor/supabase-js.min.js"></script>
+  <script src="/vendor/supabase-js.min.js" defer></script>
   <script type="module">
-    import { createClient } from "/vendor/supabase-esm.js";
+    import { createSupabaseClient, SUPABASE_URL, SUPABASE_ANON_KEY } from "/shared.js";
 
-    // Keep these consistent with your other pages
-    const SUPABASE_URL = "https://api.kxsaku.com";
-    const SUPABASE_ANON_KEY = "eyJhbGciOiAiSFMyNTYiLCAidHlwIjogIkpXVCJ9.eyJyb2xlIjogImFub24iLCAiaXNzIjogInN1cGFiYXNlIiwgImlhdCI6IDE3NzQ1ODk3MDQsICJleHAiOiAyMDg5OTQ5NzA0fQ.6a6MgSOWpvsLl86OtTPOPTrndiIz4WwGlVDzPrc8CtM";
-
-    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const supabase = createSupabaseClient();
 
     const msg = document.getElementById("msg");
     const emailEl = document.getElementById("email");
