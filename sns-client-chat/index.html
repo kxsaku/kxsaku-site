@@ -1,15 +1,29 @@
-<!-- TODO: Consider SPA migration — this file is 3900+ lines of inline JS -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <title>SNS · Client Chat (Admin)</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://esm.sh https://cdn.quilljs.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.quilljs.com; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com; font-src 'self'; frame-src https://js.stripe.com; frame-ancestors 'none';" />
-  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-  <meta name="referrer" content="strict-origin-when-cross-origin" />
-<link rel="stylesheet" href="/styles.min.css" />
-  <link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://esm.sh; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com;" />
+  <script>
+  (function () {
+    // If user explicitly chose desktop, do not redirect
+    if (localStorage.getItem("sns_force_desktop") === "1") return;
+
+    // phone-ish: small viewport + touch
+    var isPhone = window.matchMedia("(max-width: 740px)").matches &&
+                  ("ontouchstart" in window || navigator.maxTouchPoints > 0);
+
+    // avoid loops
+    var alreadyMobile = location.pathname.endsWith("/sns-client-chat/mobile.html");
+
+    if (isPhone && !alreadyMobile) {
+      location.replace("/sns-client-chat/mobile.html");
+    }
+  })();
+  </script>
+
+  <link rel="stylesheet" href="/styles.css" />
 
   <style>
     /* ===========================================
@@ -30,24 +44,6 @@
       --r-md: 16px;
     }
 
-    /* Page entry animations */
-    @keyframes slideInUp {
-      from { opacity: 0; transform: translateY(20px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes slideInLeft {
-      from { opacity: 0; transform: translateX(-20px); }
-      to { opacity: 1; transform: translateX(0); }
-    }
-    @keyframes slideInRight {
-      from { opacity: 0; transform: translateX(20px); }
-      to { opacity: 1; transform: translateX(0); }
-    }
-    @keyframes scaleIn {
-      from { opacity: 0; transform: scale(0.95); }
-      to { opacity: 1; transform: scale(1); }
-    }
-
     /* Chat page body - full height, no scroll (internal scrolls only) */
     body {
       overflow: hidden;
@@ -62,41 +58,7 @@
       gap: 1.15rem;
     }
 
-    /* Page header enhanced */
-    .page-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 1.5rem;
-      flex-wrap: wrap;
-      flex: 0 0 auto;
-      animation: slideInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-
-    .page-header h1 {
-      margin: 0;
-      font-size: 1.5rem;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      animation: slideInLeft 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-
-    .page-header .sub {
-      margin-top: 0.4rem;
-      color: var(--muted);
-      animation: slideInLeft 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-      animation-delay: 50ms;
-    }
-
-    .page-header-actions {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      flex-wrap: wrap;
-      animation: slideInRight 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-
-    /* Override toprow for flex-start alignment (legacy support) */
+    /* Override toprow for flex-start alignment */
     .toprow {
       align-items: flex-start;
       flex: 0 0 auto;
@@ -111,21 +73,16 @@
     /* Card override for chat layout */
     .card {
       margin-top: 0;
-      background: linear-gradient(165deg, rgba(15, 10, 45, 0.92), rgba(8, 5, 28, 0.88));
+      background: var(--glass);
       border: 1px solid rgba(130, 106, 255, 0.28);
       border-radius: var(--r-xl);
-      box-shadow:
-        0 25px 80px rgba(0, 0, 0, 0.55),
-        0 0 0 1px rgba(255, 255, 255, 0.03) inset,
-        0 1px 0 rgba(255, 255, 255, 0.05) inset;
-      backdrop-filter: blur(20px);
+      box-shadow: var(--shadow-lg);
+      backdrop-filter: blur(16px);
       padding: 1.05rem;
       position: relative;
       overflow: hidden;
       flex: 1 1 auto;
       min-height: 0;  /* critical for internal scrolling */
-      animation: scaleIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-      animation-delay: 100ms;
     }
 
     /* Ambient “breathing” glow */
@@ -341,76 +298,6 @@
     .msg.deleted{
       background: rgba(15,10,55,.28);
       border-color: rgba(255,98,98,.28);
-    }
-    .msg.broadcast{
-      max-width: 100%;
-      background: linear-gradient(180deg, rgba(255,170,100,.15), rgba(15,10,55,.45));
-      border-color: rgba(255,170,100,.28);
-      position: relative;
-    }
-    .msg.broadcast::before{
-      content: "BROADCAST";
-      position: absolute;
-      top: -8px;
-      left: 12px;
-      background: rgba(255,170,100,.9);
-      color: #1a0f00;
-      font-size: 0.65rem;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-      letter-spacing: 0.08em;
-    }
-
-    /* Broadcast composer styles */
-    .broadcast-composer{
-      padding: 1.5rem;
-      border-radius: 18px;
-      border: 1px solid rgba(255,170,100,.28);
-      background: rgba(15,10,55,.45);
-      margin: 1rem;
-    }
-    .broadcast-composer h3{
-      margin: 0 0 0.5rem;
-      font-size: 0.9rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: rgba(255,170,100,.95);
-    }
-    .broadcast-composer .muted{
-      margin-bottom: 1rem;
-      font-size: 0.85rem;
-      color: rgba(244,240,255,.65);
-    }
-    #broadcastEditor{
-      height: 200px;
-      background: rgba(9,6,34,.60);
-      border-radius: 14px;
-      margin-bottom: 1rem;
-    }
-    #broadcastEditor .ql-toolbar{
-      border-radius: 14px 14px 0 0;
-      border-color: rgba(129,118,255,.22);
-      background: rgba(15,10,55,.55);
-    }
-    #broadcastEditor .ql-container{
-      border-radius: 0 0 14px 14px;
-      border-color: rgba(129,118,255,.22);
-      font-size: 0.95rem;
-    }
-    #broadcastEditor .ql-editor{
-      color: var(--ink);
-      min-height: 120px;
-    }
-    #broadcastEditor .ql-editor.ql-blank::before{
-      color: rgba(244,240,255,.45);
-      font-style: normal;
-    }
-    .broadcast-actions{
-      display: flex;
-      gap: 0.65rem;
-      justify-content: flex-end;
-      flex-wrap: wrap;
     }
 
     .msg .text{ white-space:pre-wrap; line-height:1.35; font-size:.92rem; }
@@ -1301,78 +1188,21 @@
     }
     .pickItem:hover{ border-color: rgba(179,124,255,.34); }
 
-
-    /* ===== MOBILE RESPONSIVE ===== */
-    @media (max-width: 768px) {
-      /* Mobile layout adjustments */
-      .wrap {
-        width: min(640px, calc(100% - 1.25rem));
-        padding-left: 0;
-        padding-right: 0;
-      }
-
-      /* Stack desktop toprow vertically */
-      .toprow {
-        flex-direction: column;
-        align-items: stretch;
-        gap: .75rem;
-      }
-
-      /* Stack desktop button rows */
-      .btnrow {
-        flex-wrap: wrap;
-      }
-
-      /* Table responsive: stack cells on mobile */
-      table { border-collapse: collapse; }
-      thead { display: none; }
-      tbody, tr, td { display: block; width: 100%; }
-      tr {
-        border-radius: 16px;
-        border: 1px solid rgba(196,181,253,.10);
-        background: rgba(0,0,0,.16);
-        margin-bottom: .75rem;
-        overflow: hidden;
-      }
-      td {
-        padding: .85rem .9rem;
-        border-top: 1px solid rgba(196,181,253,.08);
-        border-bottom: none;
-      }
-      tr td:first-child { border-top: none; }
-
-      /* Detail grid stacks to single column */
-      .detail-grid { grid-template-columns: 1fr; }
-      .full { grid-column: 1; }
-
-      /* Toolbar stacks */
-      .toolbar { flex-direction: column; gap: .5rem; }
-      .toolbar-left, .toolbar-right { flex-wrap: wrap; }
-
-      /* Actions full-width on mobile */
-      .actions { flex-direction: column; }
-      .actions .btn { width: 100%; }
-    }
-
-
-  </style>
+</style>
 </head>
 
 <body>
-<a href="#main-content" class="skip-link">Skip to content</a>
-
-  <div class="wrap" id="main-content">
-    <!-- Page Header -->
-    <header class="page-header">
+  <div class="wrap">
+    <div class="toprow">
       <div>
         <h1>SNS CLIENT CHAT</h1>
         <div class="sub">Admin-only messaging terminal</div>
       </div>
 
-      <div class="page-header-actions">
+      <div class="top-actions">
         <span class="pill" id="whoami">Signed in: —</span>
 
-        <a class="icon-btn" href="/sns-admin/" title="Back to Admin" aria-label="Back to Admin">
+        <a class="icon-btn" href="/sns-admin/" title="Back to Admin">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M15 18l-6-6 6-6"/>
           </svg>
@@ -1380,7 +1210,7 @@
 
         <button class="btn btn-soft" id="logoutBtn" type="button">Logout</button>
       </div>
-    </header>
+    </div>
 
     <div class="card">
       <div class="layout">
@@ -1410,14 +1240,14 @@
               <div class="errline" id="chatErr"></div>
             </div>
             <div class="chat-actions" style="position:relative;">
-              <a class="icon-btn" id="homeBtn" href="javascript:void(0)" title="Home" aria-label="Home">
+              <a class="icon-btn" id="homeBtn" href="javascript:void(0)" title="Home">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M3 10.5L12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1v-10.5z"/>
                 </svg>
               </a>
 
               <div class="menu-wrap">
-                <button class="icon-btn" id="menuBtn" type="button" title="Menu" aria-label="Menu">
+                <button class="icon-btn" id="menuBtn" type="button" title="Menu">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M4 6h16M4 12h16M4 18h16"/>
                   </svg>
@@ -1449,7 +1279,7 @@
               <div class="replybar-title">Replying to</div>
               <div class="replybar-snippet" id="replySnippet">—</div>
             </div>
-            <button class="icon-btn icon-btn-sm" id="replyCancel" type="button" title="Cancel reply" aria-label="Cancel reply">
+            <button class="icon-btn icon-btn-sm" id="replyCancel" type="button" title="Cancel reply">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M18 6L6 18M6 6l12 12"/>
               </svg>
@@ -1461,7 +1291,6 @@
             <button class="btn btn-soft" id="chatAttachBtn" type="button" disabled>Attach</button>
 
             <div class="box">
-              <label for="composer" class="sr-only">Type your message</label>
               <textarea id="composer" placeholder="Type a message…"></textarea>
             </div>
 
@@ -1489,7 +1318,7 @@
   <!-- Login overlay -->
   <div class="overlay" id="loginOverlay" style="display:none;">
     <div class="login-card">
-      <button class="login-close" id="loginCloseBtn" type="button" title="Close" aria-label="Close">
+      <button class="login-close" id="loginCloseBtn" type="button" title="Close">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M18 6L6 18M6 6l12 12"/>
         </svg>
@@ -1641,16 +1470,15 @@
     </div>
   </div>
 
-  <script src="/vendor/supabase-js.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" integrity="sha384-0cJhvyxOncqJDixLuJRbH99K17F1B6DH3D8aUBlsJlsgiqRZQpQ1EUFWdgscplLu" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
-  <script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
-  <script type="module">
-    import { SUPABASE_URL, FN_BASE, createSupabaseClient, sanitize } from "/shared.js";
+  <script>
+    const SUPABASE_URL = "https://jgvxmpsjtkedzgygynbl.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpndnhtcHNqdGtlZHpneWd5bmJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU0NzgxMjYsImV4cCI6MjA4MTA1NDEyNn0.OCh23RWm8COtxWuumYvKUmfMOLOW01B1zrbtzcr3w6Y";
     const ADMIN_EMAIL = "brandon.sns@pm.me";
+    const FN_BASE = `${SUPABASE_URL}/functions/v1`;
 
-    const sb = createSupabaseClient();
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const whoami = document.getElementById("whoami");
     const logoutBtn = document.getElementById("logoutBtn");
@@ -1813,7 +1641,14 @@ const typingLine = document.getElementById("typingLine");
       playToneIncoming();
     }
 
-    // sanitize() imported from /shared.js
+    function sanitize(str){
+      return String(str ?? "")
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#039;");
+    }
 
 
 function isImageAtt(a){
@@ -2689,8 +2524,8 @@ async function goHome(){
       }
       if (hb){
         hb.addEventListener("click", () => {
-          // Trigger the broadcast mode (same as menu button)
-          broadcastBtn.click();
+          // Placeholder only (you said we can implement later)
+          alert("Broadcast: coming next. For now, select a client to chat.");
         });
       }
     }
@@ -2797,14 +2632,14 @@ async function goHome(){
 
             <div class="mini-actions">
               ${m.sender_role === "client" ? `
-                <button class="mini-icon" type="button" data-act="reply" data-id="${sanitize(m.id)}" data-mid="${sanitize(m.id)}" title="Reply" aria-label="Reply">
+                <button class="mini-icon" type="button" data-act="reply" data-id="${sanitize(m.id)}" data-mid="${sanitize(m.id)}" title="Reply">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M10 9V5l-7 7 7 7v-4c7 0 10 2 11 6-1-8-4-12-11-12z"/>
                   </svg>
                 </button>
               ` : ``}
 ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
-                ${imgCount > 1 ? `<button class="mini-icon" type="button" data-act="dlall" data-id="${sanitize(m.id)}" title="Download all" aria-label="Download all">
+                ${imgCount > 1 ? `<button class="mini-icon" type="button" data-act="dlall" data-id="${sanitize(m.id)}" title="Download all">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M12 3v8"/>
                     <path d="M7 8l5 5 5-5"/>
@@ -3131,170 +2966,8 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
     });
 
     sendBtn.addEventListener("click", sendMessage);
-
-    // PDF Export functionality
-    exportBtn.addEventListener("click", () => {
-      if (!activeClient || !messages.length) {
-        showChatErr("No client or messages to export.");
-        return;
-      }
-
-      try {
-        const { jsPDF } = window.jspdf;
-        if (!jsPDF) {
-          showChatErr("PDF library not loaded.");
-          return;
-        }
-
-        const doc = new jsPDF();
-
-        // Header
-        doc.setFontSize(18);
-        doc.setTextColor(80, 60, 120);
-        doc.text("SNS Chat Export", 14, 20);
-
-        // Client info
-        doc.setFontSize(11);
-        doc.setTextColor(60, 60, 60);
-        const clientName = activeClient.full_name || activeClient.email || "Client";
-        const businessName = activeClient.business_name || "";
-        doc.text(`Client: ${clientName}${businessName ? ` (${businessName})` : ""}`, 14, 30);
-
-        // Date range
-        const dates = messages.map(m => new Date(m.created_at)).sort((a, b) => a - b);
-        const minDate = dates[0]?.toLocaleDateString() || "—";
-        const maxDate = dates[dates.length - 1]?.toLocaleDateString() || "—";
-        doc.text(`Date Range: ${minDate} - ${maxDate}`, 14, 36);
-        doc.text(`Exported: ${new Date().toLocaleString()}`, 14, 42);
-
-        // Messages table
-        const tableData = messages.map(m => [
-          new Date(m.created_at).toLocaleString(),
-          m.sender_role === "admin" ? "Admin" : "Client",
-          m.deleted ? "[Deleted]" : (m.body || "[Attachment]").slice(0, 100)
-        ]);
-
-        doc.autoTable({
-          startY: 50,
-          head: [["Time", "Sender", "Message"]],
-          body: tableData,
-          headStyles: { fillColor: [80, 60, 120] },
-          styles: { fontSize: 9, cellPadding: 3 },
-          columnStyles: {
-            0: { cellWidth: 40 },
-            1: { cellWidth: 20 },
-            2: { cellWidth: "auto" }
-          },
-          margin: { left: 14, right: 14 },
-          didDrawPage: function(data) {
-            // Footer
-            doc.setFontSize(8);
-            doc.setTextColor(150, 150, 150);
-            doc.text(
-              `Page ${doc.internal.getCurrentPageInfo().pageNumber}`,
-              doc.internal.pageSize.width / 2,
-              doc.internal.pageSize.height - 10,
-              { align: "center" }
-            );
-          }
-        });
-
-        // Generate safe filename
-        const safeName = clientName.replace(/[^a-zA-Z0-9]/g, "_").slice(0, 30);
-        const dateStr = new Date().toISOString().slice(0, 10);
-        doc.save(`SNS_Chat_${safeName}_${dateStr}.pdf`);
-
-        showChatErr(""); // Clear any errors
-      } catch (e) {
-        console.error("PDF export error:", e);
-        showChatErr("Failed to export PDF: " + (e?.message || String(e)));
-      }
-    });
-
-    // Broadcast feature with Quill editor
-    let broadcastQuill = null;
-
-    function initBroadcastComposer() {
-      if (broadcastQuill) return;
-
-      const editorEl = document.getElementById("broadcastEditor");
-      if (!editorEl || !window.Quill) return;
-
-      broadcastQuill = new Quill("#broadcastEditor", {
-        theme: "snow",
-        placeholder: "Compose your broadcast message...",
-        modules: {
-          toolbar: [
-            ["bold", "italic", "underline"],
-            [{ "list": "ordered" }, { "list": "bullet" }],
-            ["link"],
-            ["clean"]
-          ]
-        }
-      });
-    }
-
-    async function sendBroadcast() {
-      if (!broadcastQuill) return;
-
-      const text = broadcastQuill.getText().trim();
-
-      if (!text) {
-        showChatErr("Broadcast message cannot be empty.");
-        return;
-      }
-
-      // Disable button and show sending state
-      const sendBroadcastBtn = document.getElementById("broadcastSend");
-      if (sendBroadcastBtn) {
-        sendBroadcastBtn.disabled = true;
-        sendBroadcastBtn.textContent = "Sending...";
-      }
-
-      try {
-        showChatErr("");
-        const result = await callEdge("admin-broadcast", {
-          content: text
-        });
-
-        if (result?.ok) {
-          broadcastQuill.setText("");
-          // Show success in the composer area
-          messagesEl.innerHTML = `
-            <div class="broadcast-composer">
-              <h3 style="color: var(--ok);">Broadcast Sent</h3>
-              <p class="muted">Message delivered to ${result.sent_count || 0} client(s).</p>
-              <div class="broadcast-actions" style="margin-top: 1rem;">
-                <button class="btn btn-soft" id="broadcastDone" type="button">Done</button>
-                <button class="btn btn-primary" id="broadcastAnother" type="button">Send Another</button>
-              </div>
-            </div>
-          `;
-
-          document.getElementById("broadcastDone")?.addEventListener("click", () => {
-            setMode("home");
-            broadcastQuill = null;
-          });
-
-          document.getElementById("broadcastAnother")?.addEventListener("click", () => {
-            broadcastBtn.click();
-          });
-        } else {
-          showChatErr(result?.error || "Broadcast failed.");
-          if (sendBroadcastBtn) {
-            sendBroadcastBtn.disabled = false;
-            sendBroadcastBtn.textContent = "Send to All Clients";
-          }
-        }
-      } catch (e) {
-        showChatErr(e?.message || String(e));
-        if (sendBroadcastBtn) {
-          sendBroadcastBtn.disabled = false;
-          sendBroadcastBtn.textContent = "Send to All Clients";
-        }
-      }
-    }
-
+    
+    // Broadcast (UI only for now)
     broadcastBtn.addEventListener("click", () => {
       setMode("broadcast");
       stopRealtime();
@@ -3304,39 +2977,15 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
       clearChatErr();
 
       messagesEl.innerHTML = `
-        <div class="broadcast-composer">
-          <h3>Compose Broadcast</h3>
-          <p class="muted">This message will be sent to ALL active clients.</p>
-          <div id="broadcastEditor"></div>
-          <div class="broadcast-actions">
-            <button class="btn btn-soft" id="broadcastCancel" type="button">Cancel</button>
-            <button class="btn btn-primary" id="broadcastSend" type="button">Send to All Clients</button>
-          </div>
+        <div class="msg" style="max-width:100%; opacity:.85;">
+          <div class="text">Broadcast composer ready. (We’ll wire delivery logic next.)</div>
         </div>
       `;
 
-      // Initialize Quill after DOM update
-      setTimeout(() => {
-        initBroadcastComposer();
-
-        // Bind cancel button
-        const cancelBtn = document.getElementById("broadcastCancel");
-        if (cancelBtn) {
-          cancelBtn.addEventListener("click", () => {
-            setMode("home");
-            broadcastQuill = null;
-          });
-        }
-
-        // Bind send button
-        const sendBroadcastBtn = document.getElementById("broadcastSend");
-        if (sendBroadcastBtn) {
-          sendBroadcastBtn.addEventListener("click", sendBroadcast);
-        }
-      }, 50);
-
-      sendBtn.disabled = true;
-      chatAttachBtn.disabled = true;
+      composer.value = "";
+      composer.focus();
+      sendBtn.disabled = false;
+      chatAttachBtn.disabled = false;
     });
 
 composer.addEventListener("keydown", (e) => {
@@ -3600,12 +3249,6 @@ composer.addEventListener("keydown", (e) => {
           const still = notes.find(x => x.id === activeNoteId);
           if (!still && notes.length) setActiveNote(notes[0].id);
         }
-      }catch(e){
-        // On error, show empty state instead of skeleton
-        notes = [];
-        renderNotesList();
-        console.error("loadNotes error:", e);
-        showChatErr("Failed to load notes: " + (e?.message || String(e)));
       }finally{
         setNotesBusy(false);
       }
@@ -3631,57 +3274,49 @@ composer.addEventListener("keydown", (e) => {
 
     async function createNewNote(){
       setNotesBusy(true, "Creating…");
-      // Instant, blank note (optimistic)
-      const tempId = `temp_${Date.now()}`;
-      const nowIso = new Date().toISOString();
-      const temp = {
-        id: tempId,
-        title: "",
-        body: "",
-        client_user_id: null,
-        client_label: null,
-        created_at: nowIso,
-        updated_at: nowIso,
-      };
-      notes = [temp, ...(Array.isArray(notes) ? notes : [])];
-      activeNoteId = tempId;
+  // Instant, blank note (optimistic)
+  const tempId = `temp_${Date.now()}`;
+  const nowIso = new Date().toISOString();
+  const temp = {
+    id: tempId,
+    title: "",
+    body: "",
+    client_user_id: null,
+    client_label: null,
+    created_at: nowIso,
+    updated_at: nowIso,
+  };
+  notes = [temp, ...(Array.isArray(notes) ? notes : [])];
+  activeNoteId = tempId;
+  renderNotesList();
+  setActiveNote(tempId);
+
+  if (noteTitleEl) noteTitleEl.value = "";
+  if (noteBodyEl) noteBodyEl.value = "";
+  if (noteClientChip){
+    noteClientChip.style.display = "none";
+    noteClientChip.textContent = "";
+  }
+  if (noteTitleEl) noteTitleEl.focus();
+
+  // Create on backend (no id) and replace temp id
+  try{
+    const res = await callNotes("upsert", { note: { title: "", body: "" } });
+    if (res?.note?.id){
+      const real = res.note;
+      const idx = notes.findIndex(x => x.id === tempId);
+      if (idx >= 0) notes[idx] = { ...notes[idx], ...real };
+      activeNoteId = real.id;
       renderNotesList();
-      setActiveNote(tempId);
-
-      if (noteTitleEl) noteTitleEl.value = "";
-      if (noteBodyEl) noteBodyEl.value = "";
-      if (noteClientChip){
-        noteClientChip.style.display = "none";
-        noteClientChip.textContent = "";
-      }
-      if (noteTitleEl) noteTitleEl.focus();
-
-      // Create on backend (no id) and replace temp id
-      try{
-        const res = await callNotes("upsert", { note: { title: "", body: "" } });
-        if (res?.note?.id){
-          const real = res.note;
-          const idx = notes.findIndex(x => x.id === tempId);
-          if (idx >= 0) notes[idx] = { ...notes[idx], ...real };
-          activeNoteId = real.id;
-          renderNotesList();
-          setActiveNote(real.id);
-          showSaved();
-        } else {
-          throw new Error("Failed to create note - no ID returned");
-        }
-      }catch(e){
-        // Remove the temp note and show error
-        notes = notes.filter(x => x.id !== tempId);
-        activeNoteId = notes.length ? notes[0].id : null;
-        renderNotesList();
-        if (activeNoteId) setActiveNote(activeNoteId);
-        console.error("createNewNote error:", e);
-        showChatErr("Failed to create note: " + (e?.message || String(e)));
-      }finally{
-        setNotesBusy(false);
-      }
+      setActiveNote(real.id);
+      showSaved();
     }
+  }catch(_){
+    // keep temp locally; save will retry on next input
+  }finally{
+    setNotesBusy(false);
+  }
+}
 
 
     if (noteNewBtn) noteNewBtn.addEventListener("click", createNewNote);
@@ -3691,31 +3326,15 @@ composer.addEventListener("keydown", (e) => {
       saveTimer = setTimeout(async () => {
         const n = notes.find(x => x.id === activeNoteId);
         if (!n) return;
-
-        // Don't save if the note still has a temp ID (creation failed)
-        if (String(activeNoteId).startsWith("temp_")) {
-          console.warn("Cannot save note with temp ID - creation may have failed");
-          showChatErr("Note creation failed. Please try creating a new note.");
-          return;
-        }
-
         const title = (noteTitleEl?.value || "").trim();
         const body = String(noteBodyEl?.value || "");
-
-        try {
-          const res = await callNotes("upsert", { note: { id: activeNoteId, title, body, client_user_id: n.client_user_id || null, client_label: n.client_label || null } });
-          if (res?.note){
-            // merge updated fields
-            const idx = notes.findIndex(x => x.id === activeNoteId);
-            if (idx >= 0) notes[idx] = { ...notes[idx], ...res.note };
-            renderNotesList();
-            showSaved();
-          } else {
-            throw new Error("Save failed - no response");
-          }
-        } catch(e) {
-          console.error("scheduleSave error:", e);
-          showChatErr("Failed to save note: " + (e?.message || String(e)));
+        const res = await callNotes("upsert", { note: { id: activeNoteId, title, body, client_user_id: n.client_user_id || null, client_label: n.client_label || null } });
+        if (res?.note){
+          // merge updated fields
+          const idx = notes.findIndex(x => x.id === activeNoteId);
+          if (idx >= 0) notes[idx] = { ...notes[idx], ...res.note };
+          renderNotesList();
+          showSaved();
         }
       }, 450);
     }
@@ -3887,11 +3506,6 @@ if (noteClientChip){
   </div>
 </div>
 
-
-
-
-
-<script src="/mobile-nav.js" defer></script>
 
 </body>
 </html>
