@@ -60,7 +60,7 @@
   tag(".port", "rv-port", true);
   tag(".price-tag", "rv-swing");
   tag(".photo", "rv-photo");
-  tag(".plate, .panel, .prices, .spec, .faq details", "rv-plate");
+  tag(".plate, .panel, .prices, .spec, .faq details, .rack, .stats", "rv-plate");
   tag(".note", "rv-note", true);
   tag(".close", "rv-close");
   var targets = $$(".rv-tape, .rv-port, .rv-swing, .rv-photo, .rv-plate, .rv-note, .rv-close");
@@ -158,6 +158,213 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll);
   update();
+
+  /* ================= display spaces ================= */
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  // run a frame loop only while the element is on screen
+  function liveWhileVisible(node, frame) {
+    if (reduce) { frame(performance.now(), true); return; }
+    var on = false, raf = 0;
+    function tick(ts) { if (!on) return; frame(ts); raf = requestAnimationFrame(tick); }
+    new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (e.isIntersecting && !on) { on = true; raf = requestAnimationFrame(tick); }
+        else if (!e.isIntersecting && on) { on = false; cancelAnimationFrame(raf); }
+      });
+    }, { rootMargin: "80px 0px" }).observe(node);
+  }
+  function onEnter(node, cb, margin) {
+    new IntersectionObserver(function (es, o) {
+      es.forEach(function (e) { if (e.isIntersecting) { o.disconnect(); cb(); } });
+    }, { rootMargin: margin || "0px 0px -10% 0px" }).observe(node);
+  }
+
+  // numbers count up once
+  $$(".count").forEach(function (c) {
+    var to = +c.getAttribute("data-to"), pre = c.getAttribute("data-prefix") || "";
+    if (reduce || to < 2) return;
+    c.textContent = pre + "0";
+    onEnter(c, function () {
+      var t0 = performance.now(), D = 1300;
+      (function f(ts) {
+        var x = Math.min(1, (ts - t0) / D), e = 1 - Math.pow(1 - x, 4);
+        c.textContent = pre + Math.round(to * e);
+        if (x < 1) requestAnimationFrame(f);
+      })(t0);
+    });
+  });
+
+  // assessment: a sweep across the floor plan finds the devices
+  $$("svg.scan").forEach(function (sv) {
+    var g = sv.querySelector(".devs"), sweep = sv.querySelector(".sweep"), out = sv.parentNode.querySelector(".found");
+    var spots = [[40,40],[95,60],[60,75],[200,40],[230,62],[285,35],[280,70],[45,120],[100,150],[70,170],[150,165],[215,120],[260,150],[290,170]];
+    var dots = spots.map(function (p) {
+      var ring = el("circle", { class: "ring", cx: p[0], cy: p[1], r: 3, opacity: 0 }, g);
+      var dot = el("circle", { cx: p[0], cy: p[1], r: 3, opacity: 0.12 }, g);
+      var a = (Math.atan2(p[1] - 100, p[0] - 160) * 180 / Math.PI + 90 + 360) % 360;
+      return { dot: dot, ring: ring, a: a, lit: -1e9 };
+    });
+    var last = null, ang = 0, found = 0;
+    liveWhileVisible(sv, function (ts, still) {
+      if (still) { dots.forEach(function (d) { d.dot.setAttribute("opacity", 1); }); out.textContent = dots.length; return; }
+      var dt = last === null ? 16 : Math.min(50, ts - last); last = ts;
+      var prev = ang; ang = (ang + dt * 0.075) % 360;
+      if (ang < prev) found = 0;
+      sweep.setAttribute("transform", "rotate(" + ang.toFixed(2) + " 160 100)");
+      dots.forEach(function (d) {
+        var passed = prev <= ang ? (d.a > prev && d.a <= ang) : (d.a > prev || d.a <= ang);
+        if (passed) { d.lit = ts; found++; }
+        var age = (ts - d.lit) / 1000;
+        d.dot.setAttribute("opacity", Math.max(0.14, 1 - age / 4.2).toFixed(3));
+        var rp = Math.min(1, age / 0.9);
+        d.ring.setAttribute("r", (3 + rp * 11).toFixed(1));
+        d.ring.setAttribute("opacity", (age < 0.9 ? (1 - rp) * 0.8 : 0).toFixed(3));
+      });
+      out.textContent = found;
+    });
+  });
+
+  // Wi-Fi: a live signal, ragged before the tuning and steady after
+  $$("svg.wave").forEach(function (sv) {
+    var b = sv.querySelector(".before"), a = sv.querySelector(".after");
+    function n(x, t) { return Math.sin(x * 0.11 + t * 2.1) * 9 + Math.sin(x * 0.27 - t * 3.3) * 6 + Math.sin(x * 0.05 + t * 0.7) * 12; }
+    liveWhileVisible(sv, function (ts) {
+      var t = ts / 1000, db = "", da = "";
+      for (var x = 6; x <= 158; x += 3) {
+        var drop = Math.sin(x * 0.09 - t * 1.6) > 0.86 ? 64 : 0;
+        var y = Math.min(178, 96 + n(x, t) + drop);
+        db += (x === 6 ? "M" : "L") + x + " " + y.toFixed(1);
+      }
+      for (var x2 = 162; x2 <= 314; x2 += 3) {
+        var y2 = 58 + Math.sin(x2 * 0.08 - t * 1.4) * 2.2 + Math.sin(x2 * 0.21 + t * 2) * 1.2;
+        da += (x2 === 162 ? "M" : "L") + x2 + " " + y2.toFixed(1);
+      }
+      b.setAttribute("d", db); a.setAttribute("d", da);
+    });
+  });
+
+  // support: a status strip, one bar per check, always filling
+  $$(".uptime").forEach(function (u) {
+    for (var i = 0; i < 30; i++) { var bar = document.createElement("i"); if (i === 9 || i === 22) bar.className = "chg"; u.appendChild(bar); }
+    if (reduce) return;
+    var next = 0;
+    liveWhileVisible(u, function (ts) {
+      if (ts < next) return;
+      next = ts + 1300;
+      u.removeChild(u.firstChild);
+      var nb = document.createElement("i"); nb.className = "new" + (Math.random() < 0.08 ? " chg" : "");
+      u.appendChild(nb);
+    });
+  });
+
+  // segmentation: every device's traffic goes to its own lane
+  $$("svg.topo").forEach(function (sv) {
+    var L = sv.querySelector(".links"), N = sv.querySelector(".nodes"), P = sv.querySelector(".pkts");
+    var devs = ["Staff laptops", "Phones", "Printers", "Cameras", "Guests"];
+    var lanes = [{ t: "Staff network", c: "#1f5bd0" }, { t: "Camera network", c: "#c4910d" }, { t: "Guest Wi-Fi", s: "internet only", c: "#2c8a4c" }];
+    var route = [0, 0, 0, 1, 2];
+    var ins = [], outs = [], sw, leds;
+    var narrow = sv.parentNode.clientWidth < 600;
+    function box(g, x, y, w, h, label, sub, color) {
+      var r = el("rect", { x: x, y: y, width: w, height: h, rx: 4 }, g);
+      if (color) {
+        r.setAttribute("style", "stroke:" + color);
+        el("rect", { x: x, y: y, width: 6, height: h, rx: 2, style: "fill:" + color + ";stroke:none" }, g);
+      }
+      el("text", { x: x + (color ? 16 : 12), y: sub ? y + h / 2 - 8 : y + h / 2 + 1 }, g).textContent = label;
+      if (sub) { var st = el("text", { x: x + 16, y: y + h / 2 + 11 }, g); st.textContent = sub; st.setAttribute("style", "font-size:13px;fill:#3d3326"); }
+    }
+    function switchBox(x, y, w) {
+      sw = el("g", { class: "switch" }, N);
+      el("rect", { class: "body", x: x, y: y, width: w, height: 80, rx: 5 }, sw);
+      el("text", { x: x + 18, y: y + 28 }, sw).textContent = "Switch + firewall";
+      for (var k = 0; k < 8; k++) el("rect", { class: "led", x: x + 20 + k * 16, y: y + 50, width: 9, height: 6, rx: 1, opacity: 0.35 }, sw);
+      leds = $$(".led", sw);
+    }
+    if (!narrow) {
+      sv.setAttribute("viewBox", "0 0 900 380");
+      devs.forEach(function (d, i) {
+        var y = 40 + i * 75; box(el("g", { class: "node" }, N), 10, y - 21, 170, 42, d);
+        ins.push(el("path", { d: "M180 " + y + " C280 " + y + " 290 " + (172 + i * 9) + " 372 " + (172 + i * 9) }, L));
+      });
+      switchBox(372, 150, 158);
+      lanes.forEach(function (ln, j) {
+        var y = 80 + j * 110; box(el("g", { class: "node lane" }, N), 700, y - 26, 190, 52, ln.t, ln.s, ln.c);
+        outs.push(el("path", { d: "M530 " + (170 + j * 20) + " C620 " + (170 + j * 20) + " 610 " + y + " 700 " + y }, L));
+      });
+    } else {
+      // phones: top to bottom, devices above the switch and lanes below it
+      sv.setAttribute("viewBox", "0 0 360 600");
+      sv.style.minWidth = "0";
+      devs.forEach(function (d, i) {
+        var col = i < 3 ? i : i - 3, row = i < 3 ? 0 : 1;
+        var w = 112, x = row === 0 ? 4 + col * 120 : 64 + col * 120, y = 8 + row * 58;
+        box(el("g", { class: "node" }, N), x, y, w, 42, d);
+        var sx = 120 + i * 30;
+        ins.push(el("path", { d: "M" + (x + w / 2) + " " + (y + 42) + " C" + (x + w / 2) + " " + (y + 150) + " " + sx + " " + 150 + " " + sx + " 250" }, L));
+      });
+      switchBox(100, 250, 160);
+      lanes.forEach(function (ln, j) {
+        var x = 4 + j * 120, y = 480; box(el("g", { class: "node lane" }, N), x, y, 112, 60, ln.t.replace(" network", ""), ln.s, ln.c);
+        var sx = 150 + j * 30;
+        outs.push(el("path", { d: "M" + sx + " 330 C" + sx + " 410 " + (x + 56) + " 400 " + (x + 56) + " " + y }, L));
+      });
+      sv.querySelectorAll(".node text").forEach(function (t) { if (!t.getAttribute("style")) t.setAttribute("style", "font-size:14px"); });
+    }
+    $$("path", L).forEach(function (p, i) { p.style.setProperty("--len", Math.ceil(p.getTotalLength())); p.style.setProperty("--i", i); });
+    onEnter(sv, function () { sv.classList.add("drawn"); }, "0px 0px -15% 0px");
+    if (reduce) return;
+    var live = [], nextSpawn = 0, start = null;
+    liveWhileVisible(sv, function (ts) {
+      if (start === null) start = ts + 1400;            // let the lines draw first
+      if (ts > start && ts > nextSpawn && live.length < 14) {
+        var i = Math.floor(Math.random() * devs.length), j = route[i];
+        var c = el("circle", { r: 4.5, fill: lanes[j].c }, P);
+        live.push({ c: c, a: ins[i], b: outs[j], la: ins[i].getTotalLength(), lb: outs[j].getTotalLength(), t0: ts, led: leds[(i * 3 + j) % 8] });
+        nextSpawn = ts + 260 + Math.random() * 260;
+      }
+      live = live.filter(function (k) {
+        var d = (ts - k.t0) * 0.24, pt;           // ~240 units per second
+        if (d < k.la) pt = k.a.getPointAtLength(d);
+        else if (d < k.la + 60) { pt = null; k.c.setAttribute("opacity", 0); k.led.setAttribute("opacity", 1); k.ledOff = ts + 160; }
+        else if (d < k.la + 60 + k.lb) { pt = k.b.getPointAtLength(d - k.la - 60); k.c.setAttribute("opacity", 1); }
+        else { k.c.remove(); return false; }
+        if (pt) { k.c.setAttribute("cx", pt.x.toFixed(1)); k.c.setAttribute("cy", pt.y.toFixed(1)); }
+        return true;
+      });
+      leds.forEach(function (l) { if (+l.getAttribute("opacity") > 0.35) l.setAttribute("opacity", Math.max(0.35, +l.getAttribute("opacity") - 0.06).toFixed(2)); });
+    });
+  });
+
+  // statement that fills in word by word as it is read
+  var fills = $$(".fill-text");
+  fills.forEach(function (f) {
+    var words = f.textContent.trim().split(/\s+/);
+    f.textContent = "";
+    words.forEach(function (w, i) {
+      var s = document.createElement("span"); s.className = "fw"; s.textContent = w;
+      f.appendChild(s); if (i < words.length - 1) f.appendChild(document.createTextNode(" "));
+    });
+  });
+  function fillUpdate() {
+    var vh = window.innerHeight;
+    fills.forEach(function (f) {
+      var r = f.getBoundingClientRect();
+      var p = Math.max(0, Math.min(1, (vh * 0.85 - r.top) / (vh * 0.45)));
+      var ws = f.children, n = Math.round(p * ws.length);
+      for (var i = 0; i < ws.length; i++) ws[i].classList.toggle("on", i < n);
+    });
+  }
+  if (fills.length) { window.addEventListener("scroll", function () { requestAnimationFrame(fillUpdate); }, { passive: true }); fillUpdate(); }
+
+  // the name at the foot of the page rises into place
+  $$(".wordmark").forEach(function (w) { onEnter(w, function () { w.classList.add("in"); }, "0px 0px 0px 0px"); });
 
   /* ---------------- home: the bundle dresses itself, and its orange cable becomes the run ---------------- */
   var svg = bundleSvg;
@@ -315,4 +522,38 @@
     }
   }
   window.addEventListener("resize", drawLink);
+
+  /* ---------------- before / after: the same cables, tangled and dressed ---------------- */
+  $$("[data-compare]").forEach(function (box) {
+    function render(layer, t) {
+      var sv = el("svg", { viewBox: "-200 40 800 400", preserveAspectRatio: "xMidYMid slice", "aria-hidden": "true" });
+      var gAll = el("g", {}, sv);
+      cables.forEach(function (cab, i) {
+        var D = dressed(i), M = mess[i], pts = [];
+        for (var j = 0; j < D.length; j++) pts.push([M[j][0] + (D[j][0] - M[j][0]) * t, M[j][1] + (D[j][1] - M[j][1]) * t]);
+        var d = path(pts);
+        el("path", { d: d, stroke: cab.d, "stroke-width": 9, fill: "none", "stroke-linecap": "round" }, gAll);
+        el("path", { d: d, stroke: cab.c, "stroke-width": 6.5, fill: "none", "stroke-linecap": "round" }, gAll);
+        el("path", { d: d, stroke: cab.h, "stroke-width": 1.3, fill: "none" }, gAll);
+      });
+      if (t === 1 && dressing) { var dc = dressing.cloneNode(true); dc.style.opacity = 1; dc.classList.add("on"); sv.appendChild(dc); }
+      layer.insertBefore(sv, layer.firstChild);
+    }
+    render(box.querySelector(".cmp-before"), 0);
+    render(box.querySelector(".cmp-after"), 1);
+    var range = box.querySelector(".cmp-range"), touched = false;
+    function set(v) { box.style.setProperty("--x", v + "%"); }
+    range.addEventListener("input", function () { touched = true; set(range.value); });
+    if (reduce) return;
+    onEnter(box, function () {               // one gentle sweep to show it moves
+      var t0 = performance.now(), D = 2600;
+      (function f(ts) {
+        if (touched) return;
+        var x = Math.min(1, (ts - t0) / D);
+        var v = 50 + Math.sin(x * Math.PI * 2) * 22 * (1 - x * 0.2);
+        set(v.toFixed(2)); range.value = v;
+        if (x < 1) requestAnimationFrame(f); else { set(50); range.value = 50; }
+      })(t0);
+    }, "0px 0px -25% 0px");
+  });
 })();

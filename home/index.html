@@ -84,31 +84,95 @@
     </div>
   </section>
 
+  <section class="stats-band" aria-label="At a glance">
+    <div class="wrap">
+      <dl class="stats ruled">
+        <div><dt>to start, with an on-site assessment</dt><dd><span class="count" data-to="50" data-prefix="$">$50</span></dd></div>
+        <div><dt>steps from survey to a documented handoff</dt><dd><span class="count" data-to="4">4</span></dd></div>
+        <div><dt>engineer who answers, designs and installs</dt><dd><span class="count" data-to="1">1</span></dd></div>
+        <div><dt>business days to answer a message</dt><dd>1&#8211;3</dd></div>
+      </dl>
+    </div>
+  </section>
+
   <section class="section" id="fixes" aria-labelledby="fixes-h">
     <div class="wrap">
       <div class="section-head"><span class="tie" aria-hidden="true"></span>
         <h2 id="fixes-h" class="tape tape--ink">What SNS fixes</h2>
       </div>
-      <ol class="panel">
-        <li class="port">
-          <span class="port-id" aria-hidden="true"><i></i></span>
-          <h3>Network assessment<span class="meta">On-site</span></h3>
-          <p>On-site survey and an actionable plan. Know what&#8217;s wrong, what changes, and what it costs.</p>
-          <a class="go" href="/sns/#services">Details</a>
-        </li>
-        <li class="port">
-          <span class="port-id" aria-hidden="true"><i></i></span>
-          <h3>Wi-Fi under load<span class="meta">Stability</span></h3>
-          <p>Fix drops, interference, and bandwidth abuse with clean config and right-sized hardware.</p>
-          <a class="go" href="/sns/#services">Details</a>
-        </li>
-        <li class="port">
-          <span class="port-id" aria-hidden="true"><i></i></span>
-          <h3>Ongoing support<span class="meta">Membership</span></h3>
-          <p>Optional membership for continuous admin, monitoring, and rapid changes as you grow.</p>
-          <a class="go" href="/sns/#pricing">Details</a>
-        </li>
-      </ol>
+      <div class="rack">
+        <ol class="tiles">
+          <li class="tile">
+            <div class="screen" aria-hidden="true">
+              <svg class="scan" viewBox="0 0 320 200">
+                <g class="plan"><rect x="12" y="12" width="296" height="176"/><path d="M12 92h118M130 12v120M190 92h118M190 92v96M250 12v80"/><path class="door" d="M130 132v24M190 150v-18"/></g>
+                <g class="sweep"><path d="M160 100 L160 -120 A220 220 0 0 1 315 -55 Z"/></g>
+                <g class="devs"></g>
+              </svg>
+              <span class="readout"><b class="found">0</b> devices found</span>
+            </div>
+            <h3>Network assessment</h3>
+            <p>An on-site survey of the space, the cabling and every device on the network, then a plan with a price.</p>
+            <a class="go" href="/sns/#services">Details</a>
+          </li>
+          <li class="tile">
+            <div class="screen" aria-hidden="true">
+              <svg class="wave" viewBox="0 0 320 200">
+                <g class="gridlines"><path d="M0 50h320M0 100h320M0 150h320"/></g>
+                <path class="sig before"/><path class="sig after"/>
+                <line class="cut" x1="160" y1="14" x2="160" y2="186"/>
+                <text class="tag" x="80" y="26">before</text><text class="tag" x="240" y="26">after tuning</text>
+              </svg>
+              <span class="readout">Signal under load</span>
+            </div>
+            <h3>Wi-Fi under load</h3>
+            <p>Drops, interference and bandwidth hogs fixed with clean config and right-sized hardware.</p>
+            <a class="go" href="/sns/#services">Details</a>
+          </li>
+          <li class="tile">
+            <div class="screen" aria-hidden="true">
+              <div class="uptime"></div>
+              <span class="readout"><i class="pulse"></i>Watching your network</span>
+            </div>
+            <h3>Ongoing support</h3>
+            <p>An optional membership: monitoring, admin and quick changes as you grow, all written down.</p>
+            <a class="go" href="/sns/#pricing">Details</a>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="segment" aria-labelledby="seg-h">
+    <div class="wrap">
+      <div class="section-head"><span class="tie" aria-hidden="true"></span>
+        <h2 id="seg-h" class="tape tape--ink">Every device, in its own lane</h2>
+      </div>
+      <div class="seg plate ruled">
+        <p class="seg-note">Segmentation in plain terms: staff, cameras and guests share one set of hardware but never see each other. A guest on the Wi-Fi gets the internet and nothing else.</p>
+        <div class="seg-scroll">
+          <svg class="topo" viewBox="0 0 900 380" role="img" aria-label="Diagram: staff laptops, phones and printers go to the staff network; cameras to the camera network; guests to guest Wi-Fi with internet only. All pass through one switch.">
+            <g class="links"></g>
+            <g class="nodes"></g>
+            <g class="pkts"></g>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="before-after" aria-labelledby="ba-h">
+    <div class="wrap">
+      <div class="section-head"><span class="tie" aria-hidden="true"></span>
+        <h2 id="ba-h" class="tape tape--ink">The same closet, before and after</h2>
+      </div>
+      <div class="compare plate" data-compare>
+        <div class="cmp-layer cmp-before"><span class="cmp-label">Before</span></div>
+        <div class="cmp-layer cmp-after"><span class="cmp-label">After</span></div>
+        <div class="cmp-handle" aria-hidden="true"><span></span></div>
+        <input class="cmp-range" type="range" min="0" max="100" value="50" aria-label="Slide between before and after">
+      </div>
+      <p class="cmp-note">Drag across. Same cables, dressed and labelled, so the next person can find any run in seconds.</p>
     </div>
   </section>
 
@@ -154,7 +218,7 @@
       </div>
       <div class="split">
         <div>
-          <p class="lede" style="color:var(--ink)">Enterprise-style execution: clean installs, documentation-first thinking, and security-minded network design.</p>
+          <p class="lede fill-text">Enterprise-style execution: clean installs, documentation-first thinking, and security-minded network design.</p>
           <p>Military network admin, enterprise contractor, and home-lab builder. I&#8217;ve run cable, configured switches, segmented VLANs, and fixed broken networks in environments where downtime wasn&#8217;t optional. The proof lives on the Credibility page, not in loud marketing.</p>
           <div class="actions">
             <a class="btn btn--plain" href="/credibility/">Proof and history</a>
@@ -204,6 +268,7 @@
       <tr><th scope="row">&copy;</th><td>2026 Saku Network Solutions</td></tr>
     </table>
   </div>
+  <div class="wordmark" aria-hidden="true"><span>Saku</span></div>
 </footer>
 <script src="/assets/site/vendor/lenis-1.3.31.min.js"></script>
 <script src="/assets/site/site.js"></script>
