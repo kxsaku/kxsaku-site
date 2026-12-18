@@ -538,7 +538,8 @@
       c.appendChild(g); box.appendChild(c); li.querySelector("div").appendChild(box);
       onEnter(box, function () {
         try {                                   // crop to this drawing so it fills the phone width
-          var bb = g.getBBox(), pad = 10;
+          var sh = g.querySelector(":scope > .sheet");   // a paper sheet: frame the sheet itself, evenly (the stamp may overhang)
+          var bb = sh ? sh.getBBox() : g.getBBox(), pad = sh ? 16 : 10;
           var x0 = Math.max(0, bb.x - pad), y0 = Math.max(0, bb.y - pad);
           var x1 = Math.min(480, bb.x + bb.width + pad), y1 = Math.min(360, bb.y + bb.height + pad);
           if (bb.width > 40) c.setAttribute("viewBox", x0 + " " + y0 + " " + (x1 - x0) + " " + (y1 - y0));
