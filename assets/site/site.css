@@ -1014,7 +1014,7 @@ html.motion:not(.returning) .shot img{ animation:shot-in 1.8s var(--glide) both;
 .topo .lbl.sm{ font-size:11.5px; }
 .stp-art svg{ max-height:22rem; }
 .proc .unit-t.out{ fill:var(--ink); font-size:13px; font-weight:700; }
-.stp-art .proc .ps[data-i="3"] .svg-t{ font-size:20px; }
+.stp-art .proc .ps[data-i="3"] .svg-t{ font-size:22px; }
 .stp-art .proc .ps[data-i="3"] .svg-h.sm{ font-size:20px; }
 .stp-art .proc .unit-t.out{ font-size:16px; }
 @media (max-width:900px){
