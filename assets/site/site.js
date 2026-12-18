@@ -61,11 +61,14 @@
         (proxy.get(e.target) || []).forEach(function (t) { t.classList.add("in"); });
         io.unobserve(e.target);
       });
-    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+    }, { threshold: 0.12, rootMargin: "0px 0px -4% 0px" });
+    var ioClose = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); ioClose.unobserve(e.target); } });
+    }, { threshold: 0, rootMargin: "0px 0px 8% 0px" });
     targets.forEach(function (t) {
-      var w = (t.classList.contains("rv-tape") || t.classList.contains("rv-close")) ? t.parentElement : t;
+      var w = t.classList.contains("rv-tape") ? t.parentElement : t;
       if (w !== t) { var l = proxy.get(w) || []; l.push(t); proxy.set(w, l); }
-      io.observe(w);
+      if (t.classList.contains("rv-close")) ioClose.observe(t); else io.observe(w);
     });
   } else {
     targets.forEach(function (t) { t.classList.add("in"); });
@@ -78,37 +81,59 @@
   var top = document.querySelector(".top");
   var heroText = document.querySelector(".hero .hero-grid > div, .page-hero .wrap");
   var bundleSvg = document.getElementById("bundle");
-  // packets of light in the finished part of the run
-  if (!reduce) {
-    $$(".run").forEach(function (run) {
-      var lane = document.createElement("span"); lane.className = "lane";
-      [[3.2, 0], [4.1, 1.3], [3.7, 2.4]].forEach(function (p) {
-        var i = document.createElement("i");
-        i.style.setProperty("--t", p[0] + "s"); i.style.setProperty("--d", p[1] + "s");
-        lane.appendChild(i);
-      });
-      run.appendChild(lane);
-    });
+  // the run ends in a jack on the closing panel
+  $$(".board .close").forEach(function (c) {
+    var j = document.createElement("span"); j.className = "close-jack"; j.setAttribute("aria-hidden", "true");
+    j.appendChild(document.createElement("i")); c.appendChild(j);
+  });
+  // a packet of light runs down the cable to a tie when the run reaches it
+  function packet(run, toY, done) {
+    if (reduce || !run) { done(); return; }
+    var from = Math.max(0, toY - 520), dist = toY - from;
+    var p = document.createElement("span"); p.className = "pkt"; run.appendChild(p);
+    var dur = Math.max(260, dist / 0.75); // ~750 px/s
+    var a = p.animate([{ transform: "translateY(" + (from - 40) + "px)", opacity: 0 }, { opacity: 1, offset: 0.15 },
+                       { transform: "translateY(" + (toY - 30) + "px)", opacity: 1 }], { duration: dur, easing: "cubic-bezier(.3,0,.2,1)" });
+    a.onfinish = function () { p.remove(); done(); };
   }
   var ticking = false;
   function update() {
     ticking = false;
     var vh = window.innerHeight, line = vh * 0.62, y = window.scrollY;
+    var maxY = doc.scrollHeight - vh, remain = Math.max(0, maxY - y);
+    // over the last screen of scrolling the reading line slides to the bottom, so the run always completes
+    if (remain < vh) line = line + (vh - line) * (1 - remain / vh) + 40;
     boards.forEach(function (b) {
       var run = b.querySelector(".run"); if (!run) return;
+      var close = b.querySelector(".close");
+      if (close) {
+        var br = b.getBoundingClientRect(), cr = close.getBoundingClientRect();
+        b.style.setProperty("--run-bottom", Math.max(0, br.bottom - (cr.top + cr.height / 2) - 3).toFixed(0) + "px");
+      }
       var r = run.getBoundingClientRect();
-      var done = reduce ? 1 : Math.max(0, Math.min(1, (line - r.top) / Math.max(1, r.height)));
+      var done = Math.max(0, Math.min(1, (line - r.top) / Math.max(1, r.height)));
       b.style.setProperty("--done", Math.max(done, 0.03).toFixed(4));
+      if (close && done > 0.995 && !close.classList.contains("linked")) close.classList.add("linked");
     });
-    ties.forEach(function (t) { t.classList.toggle("is-done", reduce || t.getBoundingClientRect().top < line); });
-    lit.forEach(function (s) { s.classList.toggle("lit", reduce || s.getBoundingClientRect().top < line + 40); });
+    ties.forEach(function (t) {
+      var reached = t.getBoundingClientRect().top < line;
+      if (reached && !t._reached) {
+        t._reached = true;
+        var run = t.closest(".board") && t.closest(".board").querySelector(".run");
+        var toY = run ? t.getBoundingClientRect().top - run.getBoundingClientRect().top + 12 : 0;
+        packet(run, toY, function () { if (t._reached) { t.classList.add("is-done", "blink"); } });
+      } else if (!reached && t._reached) {
+        t._reached = false; t.classList.remove("is-done", "blink");
+      }
+    });
+    lit.forEach(function (s) { s.classList.toggle("lit", s.getBoundingClientRect().top < line + 40); });
+    // scroll speed shakes the loose cable ends a little
+    var v = y - (update._y || y); update._y = y;
+    if (window.__snsShake) window.__snsShake(v);
     if (top) top.classList.toggle("scrolled", y > 12);
     if (!reduce && y < vh * 1.2) {
       if (bundleSvg) bundleSvg.style.transform = "translate3d(0," + (y * -0.12).toFixed(1) + "px,0)";
-      if (heroText) {
-        heroText.style.transform = "translate3d(0," + (y * 0.08).toFixed(1) + "px,0)";
-        heroText.style.opacity = Math.max(0.25, 1 - y / (vh * 1.1)).toFixed(3);
-      }
+      if (heroText) heroText.style.transform = "translate3d(0," + (y * 0.06).toFixed(1) + "px,0)";
     }
     if (window.__snsLink) window.__snsLink();
   }
@@ -179,7 +204,9 @@
     linkPaths[2].setAttribute("stroke", "rgba(255,245,215,.9)");
     if (!reduce) linkPaths[2].classList.add("flow");
   }
-  var state = { t: reduce ? 1 : 0, sway: 0, swayTarget: 0, end: null };
+  var state = { t: reduce ? 1 : 0, target: 0, end: null,
+    pos: cables.map(function () { return 0; }), vel: cables.map(function () { return 0; }),
+    k: cables.map(function (c, i) { return 0.035 + i * 0.009; }) };  // each cable answers a little later than the last
 
   // the orange cable leaves the bundle and drops into the run at the bottom of the hero
   function drawLink() {
@@ -208,13 +235,13 @@
   window.__snsLink = drawLink;
 
   function draw() {
-    var t = state.t, sway = state.sway;
+    var t = state.t;
     cables.forEach(function (cab, i) {
       var D = dressed(i), M = mess[i], P = [];
       for (var j = 0; j < D.length; j++) {
         // loose ends sway with the pointer; the strapped middle stays put
         var looseness = (j <= 1 || j >= 6) ? (j === 0 || j === 7 ? 1 : 0.55) : 0.06;
-        var sx = sway * looseness * (1 + (i - 2.5) * 0.08) * t;
+        var sx = state.pos[i] * looseness * t;
         P.push([M[j][0] + (D[j][0] - M[j][0]) * t + sx, M[j][1] + (D[j][1] - M[j][1]) * t]);
       }
       if (i === ORANGE) state.end = P[P.length - 1];
@@ -228,8 +255,13 @@
 
   var running = false;
   function loop() {
-    var moving = Math.abs(state.swayTarget - state.sway) > 0.05;
-    state.sway += (state.swayTarget - state.sway) * 0.08;
+    var energy = 0;
+    for (var i = 0; i < cables.length; i++) {
+      var a = state.k[i] * (state.target - state.pos[i]) - 0.12 * state.vel[i];
+      state.vel[i] += a; state.pos[i] += state.vel[i];
+      energy += Math.abs(state.vel[i]) + Math.abs(state.target - state.pos[i]);
+    }
+    var moving = energy > 0.3;
     draw();
     if (moving) requestAnimationFrame(loop); else running = false;
   }
@@ -249,11 +281,18 @@
       hero.addEventListener("pointermove", function (ev) {
         var r = svg.getBoundingClientRect();
         var cx = r.left + r.width / 2;
-        state.swayTarget = Math.max(-1, Math.min(1, (ev.clientX - cx) / (window.innerWidth / 2))) * 34;
+        state.target = Math.max(-1, Math.min(1, (ev.clientX - cx) / (window.innerWidth / 2))) * 95;
         kick();
       });
-      hero.addEventListener("pointerleave", function () { state.swayTarget = 0; kick(); });
+      hero.addEventListener("pointerleave", function () { state.target = 0; kick(); });
     }
+    // scrolling flicks the loose ends; they swing back on their own
+    window.__snsShake = function (v) {
+      if (!v || state.t < 1) return;
+      var imp = Math.max(-14, Math.min(14, v * 0.35));
+      for (var i = 0; i < cables.length; i++) state.vel[i] += imp * (0.6 + i * 0.12);
+      kick();
+    };
   }
   window.addEventListener("resize", drawLink);
 })();
