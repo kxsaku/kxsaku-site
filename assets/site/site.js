@@ -112,6 +112,7 @@
       }
       var r = run.getBoundingClientRect();
       var done = Math.max(0, Math.min(1, (line - r.top) / Math.max(1, r.height)));
+      done = Math.max(done, b._doneMax || 0); b._doneMax = done;  // a pulled run stays pulled
       b.style.setProperty("--done", Math.max(done, 0.03).toFixed(4));
       if (close && done > 0.995 && !close.classList.contains("linked")) close.classList.add("linked");
     });
@@ -125,9 +126,6 @@
       }
     });
     lit.forEach(function (s) { s.classList.toggle("lit", s.getBoundingClientRect().top < line + 40); });
-    // scroll speed shakes the loose cable ends a little
-    var v = y - (update._y || y); update._y = y;
-    if (window.__snsShake) window.__snsShake(v);
     if (top) top.classList.toggle("scrolled", y > 12);
     if (!reduce && y < vh * 1.2) {
       if (bundleSvg) bundleSvg.style.transform = "translate3d(0," + (y * -0.12).toFixed(1) + "px,0)";
@@ -256,7 +254,7 @@
   function loop() {
     var energy = 0;
     for (var i = 0; i < cables.length; i++) {
-      var a = state.k[i] * (state.target - state.pos[i]) - 0.12 * state.vel[i];
+      var a = state.k[i] * (state.target - state.pos[i]) - 2 * Math.sqrt(state.k[i]) * state.vel[i];  // critically damped: settles, never bounces
       state.vel[i] += a; state.pos[i] += state.vel[i];
       energy += Math.abs(state.vel[i]) + Math.abs(state.target - state.pos[i]);
     }
@@ -280,18 +278,11 @@
       hero.addEventListener("pointermove", function (ev) {
         var r = svg.getBoundingClientRect();
         var cx = r.left + r.width / 2;
-        state.target = Math.max(-1, Math.min(1, (ev.clientX - cx) / (window.innerWidth / 2))) * 95;
+        state.target = Math.max(-1, Math.min(1, (ev.clientX - cx) / (window.innerWidth / 2))) * 60;
         kick();
       });
       hero.addEventListener("pointerleave", function () { state.target = 0; kick(); });
     }
-    // scrolling flicks the loose ends; they swing back on their own
-    window.__snsShake = function (v) {
-      if (!v || state.t < 1) return;
-      var imp = Math.max(-14, Math.min(14, v * 0.35));
-      for (var i = 0; i < cables.length; i++) state.vel[i] += imp * (0.6 + i * 0.12);
-      kick();
-    };
   }
   window.addEventListener("resize", drawLink);
 })();
