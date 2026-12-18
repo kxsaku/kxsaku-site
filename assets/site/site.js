@@ -743,7 +743,11 @@
   // phones: the nav is one sideways row; keep the current page's tab in view
   (function () {
     var nav = document.querySelector(".top .nav"), cur = nav && nav.querySelector('[aria-current="page"]');
-    if (nav && cur && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, cur.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2);
+    if (!nav || !cur || nav.scrollWidth <= nav.clientWidth) return;
+    var prev = cur.previousElementSibling;                // show the tab before it whole, never a sliver
+    nav.scrollLeft = Math.max(0, (prev ? prev.offsetLeft : cur.offsetLeft) - nav.offsetLeft);
+    function edge() { nav.classList.toggle("scrolled", nav.scrollLeft > 4); }
+    nav.addEventListener("scroll", edge, { passive: true }); edge();
   })();
 
   // services list: point at a service, the panel beside it shows it
