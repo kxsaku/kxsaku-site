@@ -1,0 +1,259 @@
+/* Saku Network Solutions: public site behaviour (Dec 2026). No dependencies.
+   Everything here is progressive: without JS the pages are complete and static. */
+(function () {
+  "use strict";
+  var doc = document.documentElement;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var fine = window.matchMedia("(pointer: fine)").matches;
+  doc.classList.add("motion");
+
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+
+  /* ---------------- headline words rise out of a slot ---------------- */
+  $$(".hero h1").forEach(function (h1) {
+    var i = 0;
+    (function walk(node) {
+      Array.prototype.slice.call(node.childNodes).forEach(function (n) {
+        if (n.nodeType === 3) {
+          var parts = n.textContent.split(/(\s+)/);
+          var frag = document.createDocumentFragment();
+          parts.forEach(function (p) {
+            if (!p) return;
+            if (/^\s+$/.test(p)) { frag.appendChild(document.createTextNode(p)); return; }
+            var w = document.createElement("span"); w.className = "w";
+            var s = document.createElement("span"); s.textContent = p; s.style.setProperty("--i", i++);
+            w.appendChild(s); frag.appendChild(w);
+          });
+          n.parentNode.replaceChild(frag, n);
+        } else if (n.nodeType === 1) { walk(n); }
+      });
+    })(h1);
+  });
+  requestAnimationFrame(function () { requestAnimationFrame(function () {
+    $$(".hero").forEach(function (h) { h.classList.add("ready"); });
+  }); });
+
+  /* ---------------- reveal on entering the viewport ---------------- */
+  function tag(sel, cls, stagger) {
+    $$(sel).forEach(function (el) {
+      el.classList.add(cls);
+      if (stagger) {
+        var sib = Array.prototype.indexOf.call(el.parentNode.children, el);
+        el.style.setProperty("--i", sib);
+      }
+    });
+  }
+  tag(".section-head .tape, h2.tape", "rv-tape");
+  tag(".port", "rv-port", true);
+  tag(".price-tag", "rv-swing");
+  tag(".photo", "rv-photo");
+  tag(".plate, .panel, .prices, .spec, .faq details", "rv-plate");
+  tag(".note", "rv-note", true);
+  tag(".close", "rv-close");
+  var targets = $$(".rv-tape, .rv-port, .rv-swing, .rv-photo, .rv-plate, .rv-note, .rv-close");
+  if ("IntersectionObserver" in window) {
+    // clip-path hides an element from IntersectionObserver, so clipped reveals are watched through their parent
+    var proxy = new Map();
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        if (targets.indexOf(e.target) !== -1) e.target.classList.add("in");
+        (proxy.get(e.target) || []).forEach(function (t) { t.classList.add("in"); });
+        io.unobserve(e.target);
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+    targets.forEach(function (t) {
+      var w = (t.classList.contains("rv-tape") || t.classList.contains("rv-close")) ? t.parentElement : t;
+      if (w !== t) { var l = proxy.get(w) || []; l.push(t); proxy.set(w, l); }
+      io.observe(w);
+    });
+  } else {
+    targets.forEach(function (t) { t.classList.add("in"); });
+  }
+
+  /* ---------------- the orange run ---------------- */
+  var boards = $$(".board");
+  var ties = $$(".tie");
+  var lit = $$(".step, .job");
+  var top = document.querySelector(".top");
+  var heroText = document.querySelector(".hero .hero-grid > div, .page-hero .wrap");
+  var bundleSvg = document.getElementById("bundle");
+  // packets of light in the finished part of the run
+  if (!reduce) {
+    $$(".run").forEach(function (run) {
+      var lane = document.createElement("span"); lane.className = "lane";
+      [[3.2, 0], [4.1, 1.3], [3.7, 2.4]].forEach(function (p) {
+        var i = document.createElement("i");
+        i.style.setProperty("--t", p[0] + "s"); i.style.setProperty("--d", p[1] + "s");
+        lane.appendChild(i);
+      });
+      run.appendChild(lane);
+    });
+  }
+  var ticking = false;
+  function update() {
+    ticking = false;
+    var vh = window.innerHeight, line = vh * 0.62, y = window.scrollY;
+    boards.forEach(function (b) {
+      var run = b.querySelector(".run"); if (!run) return;
+      var r = run.getBoundingClientRect();
+      var done = reduce ? 1 : Math.max(0, Math.min(1, (line - r.top) / Math.max(1, r.height)));
+      b.style.setProperty("--done", Math.max(done, 0.03).toFixed(4));
+    });
+    ties.forEach(function (t) { t.classList.toggle("is-done", reduce || t.getBoundingClientRect().top < line); });
+    lit.forEach(function (s) { s.classList.toggle("lit", reduce || s.getBoundingClientRect().top < line + 40); });
+    if (top) top.classList.toggle("scrolled", y > 12);
+    if (!reduce && y < vh * 1.2) {
+      if (bundleSvg) bundleSvg.style.transform = "translate3d(0," + (y * -0.12).toFixed(1) + "px,0)";
+      if (heroText) {
+        heroText.style.transform = "translate3d(0," + (y * 0.08).toFixed(1) + "px,0)";
+        heroText.style.opacity = Math.max(0.25, 1 - y / (vh * 1.1)).toFixed(3);
+      }
+    }
+    if (window.__snsLink) window.__snsLink();
+  }
+  function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+  update();
+
+  /* ---------------- home: the bundle dresses itself, and its orange cable becomes the run ---------------- */
+  var svg = bundleSvg;
+  if (!svg) return;
+  var NS = "http://www.w3.org/2000/svg";
+  var cables = [
+    { c: "#1f5bd0", d: "#163f93" },
+    { c: "#1f5bd0", d: "#163f93" },
+    { c: "#f1bf2a", d: "#b88a0c" },
+    { c: "#e46c17", d: "#a94a0a" },
+    { c: "#2c8a4c", d: "#1c5e32" },
+    { c: "#fbfaf6", d: "#9a8f7e" }
+  ];
+  var ORANGE = 3;
+  var Y = [-300, 70, 150, 230, 310, 390, 470, 900];
+  function dressed(i) {
+    var mid = (cables.length - 1) / 2, k = i - mid;
+    var pts = [
+      [200 + k * 60, Y[0]], [200 + k * 26, Y[1]], [200 + k * 9.5, Y[2]], [200 + k * 9.5, Y[3]],
+      [200 + k * 9.5, Y[4]], [200 + k * 9.5, Y[5]], [200 + k * 18, Y[6]], [200 + k * 70, Y[7]]
+    ];
+    if (i === ORANGE) { pts[6] = [205, 470]; pts[7] = [205, 560]; }
+    return pts;
+  }
+  var mess = [
+    [[60, -300], [300, 90], [90, 150], [330, 260], [120, 300], [260, 420], [70, 470], [300, 900]],
+    [[340, -300], [80, 60], [310, 190], [140, 210], [350, 330], [60, 360], [250, 500], [130, 900]],
+    [[150, -300], [360, 120], [40, 180], [260, 300], [30, 330], [340, 380], [160, 520], [230, 900]],
+    [[260, -300], [20, 110], [280, 120], [60, 280], [300, 280], [110, 430], [350, 450], [205, 560]],
+    [[110, -300], [250, 40], [360, 230], [30, 250], [200, 380], [370, 420], [40, 500], [260, 900]],
+    [[300, -300], [140, 140], [20, 230], [370, 270], [90, 400], [240, 330], [310, 520], [90, 900]]
+  ];
+  function path(p) {
+    var s = "M" + p[0][0].toFixed(1) + " " + p[0][1].toFixed(1);
+    for (var i = 0; i < p.length - 1; i++) {
+      var p0 = p[i - 1] || p[i], p1 = p[i], p2 = p[i + 1], p3 = p[i + 2] || p2;
+      s += " C" + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + " " + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) +
+           " " + (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + " " + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) +
+           " " + p2[0].toFixed(1) + " " + p2[1].toFixed(1);
+    }
+    return s;
+  }
+  var layer = svg.querySelector(".cables");
+  var els = cables.map(function (cab) {
+    var g = document.createElementNS(NS, "g");
+    var a = document.createElementNS(NS, "path"); a.setAttribute("stroke", cab.d); a.setAttribute("stroke-width", "9");
+    var b = document.createElementNS(NS, "path"); b.setAttribute("stroke", cab.c); b.setAttribute("stroke-width", "6.5");
+    var h = document.createElementNS(NS, "path"); h.setAttribute("stroke", "rgba(255,255,255,.38)"); h.setAttribute("stroke-width", "1.4");
+    h.setAttribute("transform", "translate(-1.4 0)");
+    g.appendChild(a); g.appendChild(b); g.appendChild(h); layer.appendChild(g);
+    return [a, b, h];
+  });
+  var dressing = svg.querySelector(".dressing");
+  var hero = svg.closest(".hero");
+  var board = svg.closest(".board");
+  var link = hero && hero.querySelector(".hero-link");
+  var linkPaths = link ? $$("path", link) : [];
+  if (linkPaths.length === 3) {
+    linkPaths[0].setAttribute("stroke", "#a94a0a");
+    linkPaths[1].setAttribute("stroke", "#e46c17");
+    linkPaths[2].setAttribute("stroke", "rgba(255,245,215,.9)");
+    if (!reduce) linkPaths[2].classList.add("flow");
+  }
+  var state = { t: reduce ? 1 : 0, sway: 0, swayTarget: 0, end: null };
+
+  // the orange cable leaves the bundle and drops into the run at the bottom of the hero
+  function drawLink() {
+    if (!link || !state.end || !board) return;
+    var run = board.querySelector(".run"); if (!run) return;
+    var hb = hero.getBoundingClientRect();
+    var ctm = svg.getScreenCTM(); if (!ctm) return;
+    var pt = svg.createSVGPoint(); pt.x = state.end[0]; pt.y = state.end[1];
+    var e = pt.matrixTransform(ctm);
+    var ex = e.x - hb.left, ey = e.y - hb.top;
+    var rr = run.getBoundingClientRect();
+    var rx = rr.left + rr.width / 2 - hb.left, ry = hb.height + 2;
+    var k = Math.max(60, (ry - ey) * 0.9);
+    var d = "M" + ex.toFixed(1) + " " + ey.toFixed(1) + " C" + ex.toFixed(1) + " " + (ey + k).toFixed(1) + " " +
+            rx.toFixed(1) + " " + (ry - k).toFixed(1) + " " + rx.toFixed(1) + " " + ry.toFixed(1);
+    var sc = ctm.a;
+    linkPaths[0].setAttribute("d", d); linkPaths[0].setAttribute("stroke-width", (9 * sc).toFixed(2));
+    linkPaths[1].setAttribute("d", d); linkPaths[1].setAttribute("stroke-width", (6.5 * sc).toFixed(2));
+    linkPaths[2].setAttribute("d", d); linkPaths[2].setAttribute("stroke-width", (2.2 * sc).toFixed(2));
+    var op = Math.max(0, (state.t - 0.55) / 0.45);
+    link.style.opacity = op.toFixed(3);
+    // the run on the board starts where this cable joins it
+    var bTop = board.getBoundingClientRect().top;
+    board.style.setProperty("--run-top", (hb.bottom - bTop).toFixed(0) + "px");
+  }
+  window.__snsLink = drawLink;
+
+  function draw() {
+    var t = state.t, sway = state.sway;
+    cables.forEach(function (cab, i) {
+      var D = dressed(i), M = mess[i], P = [];
+      for (var j = 0; j < D.length; j++) {
+        // loose ends sway with the pointer; the strapped middle stays put
+        var looseness = (j <= 1 || j >= 6) ? (j === 0 || j === 7 ? 1 : 0.55) : 0.06;
+        var sx = sway * looseness * (1 + (i - 2.5) * 0.08) * t;
+        P.push([M[j][0] + (D[j][0] - M[j][0]) * t + sx, M[j][1] + (D[j][1] - M[j][1]) * t]);
+      }
+      if (i === ORANGE) state.end = P[P.length - 1];
+      var d = path(P);
+      els[i][0].setAttribute("d", d); els[i][1].setAttribute("d", d); els[i][2].setAttribute("d", d);
+    });
+    dressing.style.opacity = Math.max(0, (t - 0.72) / 0.28).toFixed(3);
+    drawLink();
+  }
+  function ease(x) { return x === 1 ? 1 : 1 - Math.pow(2, -10 * x); }
+
+  var running = false;
+  function loop() {
+    var moving = Math.abs(state.swayTarget - state.sway) > 0.05;
+    state.sway += (state.swayTarget - state.sway) * 0.08;
+    draw();
+    if (moving) requestAnimationFrame(loop); else running = false;
+  }
+  function kick() { if (!running) { running = true; requestAnimationFrame(loop); } }
+
+  if (reduce) { draw(); }
+  else {
+    draw();
+    var start = null, DUR = 2000, DELAY = 650;
+    (function frame(ts) {
+      if (start === null) start = ts;
+      var x = Math.max(0, Math.min(1, (ts - start - DELAY) / DUR));
+      state.t = ease(x); draw();
+      if (x < 1) requestAnimationFrame(frame);
+    })(performance.now());
+    if (fine && hero) {
+      hero.addEventListener("pointermove", function (ev) {
+        var r = svg.getBoundingClientRect();
+        var cx = r.left + r.width / 2;
+        state.swayTarget = Math.max(-1, Math.min(1, (ev.clientX - cx) / (window.innerWidth / 2))) * 34;
+        kick();
+      });
+      hero.addEventListener("pointerleave", function () { state.swayTarget = 0; kick(); });
+    }
+  }
+  window.addEventListener("resize", drawLink);
+})();

@@ -1,787 +1,205 @@
 <!DOCTYPE html>
-
 <html lang="en">
 <head>
-<meta charset="utf-8"/>
-<title>Saku Network Solutions | Reliable Networks, Done Clean</title>
-<meta content="width=device-width, initial-scale=1" name="viewport"/>
-<script src="/assets/js/redirect.js" data-mobile-path="/home/mobile.html" data-breakpoint="740" data-check-touch="true"></script>
-<meta content="Saku Network Solutions (SNS) provides network assessments, Wi-Fi stability upgrades, secure office networks, and ongoing administration." name="description"/>
-<link rel="stylesheet" href="/styles.css" />
-<style>
-    /* Page-specific variables (extend design system) */
-    :root{
-      --bg0:#03010b;
-      --bg1:#060214;
-      --ink: var(--color-text-primary);
-      --muted: var(--color-text-muted);
-      --muted2: var(--color-text-muted2);
-
-      --stroke: rgba(196, 181, 253, .18);
-      --stroke2: rgba(196, 181, 253, .28);
-
-      --glass: var(--color-surface-glass);
-      --glass2: rgba(12, 8, 34, .62);
-
-      --accent: var(--color-accent);
-      --accent2:#f973e2;
-      --accent3:#5eead4;
-
-      --max: 1160px;
-
-      --r-xl: var(--radius-xl);
-      --r-lg: var(--radius-md);
-      --r-sm: var(--radius-sm);
-
-      --shadow: var(--shadow-xl);
-      --shadow2: var(--shadow-md);
-    }
-
-    /* Override body background for this page */
-    body{
-      background: linear-gradient(180deg, var(--bg1), var(--bg0));
-      overflow-x:hidden;
-    }
-
-    /* Full-bleed animated background (Nexros-style) */
-    .bg{
-      position: fixed;
-      inset: 0;
-      z-index: -2;
-      pointer-events:none;
-      overflow:hidden;
-    }
-
-    /* soft drifting glow */
-    .bg .glow{
-      position:absolute;
-      inset:-20%;
-      background:
-        radial-gradient(circle at 20% 25%, rgba(179,124,255,.22), transparent 55%),
-        radial-gradient(circle at 85% 15%, rgba(94,234,212,.12), transparent 55%),
-        radial-gradient(circle at 60% 80%, rgba(249,115,226,.14), transparent 55%);
-      filter: blur(10px);
-      animation: glowFloat 16s ease-in-out infinite alternate;
-      opacity:.9;
-    }
-    @keyframes glowFloat{
-      from{ transform: translate3d(0,0,0) scale(1); }
-      to{ transform: translate3d(-18px, 12px, 0) scale(1.03); }
-    }
-
-    /* diagonal shimmer lines */
-    .bg .lines{
-      position:absolute;
-      inset:0;
-      background:
-        repeating-linear-gradient(
-          135deg,
-          rgba(255,255,255,.045) 0px,
-          rgba(255,255,255,.045) 1px,
-          transparent 1px,
-          transparent 90px
-        );
-      opacity:.18;
-      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
-      mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
-
-      animation: lineDrift 22s linear infinite;
-    }
-    @keyframes lineDrift{
-      from{ transform: translate3d(0,0,0); }
-      to{ transform: translate3d(-140px, 140px, 0); }
-    }
-
-    /* subtle star/particle field */
-    .bg .dots{
-      position:absolute;
-      inset:0;
-      background-image:
-        radial-gradient(rgba(255,255,255,.20) 1px, transparent 1px),
-        radial-gradient(rgba(255,255,255,.10) 1px, transparent 1px);
-      background-size: 140px 140px, 220px 220px;
-      background-position: 0 0, 40px 80px;
-      opacity:.20;
-      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 50%, transparent 100%);
-      mask-image: linear-gradient(to bottom, #000 0%, #000 50%, transparent 100%);
-      animation: dotFloat 28s ease-in-out infinite alternate;
-    }
-    @keyframes dotFloat{
-      from{ transform: translate3d(0,0,0); }
-      to{ transform: translate3d(18px, -10px, 0); }
-    }
-
-    /* vignette to keep edges dark (like Nexros) */
-    .bg .vignette{
-      position:absolute;
-      inset:0;
-      background: radial-gradient(circle at 50% 0%, rgba(0,0,0,.08), rgba(0,0,0,.64) 62%, rgba(0,0,0,.78));
-      z-index: 1;
-    }
-
-    /* Hero-only particle layer (stops after top section) */
-    .hero{ position: relative; overflow: hidden; }
-    .hero .wrap{ position: relative; z-index: 2; } /* keep text/buttons above particles */
-
-    #particles{
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 1;              /* above bg, below hero content */
-      pointer-events: none;
-      opacity: .45;            /* slightly softer */
-      mix-blend-mode: screen;
-    }
-
-    @media (prefers-reduced-motion: reduce){
-      #particles{ display:none; }
-    }
-
-
-
-    /* Layout - override wrap for this page */
-    .wrap{
-      width: min(var(--max), calc(100% - 2rem));
-      margin: 0 auto;
-      padding: 0;
-    }
-
-    /* Top nav (floating, centered like theme) */
-    .topnav{
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      padding: 1.15rem 0;
-      backdrop-filter: blur(14px);
-      background: linear-gradient(180deg, rgba(3,1,11,.72), rgba(3,1,11,.18));
-      border-bottom: 1px solid rgba(196,181,253,.10);
-    }
-
-    .navrow{
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap: 1rem;
-    }
-
-    .brand{
-      display:flex;
-      align-items:center;
-      gap:.75rem;
-      min-width: 240px;
-    }
-    .mark{
-      width: 42px;
-      height: 42px;
-      border-radius: 14px;
-      display: grid;
-      place-items: center;
-      box-shadow: 0 18px 50px rgba(0,0,0,.45);
-    }
-
-    .mark img{
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      border-radius: 12px;
-    }
-
-    .brand strong{
-      display:block;
-      font-size:.92rem;
-      letter-spacing:.14em;
-      text-transform: uppercase;
-      line-height:1.05;
-    }
-    .brand span{
-      display:block;
-      color: var(--muted2);
-      font-size:.84rem;
-      line-height:1.1;
-      margin-top:.15rem;
-    }
-
-    .navlinks{
-      display:flex;
-      justify-content:center;
-      align-items:center;
-      gap:.6rem;
-      flex-wrap: nowrap;
-      white-space: nowrap;
-    }
-    .navlinks a{
-      text-decoration:none;
-      color: var(--muted);
-      font-size:.78rem;
-      letter-spacing:.14em;
-      text-transform: uppercase;
-      padding: .55rem .85rem;
-      border-radius: 999px;
-      border: 1px solid transparent;
-      transition: transform .14s ease, background .14s ease, border-color .14s ease, color .14s ease;
-      will-change: transform;
-    }
-    .navlinks a:hover{
-      transform: translateY(-1px);
-      background: rgba(196,181,253,.08);
-      border-color: rgba(196,181,253,.14);
-      color: var(--ink);
-    }
-    .navlinks a.active{
-      background: rgba(179,124,255,.16);
-      border-color: rgba(179,124,255,.26);
-      color: var(--ink);
-    }
-
-    /* Button overrides for home page (sheen effect + specific sizing) */
-    .btn{
-      position: relative;
-      height: 40px;
-      padding: 0 16px;
-      box-shadow: 0 12px 40px rgba(0,0,0,.32);
-      backdrop-filter: blur(10px);
-      will-change: transform;
-      overflow:hidden;
-    }
-    .btn::after{
-      content:"";
-      position:absolute;
-      inset:-40% -60%;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent);
-      transform: translateX(-60%) rotate(10deg);
-      opacity: 0;
-      transition: transform .55s ease, opacity .18s ease;
-    }
-    .btn:hover::after{
-      opacity: 1;
-      transform: translateX(60%) rotate(10deg);
-    }
-
-    .btn.primary{
-      background: linear-gradient(90deg, rgba(179,124,255,.92), rgba(249,115,226,.72));
-      border-color: rgba(255,255,255,.18);
-    }
-
-    .actions{
-      display:flex;
-      gap:.65rem;
-      justify-content:flex-end;
-      min-width: 240px;
-      flex-wrap: wrap;
-    }
-
-    /* Sections */
-    .section{
-      padding: 5.0rem 0;
-    }
-
-    /* Hero centered like Nexros */
-    .hero{
-      padding: 7.5rem 0 6.0rem;
-      text-align:center;
-      background: transparent;
-    }
-
-        /* Nexros-style logo tile above title */
-    .hero-mark{
-      width: 56px;
-      height: 56px;
-      margin: 0 auto 1.2rem;
-      border-radius: 18px;
-      display: grid;
-      place-items: center;
-      position: relative;
-      box-shadow:
-        0 22px 80px rgba(0,0,0,.55);
-    }
-
-    .hero-mark img{
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      border-radius: 14px;
-    }
-
-    .hero-mark::after{
-      content:"";
-      position:absolute;
-      inset:-10px;
-      border-radius: 22px;
-      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.22), transparent 60%);
-      filter: blur(8px);
-      opacity: .38;
-    }
-
-
-    .eyebrow{
-      display:inline-flex;
-      align-items:center;
-      gap:.5rem;
-      padding:.35rem .75rem;
-      border-radius: 999px;
-      border: 1px solid rgba(196,181,253,.18);
-      background: rgba(196,181,253,.06);
-      color: var(--muted);
-      font-size:.74rem;
-      letter-spacing:.14em;
-      text-transform: uppercase;
-    }
-
-    h1{
-      margin: 1.2rem auto .9rem;
-      max-width: 20ch;
-      font-size: clamp(2.4rem, 5.2vw, 4.0rem);
-      line-height: 1.06;
-      letter-spacing: .01em;
-    }
-
-        /* Theme-matched headline gradient (like Nexros) */
-    .hero h1{
-      background: linear-gradient(180deg,
-        rgba(179,124,255,.60),
-        rgba(244,240,255,.42) 60%,
-        rgba(249,115,226,.32)
-      );
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-
-    /* Rotating headline container */
-    .hero-title-rt {
-      margin: 0 auto 1.4rem;
-      font-size: clamp(2.6rem, 5.5vw, 4.2rem);
-      line-height: 1.06;
-      letter-spacing: .01em;
-      display: flex;
-      justify-content: center;
-      width: 100%;
-    }
-    .hero-title-rt .rotating-text-demo {
-      font-size: inherit;
-      line-height: inherit;
-    }
-    .hero-title-rt .rotating-text-ptag {
-      color: var(--ink);
-    }
-    .hero-title-rt .rotating-text-main {
-      background: linear-gradient(135deg, rgba(179,124,255,.18), rgba(249,115,226,.12));
-      border: 1px solid rgba(179,124,255,.32);
-      box-shadow: 0 0 24px rgba(179,124,255,.15), inset 0 1px 0 rgba(255,255,255,.06);
-      color: var(--accent);
-      border-radius: 0.4em;
-      padding: 0.12em 0.35em 0.22em;
-    }
-    .hero-title-rt .rotating-text-split {
-      padding-bottom: 0.12em;
-    }
-
-
-    .lede{
-      margin: 0 auto;
-      max-width: 78ch;
-      color: var(--muted);
-      font-size: 1.05rem;
-      line-height: 1.75;
-    }
-
-    .cta{
-      margin-top: 1.6rem;
-      display:flex;
-      justify-content:center;
-      gap:.8rem;
-      flex-wrap: wrap;
-    }
-
-    /* Minimal “spread out” block section like Nexros */
-    .featureRow{
-      display:grid;
-      grid-template-columns: repeat(3, minmax(0,1fr));
-      gap: 1rem;
-      margin-top: 3.2rem;
-      align-items: stretch;
-    }
-
-    /* Card overrides for home page (custom background + hover) */
-    .card{
-      margin-top: 0;
-      border: 1px solid rgba(196,181,253,.16);
-      background: linear-gradient(180deg, rgba(10,6,28,.52), rgba(10,6,28,.30));
-      box-shadow: var(--shadow2);
-      padding: 1.3rem 1.2rem;
-      text-align:left;
-      transition: transform .16s ease, border-color .16s ease, filter .16s ease;
-      will-change: transform;
-    }
-    .card:hover{
-      transform: translateY(-3px);
-      border-color: rgba(196,181,253,.26);
-      filter: brightness(1.03);
-    }
-    .card h3{
-      margin:0;
-      font-size: .92rem;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-    }
-    .card p{
-      margin: .6rem 0 0;
-      color: var(--muted);
-      line-height: 1.65;
-      font-size: .98rem;
-    }
-
-    /* big spaced sections with one line each (keeps Home minimal) */
-    .split{
-      display:grid;
-      grid-template-columns: 1.1fr .9fr;
-      gap: 1rem;
-      align-items:start;
-      margin-top: 2.8rem;
-    }
-
-    .panel{
-      border-radius: var(--r-xl);
-      border: 1px solid rgba(196,181,253,.14);
-      background: linear-gradient(180deg, rgba(10,6,28,.44), rgba(10,6,28,.24));
-      box-shadow: var(--shadow2);
-      padding: 1.5rem 1.35rem;
-      text-align:left;
-    }
-    .panel h2{
-      margin:0;
-      font-size: 1.15rem;
-      letter-spacing:.12em;
-      text-transform: uppercase;
-    }
-    .panel p{
-      margin:.75rem 0 0;
-      color: var(--muted);
-      line-height:1.7;
-    }
-
-    /* Footer (simple) */
-    footer{
-      padding: 3.5rem 0 2.5rem;
-      border-top: 0;
-      color: var(--muted2);
-      text-align:center;
-    }
-    footer a{
-      color: var(--muted);
-      text-decoration:none;
-      border-bottom: 1px solid rgba(196,181,253,.22);
-    }
-    footer a:hover{
-      color: var(--ink);
-      border-bottom-color: rgba(196,181,253,.38);
-    }
-
-    /* reveal */
-    .reveal{ opacity:0; transform: translateY(16px); transition: opacity .60s ease, transform .60s cubic-bezier(.2,.9,.2,1); }
-    .reveal.in{ opacity:1; transform: translateY(0); }
-
-    @media (max-width: 980px){
-      .navrow{ align-items:flex-start; }
-      .navlinks{ flex-wrap: wrap; white-space: normal; }
-      .brand{ min-width: unset; }
-      .actions{ min-width: unset; }
-      .featureRow{ grid-template-columns: 1fr; }
-      .split{ grid-template-columns: 1fr; }
-      h1{ max-width: 26ch; }
-    }
-
-    @media (prefers-reduced-motion: reduce){
-      .bg .glow, .bg .lines, .bg .dots{ animation:none; }
-      .btn, .card, .navlinks a{ transition:none; }
-      .reveal{ opacity:1; transform:none; transition:none; }
-    }
-  
-    /* --- True Beams background (isolated in an iframe so its bundled CSS can't affect this page) --- */
-    .beams-iframe{
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      border: 0;
-      z-index: 0;
-      pointer-events: none;
-      background: transparent;
-    }
-    /* Keep your vignette on top of the beams */
-    .bg .vignette{ z-index: 1; }
-
-  
-
-    /* --- Boot loading + prevent background flash --- */
-    body.is-loading{ overflow-y: hidden; }
-    .beams-iframe{ opacity: 0; transition: opacity .35s ease; }
-    body.bg-ready .beams-iframe{ opacity: 1; }
-
-    #app{ opacity: 0; transform: translateY(6px); transition: opacity .28s ease, transform .28s ease; }
-    body.is-ready #app{ opacity: 1; transform: none; }
-
-    /* Full-page skeleton overlay */
-    #boot-skeleton{
-      position: fixed;
-      inset: 0;
-      z-index: 999;
-      pointer-events: none;
-      background: linear-gradient(180deg, var(--bg1), var(--bg0));
-    }
-    body.is-ready #boot-skeleton{ display:none; }
-
-    .sk-wrap{
-      width: min(var(--max), calc(100% - 2rem));
-      margin: 0 auto;
-      padding: 1.15rem 0 2.0rem;
-    }
-    .sk-nav{
-      height: 64px;
-      border-radius: 18px;
-      border: 1px solid rgba(196,181,253,.10);
-      background: rgba(10,6,28,.34);
-      backdrop-filter: blur(14px);
-    }
-    .sk-hero{
-      margin-top: 2.2rem;
-      padding: 3.2rem 0 2.8rem;
-      text-align:center;
-    }
-    .sk-pill{
-      display:inline-block;
-      height: 26px;
-      width: 280px;
-      border-radius: 999px;
-      background: rgba(196,181,253,.10);
-      border: 1px solid rgba(196,181,253,.12);
-    }
-    .sk-title{
-      height: 52px;
-      width: min(760px, 88%);
-      margin: 1.2rem auto 0;
-      border-radius: 14px;
-      background: rgba(196,181,253,.10);
-      border: 1px solid rgba(196,181,253,.12);
-    }
-    .sk-text{
-      height: 18px;
-      width: min(860px, 92%);
-      margin: .85rem auto 0;
-      border-radius: 10px;
-      background: rgba(196,181,253,.08);
-      border: 1px solid rgba(196,181,253,.10);
-    }
-    .sk-text.sm{ width: min(720px, 86%); }
-    .sk-cta{
-      display:flex;
-      justify-content:center;
-      gap:.8rem;
-      margin-top: 1.4rem;
-      flex-wrap: wrap;
-    }
-    .sk-btn{
-      height: 40px;
-      width: 170px;
-      border-radius: 999px;
-      background: rgba(196,181,253,.10);
-      border: 1px solid rgba(196,181,253,.12);
-    }
-    .sk-grid{
-      width: min(var(--max), calc(100% - 2rem));
-      margin: 2.6rem auto 0;
-      display:grid;
-      grid-template-columns: repeat(3, minmax(0,1fr));
-      gap: 1rem;
-    }
-    .sk-card{
-      height: 96px;
-      border-radius: var(--r-xl);
-      background: rgba(10,6,28,.34);
-      border: 1px solid rgba(196,181,253,.12);
-    }
-    .sk-panels{
-      width: min(var(--max), calc(100% - 2rem));
-      margin: 2.6rem auto 0;
-      display:grid;
-      grid-template-columns: 1.1fr .9fr;
-      gap: 1rem;
-    }
-    .sk-panel{
-      height: 120px;
-      border-radius: var(--r-xl);
-      background: rgba(10,6,28,.34);
-      border: 1px solid rgba(196,181,253,.12);
-    }
-
-    .react-headline-iframe {
-      border: 0;
-      width: 100%;
-      height: 1.6em; /* tune later */
-      display: block;
-    }
-
-    /* shimmer */
-    #boot-skeleton .shimmer{
-      position: relative;
-      overflow:hidden;
-    }
-    #boot-skeleton .shimmer::after{
-      content:"";
-      position:absolute;
-      inset:-40% -60%;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,.10), transparent);
-      transform: translateX(-60%) rotate(10deg);
-      animation: skShimmer 1.05s linear infinite;
-      opacity:.9;
-    }
-    @keyframes skShimmer{
-      from{ transform: translateX(-60%) rotate(10deg); }
-      to{ transform: translateX(60%) rotate(10deg); }
-    }
-    @media (max-width: 980px){
-      .sk-grid{ grid-template-columns: 1fr; }
-      .sk-panels{ grid-template-columns: 1fr; }
-    }
-    @media (prefers-reduced-motion: reduce){
-      #boot-skeleton .shimmer::after{ display:none; }
-    }
-
-
-
-  </style>
-<link href="/home/react-headline/assets/index.css" rel="stylesheet"/>
-<script type="module" src="/home/react-headline/assets/rotating-headline.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saku Network Solutions | Business networks, done clean</title>
+<meta name="description" content="Saku Network Solutions (SNS) provides network assessments, Wi-Fi stability fixes, secure office networks, and ongoing administration.">
+<link rel="canonical" href="https://kxsaku.com/home/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Saku Network Solutions">
+<meta property="og:title" content="Saku Network Solutions | Business networks, done clean">
+<meta property="og:description" content="Saku Network Solutions (SNS) provides network assessments, Wi-Fi stability fixes, secure office networks, and ongoing administration.">
+<meta property="og:url" content="https://kxsaku.com/home/">
+<meta name="theme-color" content="#d6b98f">
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="/assets/site/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site/site.css">
 </head>
-<body class="is-loading">
-<div class="bg">
-<!-- True Beams background app (Vite build) -->
-<iframe aria-hidden="true" class="beams-iframe" src="/darkveil-bg/index.html" tabindex="-1"></iframe>
-<!-- Optional overlays (kept minimal so Beams remains visible) -->
-<div class="vignette"></div>
-</div>
-<!-- Boot skeleton shown until background + DOM are ready -->
-<div aria-hidden="true" id="boot-skeleton">
-<div class="sk-wrap">
-<div class="sk-nav shimmer"></div>
-</div>
-<div class="sk-hero">
-<div class="sk-pill shimmer"></div>
-<div class="sk-title shimmer"></div>
-<div class="sk-text shimmer"></div>
-<div class="sk-text sm shimmer"></div>
-<div class="sk-cta">
-<div class="sk-btn shimmer"></div>
-<div class="sk-btn shimmer"></div>
-</div>
-</div>
-<div class="sk-grid">
-<div class="sk-card shimmer"></div>
-<div class="sk-card shimmer"></div>
-<div class="sk-card shimmer"></div>
-</div>
-<div class="sk-panels">
-<div class="sk-panel shimmer"></div>
-<div class="sk-panel shimmer"></div>
-</div>
-</div>
-<div id="app">
-<!-- Top Nav -->
-<header class="topnav">
-<div class="wrap">
-<div class="navrow">
-<div class="brand">
-<div class="mark">
-<img alt="Saku Network Solutions logo" src="/assets/sns-logo-purple.png"/>
-</div>
-<div>
-<strong>SAKU NETWORK SOLUTIONS</strong>
-<span>Network infrastructure, done clean.</span>
-</div>
-</div>
-<nav aria-label="Primary" class="navlinks">
-<a class="active" href="/home/">Home</a>
-<a href="/sns/">Services</a>
-<a href="/credibility/">Credibility</a>
-<a href="/resources/">Resources</a>
-<a href="/contact/">Contact</a>
-</nav>
-<div class="actions">
-<a class="btn" href="/sns-login/">Client Login</a>
-</div>
-</div>
-</div>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="/home/" aria-label="Saku Network Solutions, home">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+  <rect x="2.5" y="2.5" width="35" height="35" rx="5"/>
+  <path d="M20 20 23.5 11.5M20 20l-7-4.5M20 20l8 3M20 20l-6 7.5M20 20l5.5 7"/>
+  <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
+  <circle cx="24.5" cy="9.5" r="2.4"/><circle cx="11" cy="15" r="2.4"/><circle cx="30" cy="23.5" r="2.4"/>
+  <circle cx="12.5" cy="29.5" r="2.4"/><circle cx="27" cy="29" r="2.4"/>
+</svg>
+      <span class="brand-name">Saku Network Solutions<small>Network infrastructure, done clean.</small></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a class="tape" href="/home/" aria-current="page">Home</a>
+      <a class="tape" href="/sns/">Services</a>
+      <a class="tape" href="/credibility/">Credibility</a>
+      <a class="tape" href="/resources/">Resources</a>
+      <a class="tape" href="/contact/">Contact</a>
+      <a class="tape login" href="/sns-login/">Client login</a>
+    </nav>
+  </div>
 </header>
-<!-- Hero -->
-<main>
-<section class="hero">
-<canvas id="particles"></canvas>
-<div class="wrap">
-<div class="reveal hero-title-rt" id="rt-headline-root"></div>
-<p class="lede reveal">
-          SNS designs, installs, and supports business networks with a focus on stability, clean implementation,
-          and security-minded configuration.
-        </p>
-<div class="cta reveal">
-<a class="btn primary" href="/sns-inquiry/">Start an Inquiry</a>
-<a class="btn" href="/sns/">View Services</a>
-</div>
-<!-- Minimal, spaced features (like Nexros) -->
-<div class="featureRow">
-<div class="card reveal">
-<h3>Network Assessment</h3>
-<p>On-site survey + actionable plan. Know what’s wrong, what changes, and what it costs.</p>
-</div>
-<div class="card reveal">
-<h3>Wi-Fi Under Load</h3>
-<p>Fix drops, interference, and bandwidth abuse with clean config and right-sized hardware.</p>
-</div>
-<div class="card reveal">
-<h3>Ongoing Support</h3>
-<p>Optional membership for continuous admin, monitoring, and rapid changes as you grow.</p>
-</div>
-</div>
-</div>
-</section>
-<!-- One more spaced block (still minimal) -->
-<section class="section">
-<div class="wrap">
-<div class="split">
-<div class="panel reveal">
-<h2>Best Starting Point</h2>
-<p>
-              An on-site environment survey + network assessment. You get a clear scope, recommended fixes,
-              and a deployment plan — before any work begins.
-            </p>
-</div>
-<div class="panel reveal">
-<h2>Professional, quiet credibility</h2>
-<p>
-              Enterprise-style execution: clean installs, documentation-first thinking, and security-minded network design.
-              Proof lives on the Credibility page — not in loud marketing.
-            </p>
-</div>
-</div>
-<div class="cta reveal" style="margin-top:2.0rem;">
-<a class="btn" href="/credibility/">Proof &amp; History</a>
-<a class="btn" href="/contact/">Contact</a>
-</div>
-</div>
-</section>
-<footer>
-<div class="wrap">
-<div>© 2026 Saku Network Solutions</div>
-<div style="margin-top:.9rem;">
-<a href="/sns-inquiry/">Inquiry</a>  • 
-          <a href="/sns/">Services</a>  • 
-          <a href="/sns-login/">Client Login</a>  • 
-          <a class="footer-link admin-link" href="/sns-admin/">Admin Login</a>
-</div>
-</div>
-</footer>
+<main id="main" class="board">
+  <span class="run" aria-hidden="true"></span>
+  <section class="hero hero--home">
+    <svg class="hero-link" aria-hidden="true"><path class="l0"/><path class="l1"/><path class="l2"/></svg>
+    <div class="wrap hero-grid">
+      <div>
+        <h1>Network infrastructure, <span class="quiet">done clean.</span></h1>
+        <p class="lede">SNS designs, installs, and supports business networks with a focus on stability, clean implementation, and security-minded configuration.</p>
+        <div class="actions">
+          <a class="btn" href="/sns-inquiry/">Start an inquiry</a>
+          <a class="btn btn--plain" href="/sns/">Services and prices</a>
+        </div>
+      </div>
+      <svg id="bundle" class="bundle" viewBox="0 0 400 540" role="img" aria-label="Six network cables, tangled at first, straightening into a neat bundle held by two straps and a label">
+        <g class="cables" mask="url(#floor)"></g>
+        <defs>
+          <linearGradient id="floorfade" gradientUnits="userSpaceOnUse" x1="0" y1="560" x2="0" y2="700"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+          <mask id="floor" maskUnits="userSpaceOnUse" x="-400" y="-600" width="1200" height="1800"><rect x="-400" y="-600" width="1200" height="1800" fill="url(#floorfade)"/></mask>
+          <pattern id="hook" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".6" fill="rgba(255,255,255,.22)"/></pattern>
+          <g id="strap">
+            <rect x="-38" y="-11" width="76" height="22" rx="3" fill="#17130e"/>
+            <rect x="-38" y="-11" width="76" height="22" rx="3" fill="url(#hook)"/>
+            <path d="M8 -11h26a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H8z" fill="#2a241c"/>
+            <path d="M8 -11v22" stroke="rgba(255,255,255,.28)" stroke-width="1"/>
+          </g>
+        </defs>
+        <g class="dressing">
+          <use href="#strap" x="200" y="202"/>
+          <use href="#strap" x="200" y="372"/>
+          <g transform="translate(240 262) rotate(-2)">
+            <rect width="132" height="34" fill="#fbfaf6"/>
+            <text x="12" y="23" font-size="17" fill="#17130e">PP-A 01&#8211;06</text>
+          </g>
+          <path d="M226 279h14" stroke="#fbfaf6" stroke-width="3"/>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <section class="section" id="fixes" aria-labelledby="fixes-h">
+    <div class="wrap">
+      <div class="section-head"><span class="tie" aria-hidden="true"></span>
+        <h2 id="fixes-h" class="tape tape--ink">What SNS fixes</h2>
+      </div>
+      <ol class="panel">
+        <li class="port">
+          <span class="port-id" aria-hidden="true"><i></i></span>
+          <h3>Network assessment<span class="meta">On-site</span></h3>
+          <p>On-site survey and an actionable plan. Know what&#8217;s wrong, what changes, and what it costs.</p>
+          <a class="go" href="/sns/#services">Details</a>
+        </li>
+        <li class="port">
+          <span class="port-id" aria-hidden="true"><i></i></span>
+          <h3>Wi-Fi under load<span class="meta">Stability</span></h3>
+          <p>Fix drops, interference, and bandwidth abuse with clean config and right-sized hardware.</p>
+          <a class="go" href="/sns/#services">Details</a>
+        </li>
+        <li class="port">
+          <span class="port-id" aria-hidden="true"><i></i></span>
+          <h3>Ongoing support<span class="meta">Membership</span></h3>
+          <p>Optional membership for continuous admin, monitoring, and rapid changes as you grow.</p>
+          <a class="go" href="/sns/#pricing">Details</a>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+
+  <section class="section" id="how" aria-labelledby="how-h">
+    <div class="wrap split split--aside">
+      <div>
+        <div class="section-head">
+          <h2 id="how-h" class="tape tape--ink">How a job runs</h2>
+        </div>
+        <ol class="steps">
+        <li class="step"><span class="tie" aria-hidden="true"></span>
+          <h3><span>1</span>Survey &amp; baseline</h3>
+          <p>Understand layout, cabling, interference, device inventory, and the current configuration state.</p>
+        </li>
+        <li class="step"><span class="tie" aria-hidden="true"></span>
+          <h3><span>2</span>Plan &amp; quote</h3>
+          <p>Clear scope, recommended fixes, and costs. No guessing. No &#8220;upgrade everything&#8221; approach.</p>
+        </li>
+        <li class="step"><span class="tie" aria-hidden="true"></span>
+          <h3><span>3</span>Deploy clean</h3>
+          <p>Install, configure, and harden. Implement segmentation, Wi-Fi tuning, and policy where appropriate.</p>
+        </li>
+        <li class="step"><span class="tie" aria-hidden="true"></span>
+          <h3><span>4</span>Validate &amp; document</h3>
+          <p>Verify performance and stability, then deliver documentation so your network stays maintainable.</p>
+        </li>
+        </ol>
+      </div>
+      <aside class="plate aside-plate" aria-label="Where to start">
+        <span class="price-tag">$50</span>
+        <p>Every job starts with an on-site assessment, so the scope and the cost are clear before any work begins.</p>
+        <a class="btn" href="/sns-inquiry/">Book an assessment</a>
+      </aside>
+    </div>
+  </section>
+
+
+  <section class="section" id="who" aria-labelledby="who-h">
+    <div class="wrap">
+      <div class="section-head"><span class="tie" aria-hidden="true"></span>
+        <h2 id="who-h" class="tape tape--ink">Professional, quiet credibility</h2>
+      </div>
+      <div class="split">
+        <div>
+          <p class="lede" style="color:var(--ink)">Enterprise-style execution: clean installs, documentation-first thinking, and security-minded network design.</p>
+          <p>Military network admin, enterprise contractor, and home-lab builder. I&#8217;ve run cable, configured switches, segmented VLANs, and fixed broken networks in environments where downtime wasn&#8217;t optional. The proof lives on the Credibility page, not in loud marketing.</p>
+          <div class="actions">
+            <a class="btn btn--plain" href="/credibility/">Proof and history</a>
+            <a class="btn btn--plain" href="/contact/">Contact</a>
+          </div>
+        </div>
+        <figure class="photo">
+          <img src="/assets/site/brandon.webp" width="900" height="1200" alt="Brandon Ortiz, founder of Saku Network Solutions" loading="lazy" decoding="async">
+          <figcaption>Brandon Ortiz, Saku Network Solutions</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="close-h">
+    <div class="wrap">
+      <div class="close">
+        <div>
+          <h2 id="close-h">Ready to get it stable?</h2>
+          <p>Start an inquiry and tell me what&#8217;s happening. I&#8217;ll guide the next step based on your environment and goals.</p>
+        </div>
+        <div class="actions">
+          <a class="btn" href="/sns-inquiry/">Start an inquiry</a>
+          <a class="btn btn--plain" href="/contact/">Contact</a>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
-</div>
-<script src="/assets/js/home-animations.js"></script>
-<script src="/assets/js/home-boot.js"></script>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <strong>Saku Network Solutions</strong>
+      <nav aria-label="Footer">
+        <a href="/sns-inquiry/">Start an inquiry</a>
+        <a href="/sns/">Services</a>
+        <a href="/credibility/">Credibility</a>
+        <a href="/resources/">Terms</a>
+        <a href="/contact/">Contact</a>
+        <a href="/sns-login/">Client login</a>
+        <a class="admin" href="/sns-admin/">Admin login</a>
+      </nav>
+    </div>
+    <table class="rev" aria-label="Page revision">
+      <tr><th scope="row">Sheet</th><td>Home</td></tr>
+      <tr><th scope="row">Revised</th><td>2026-12-18</td></tr>
+      <tr><th scope="row">&copy;</th><td>2026 Saku Network Solutions</td></tr>
+    </table>
+  </div>
+</footer>
+<script src="/assets/site/site.js" defer></script>
+</body>
 </html>

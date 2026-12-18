@@ -1,826 +1,150 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <script src="/assets/js/redirect.js" data-mobile-path="/resources/mobile.html" data-breakpoint="740" data-check-touch="true"></script>
-
-  <title>SNS · Resources</title>
-  <link rel="stylesheet" href="/styles.css" />
-
-  <style>
-    /* Page-specific variables */
-    :root{
-      --page-wrap: 1120px;
-      --page-radius: 22px;
-      --page-shadow: 0 18px 60px rgba(0,0,0,.45);
-    }
-
-    /* Override body background for this page */
-    body{
-      background:
-        radial-gradient(1200px 700px at 30% 10%, rgba(182,123,255,.18), transparent 60%),
-        radial-gradient(900px 600px at 85% 20%, rgba(124,92,255,.14), transparent 60%),
-        radial-gradient(900px 700px at 50% 120%, rgba(182,123,255,.10), transparent 60%),
-        linear-gradient(180deg, #050315 0%, #060318 35%, #030012 100%);
-      overflow-x:hidden;
-    }
-
-    /* Animated moving veil (page-specific) */
-    .bg{
-      position:fixed;
-      inset:0;
-      z-index:-3;
-      pointer-events:none;
-    }
-    .bg::before{
-      content:"";
-      position:absolute;
-      inset:-30%;
-      background:
-        radial-gradient(900px 600px at 20% 25%, rgba(182,123,255,.20), transparent 62%),
-        radial-gradient(800px 600px at 85% 30%, rgba(124,92,255,.14), transparent 64%),
-        radial-gradient(700px 500px at 50% 75%, rgba(182,123,255,.10), transparent 62%);
-      filter: blur(22px);
-      opacity:.9;
-      animation: drift 12s ease-in-out infinite alternate;
-      transform: translate3d(0,0,0);
-    }
-    @keyframes drift{
-      from{ transform: translate(-1.5%, -1.0%) scale(1.02); }
-      to{ transform: translate(1.5%, 1.0%) scale(1.06); }
-    }
-    .bg::after{
-      content:"";
-      position:absolute;
-      inset:0;
-      background:
-        linear-gradient(135deg, rgba(255,255,255,.06), transparent 35%),
-        repeating-linear-gradient(
-          135deg,
-          rgba(255,255,255,.05) 0px,
-          rgba(255,255,255,.05) 1px,
-          transparent 1px,
-          transparent 14px
-        );
-      opacity:.10;
-      mix-blend-mode: overlay;
-    }
-
-    /* Page-specific wrapper override */
-    .wrap{
-      max-width: var(--page-wrap);
-      margin: 0 auto;
-      padding: 0 1.1rem;
-    }
-
-    /* Top nav (page-specific) */
-    .topnav{
-      position:sticky;
-      top:0;
-      z-index:50;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      background: rgba(5,3,21,.58);
-      border-bottom: 1px solid rgba(255,255,255,.06);
-    }
-    .navrow{
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:1rem;
-      padding: 1.1rem 0;
-    }
-    .brand{
-      display:flex;
-      align-items:center;
-      gap:.75rem;
-      min-width: 270px;
-    }
-    .brand .mark{
-      width: 40px; height: 40px;
-      border-radius: 12px;
-      background: rgba(182,123,255,.10);
-      border: 1px solid rgba(255,255,255,.10);
-      box-shadow: 0 14px 40px rgba(0,0,0,.35);
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      overflow:hidden;
-    }
-    .brand .mark img{
-      width: 28px;
-      height: 28px;
-      object-fit: contain;
-      display:block;
-      filter: drop-shadow(0 10px 22px rgba(182,123,255,.25));
-    }
-    .brand strong{
-      display:block;
-      letter-spacing:.14em;
-      font-size:.86rem;
-    }
-    .brand span{
-      display:block;
-      color: var(--color-text-muted2);
-      font-size:.82rem;
-      margin-top:.14rem;
-    }
-
-    .navlinks{
-      display:flex;
-      align-items:center;
-      gap: .55rem;
-      flex-wrap: wrap;
-      justify-content:center;
-    }
-    .navlinks a{
-      text-decoration:none;
-      color: var(--color-text-muted);
-      padding: .55rem .85rem;
-      border-radius: var(--radius-pill);
-      border: 1px solid transparent;
-      letter-spacing:.12em;
-      font-size: .78rem;
-      text-transform: uppercase;
-      transition: transform .15s ease, background .15s ease, border-color .15s ease, color .15s ease;
-    }
-    .navlinks a:hover{
-      color: var(--color-text-primary);
-      background: rgba(182,123,255,.10);
-      border-color: rgba(255,255,255,.10);
-      transform: translateY(-1px);
-    }
-    .navlinks a.active{
-      color: var(--color-text-primary);
-      background: rgba(182,123,255,.16);
-      border-color: rgba(255,255,255,.12);
-    }
-
-    .actions{
-      display:flex;
-      gap:.65rem;
-      align-items:center;
-      justify-content:flex-end;
-      min-width: 170px;
-    }
-
-    /* Page-specific button overrides */
-    .btn.primary{
-      background: linear-gradient(90deg, rgba(182,123,255,.95), rgba(138,93,255,.95));
-      border-color: rgba(255,255,255,.18);
-      color: #12061f;
-      box-shadow: 0 18px 60px rgba(182,123,255,.20);
-    }
-    .btn.primary:hover{
-      background: linear-gradient(90deg, rgba(182,123,255,1), rgba(138,93,255,1));
-      filter:none;
-    }
-
-    /* Sections */
-    .section{ padding: 4.2rem 0; position:relative; }
-    .section.tight{ padding: 3.2rem 0; }
-
-    .kicker{
-      display:inline-flex;
-      align-items:center;
-      gap:.55rem;
-      padding: .42rem .8rem;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--color-border-subtle);
-      background: var(--color-accent-soft);
-      color: var(--color-text-muted);
-      letter-spacing:.16em;
-      font-size:.72rem;
-      text-transform: uppercase;
-    }
-    .kicker .dot{
-      width: 8px; height: 8px;
-      border-radius: var(--radius-pill);
-      background: var(--color-accent);
-      box-shadow: 0 0 0 6px rgba(182,123,255,.15);
-    }
-
-    /* Hero */
-    .hero{ padding: 4.5rem 0 2.2rem; }
-    .heroGrid{
-      display:grid;
-      grid-template-columns: 1.1fr .9fr;
-      gap: 2.2rem;
-      align-items: start;
-    }
-    .hero h1{
-      margin:.9rem 0 .8rem;
-      font-size: clamp(2.1rem, 4.7vw, 3.6rem);
-      line-height: 1.06;
-      letter-spacing: -.02em;
-    }
-    .hero h1 .grad{
-      background: linear-gradient(90deg, var(--color-text-primary), var(--color-accent));
-      -webkit-background-clip: text;
-      background-clip:text;
-      color: transparent;
-    }
-    .hero p{
-      margin:0;
-      max-width: 68ch;
-      color: var(--color-text-muted);
-      line-height: 1.65;
-      font-size: 1.02rem;
-    }
-    .heroCtas{
-      display:flex;
-      gap:.85rem;
-      margin-top: 1.4rem;
-      flex-wrap:wrap;
-    }
-
-    /* Panel (right side hero) */
-    .panel{
-      border-radius: var(--page-radius);
-      border: 1px solid var(--color-border-subtle);
-      background: var(--color-surface-glass);
-      box-shadow: var(--page-shadow);
-      overflow:hidden;
-      position:relative;
-      isolation:isolate;
-    }
-    .panel::before{
-      content:"";
-      position:absolute;
-      inset:-30%;
-      background:
-        radial-gradient(520px 380px at 25% 25%, rgba(182,123,255,.28), transparent 55%),
-        radial-gradient(520px 380px at 75% 55%, rgba(138,93,255,.18), transparent 55%),
-        radial-gradient(520px 380px at 55% 85%, rgba(182,123,255,.12), transparent 55%);
-      filter: blur(18px);
-      opacity:.95;
-      animation: drift 10s ease-in-out infinite alternate;
-      z-index:-1;
-    }
-    .panel::after{
-      content:"";
-      position:absolute;
-      inset:0;
-      background: linear-gradient(180deg, rgba(0,0,0,.12), rgba(0,0,0,.58));
-      z-index:-1;
-    }
-    .panelTop{
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      padding: 1.05rem 1.1rem;
-      border-bottom: 1px solid rgba(255,255,255,.08);
-      gap:1rem;
-      flex-wrap:wrap;
-    }
-    .chipRow{ display:flex; gap:.5rem; flex-wrap:wrap; }
-    .chip{
-      padding: .42rem .72rem;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--color-border-subtle);
-      background: rgba(0,0,0,.12);
-      color: var(--color-text-muted);
-      font-size: .72rem;
-      letter-spacing:.12em;
-      text-transform: uppercase;
-      white-space:nowrap;
-    }
-
-    .panelBody{
-      padding: 1.1rem;
-      display:grid;
-      grid-template-columns: 1fr;
-      gap: .85rem;
-    }
-
-    .miniCard{
-      border-radius: var(--radius-md);
-      border: 1px solid var(--color-border-subtle);
-      background: var(--color-surface-glass);
-      padding: .95rem .95rem;
-      display:flex;
-      align-items:flex-start;
-      gap: .8rem;
-      transition: transform .18s ease, border-color .18s ease, background .18s ease;
-    }
-    .miniCard:hover{
-      transform: translateY(-2px);
-      border-color: rgba(255,255,255,.14);
-      background: var(--color-accent-soft);
-    }
-    .ico{
-      width: 42px; height: 42px;
-      border-radius: var(--radius-sm);
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      border: 1px solid rgba(255,255,255,.12);
-      background: var(--color-accent-soft);
-      flex: 0 0 auto;
-      position:relative;
-      overflow:hidden;
-    }
-    .ico::before{
-      content:"";
-      position:absolute;
-      inset:-50%;
-      background: radial-gradient(circle at 40% 40%, rgba(182,123,255,.55), transparent 55%);
-      filter: blur(10px);
-      opacity:.8;
-    }
-    .ico svg{ width: 22px; height: 22px; opacity:.95; z-index:1; }
-    .miniCard h4{
-      margin:0;
-      font-size: .95rem;
-      letter-spacing:.06em;
-      text-transform: uppercase;
-    }
-    .miniCard p{
-      margin:.35rem 0 0;
-      color: var(--color-text-muted);
-      line-height: 1.55;
-      font-size:.92rem;
-    }
-
-    /* "No pills" content blocks */
-    .grid2{
-      display:grid;
-      grid-template-columns: 1.45fr .95fr;
-      gap: 1.2rem;
-      margin-top: 1.8rem;
-      align-items:start;
-    }
-
-    /* Page-specific card overrides */
-    .card{
-      border-radius: var(--page-radius);
-      border: 1px solid var(--color-border-subtle);
-      background: var(--color-surface-glass);
-      box-shadow: var(--page-shadow);
-      padding: 1.25rem 1.25rem;
-      position:relative;
-      overflow:hidden;
-      transition: transform .18s ease, border-color .18s ease, background .18s ease;
-      margin-top: 0;
-    }
-    .card:hover{
-      transform: translateY(-3px);
-      border-color: rgba(255,255,255,.14);
-      background: var(--color-accent-soft);
-    }
-
-    .cardHeader{
-      display:flex;
-      align-items:flex-end;
-      justify-content:space-between;
-      gap: 1rem;
-      flex-wrap:wrap;
-      padding-bottom: .9rem;
-      border-bottom: 1px solid rgba(255,255,255,.08);
-      margin-bottom: .9rem;
-    }
-    .cardHeader h2{
-      margin:0;
-      letter-spacing:.10em;
-      text-transform: uppercase;
-      font-size: 1.05rem;
-    }
-    .subnote{
-      margin:0;
-      color: var(--color-text-muted2);
-      font-size: .9rem;
-      letter-spacing:.02em;
-    }
-
-    .term{
-      padding: .9rem 0;
-      border-top: 1px solid rgba(255,255,255,.06);
-    }
-    .term:first-child{ border-top: 0; padding-top: 0; }
-    .term h3{
-      margin:0 0 .35rem;
-      font-size: .95rem;
-      letter-spacing:.08em;
-      text-transform: uppercase;
-    }
-    .term p{
-      margin:0;
-      color: var(--color-text-muted);
-      line-height: 1.65;
-    }
-    .term ul{
-      margin: .65rem 0 0;
-      padding-left: 1.1rem;
-      color: var(--color-text-muted);
-      line-height: 1.75;
-    }
-
-    .callout{
-      border-radius: var(--page-radius);
-      border: 1px solid var(--color-border-subtle);
-      background: var(--color-surface-glass);
-      box-shadow: var(--page-shadow);
-      padding: 1.15rem 1.15rem;
-      overflow:hidden;
-      position:relative;
-    }
-    .callout h3{
-      margin:0 0 .5rem;
-      font-size: .95rem;
-      letter-spacing:.10em;
-      text-transform: uppercase;
-    }
-    .callout p{
-      margin:0;
-      color: var(--color-text-muted);
-      line-height: 1.65;
-    }
-    .callout .stack{
-      margin-top: .9rem;
-      display:flex;
-      flex-direction:column;
-      gap:.6rem;
-    }
-    .divider{
-      height: 1px;
-      background: rgba(255,255,255,.08);
-      margin: 1rem 0;
-    }
-
-    /* CTA panel */
-    .ctaPanel{
-      border-radius: calc(var(--page-radius) + 6px);
-      border: 1px solid var(--color-border-subtle);
-      background: var(--color-surface-glass);
-      box-shadow: var(--page-shadow);
-      padding: 1.65rem 1.35rem;
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap: 1rem;
-      overflow:hidden;
-      position:relative;
-    }
-    .ctaPanel::before{
-      content:"";
-      position:absolute;
-      inset:-35%;
-      background:
-        radial-gradient(520px 380px at 35% 45%, rgba(182,123,255,.26), transparent 60%),
-        radial-gradient(520px 380px at 75% 55%, rgba(138,93,255,.18), transparent 60%);
-      filter: blur(18px);
-      opacity:.9;
-      z-index:-1;
-    }
-    .ctaPanel h2{
-      margin:0;
-      font-size: 1.25rem;
-      letter-spacing:.06em;
-      text-transform: uppercase;
-    }
-    .ctaPanel p{
-      margin:.55rem 0 0;
-      color: var(--color-text-muted);
-      line-height: 1.6;
-      max-width: 62ch;
-    }
-    .ctaPanel .right{
-      display:flex;
-      gap:.75rem;
-      flex-wrap:wrap;
-      justify-content:flex-end;
-    }
-
-    footer{
-      padding: 2.8rem 0 3.4rem;
-      color: var(--color-text-muted2);
-      border-top: 1px solid rgba(255,255,255,.06);
-      background: rgba(0,0,0,.08);
-    }
-    footer a{
-      color: var(--color-text-muted);
-      text-decoration:none;
-      border-bottom: 1px solid rgba(244,240,255,.18);
-      padding-bottom:2px;
-    }
-    footer a:hover{ color: var(--color-text-primary); }
-
-    /* reveal animation */
-    .reveal{
-      opacity:0;
-      transform: translateY(14px);
-      transition: opacity .55s ease, transform .55s ease;
-    }
-    .reveal.on{
-      opacity:1;
-      transform: translateY(0);
-    }
-
-    /* responsive */
-    @media (max-width: 980px){
-      .heroGrid{ grid-template-columns: 1fr; }
-      .grid2{ grid-template-columns: 1fr; }
-      .actions{ min-width:auto; }
-      .brand{ min-width:auto; }
-    }
-
-    @media (prefers-reduced-motion: reduce){
-      .bg::before{ animation:none !important; }
-      .btn, .card, .miniCard{ transition:none !important; }
-      .reveal{ opacity:1 !important; transform:none !important; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terms and policies | Saku Network Solutions</title>
+<meta name="description" content="How Saku Network Solutions works with clients: scope, scheduling, billing, subscriptions, access, privacy, and service boundaries.">
+<link rel="canonical" href="https://kxsaku.com/resources/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Saku Network Solutions">
+<meta property="og:title" content="Terms and policies | Saku Network Solutions">
+<meta property="og:description" content="How Saku Network Solutions works with clients: scope, scheduling, billing, subscriptions, access, privacy, and service boundaries.">
+<meta property="og:url" content="https://kxsaku.com/resources/">
+<meta name="theme-color" content="#d6b98f">
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="/assets/site/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site/site.css">
 </head>
-
 <body>
-  <div class="bg" aria-hidden="true"></div>
-
-  <!-- Top Nav (same tabs as SNS; Resources active) -->
-  <header class="topnav">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="/home/" aria-label="Saku Network Solutions, home">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+  <rect x="2.5" y="2.5" width="35" height="35" rx="5"/>
+  <path d="M20 20 23.5 11.5M20 20l-7-4.5M20 20l8 3M20 20l-6 7.5M20 20l5.5 7"/>
+  <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
+  <circle cx="24.5" cy="9.5" r="2.4"/><circle cx="11" cy="15" r="2.4"/><circle cx="30" cy="23.5" r="2.4"/>
+  <circle cx="12.5" cy="29.5" r="2.4"/><circle cx="27" cy="29" r="2.4"/>
+</svg>
+      <span class="brand-name">Saku Network Solutions<small>Network infrastructure, done clean.</small></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a class="tape" href="/home/">Home</a>
+      <a class="tape" href="/sns/">Services</a>
+      <a class="tape" href="/credibility/">Credibility</a>
+      <a class="tape" href="/resources/" aria-current="page">Resources</a>
+      <a class="tape" href="/contact/">Contact</a>
+      <a class="tape login" href="/sns-login/">Client login</a>
+    </nav>
+  </div>
+</header>
+<main id="main" class="board">
+  <span class="run" aria-hidden="true"></span>
+  <section class="hero page-hero">
     <div class="wrap">
-      <div class="navrow">
-        <div class="brand">
-          <div class="mark">
-            <img src="/assets/sns-logo-purple.png" alt="Saku Network Solutions logo">
-          </div>
-          <div>
-            <strong>SAKU NETWORK SOLUTIONS</strong>
-            <span>Network infrastructure, done clean.</span>
-          </div>
-        </div>
+      <h1>Clear expectations. Clean work. No surprises.</h1>
+      <p class="lede">How SNS works with clients: scope, scheduling, billing, subscriptions, access, privacy, and service boundaries. Written for clarity, not legal clutter.</p>
+    </div>
+  </section>
 
-        <nav class="navlinks" aria-label="Primary">
-          <a href="/home/">Home</a>
-          <a href="/sns/">Services</a>
-          <a href="/credibility/">Credibility</a>
-          <a class="active" href="/resources/">Resources</a>
-          <a href="/contact/">Contact</a>
+  <section class="section" aria-labelledby="summary-h" style="padding-top:var(--s4)">
+    <div class="wrap">
+      <h2 id="summary-h" class="tape tape--ink" style="margin-bottom:var(--s3)">Quick summary</h2>
+      <div class="notes">
+        <div class="note"><h3>Work starts with scope</h3><p>We confirm what&#8217;s being done, where, and why, then execute cleanly against that plan.</p></div>
+        <div class="note"><h3>Access is controlled</h3><p>Client systems remain client-owned. SNS access is permission-based and scoped to the work.</p></div>
+        <div class="note"><h3>Billing is straightforward</h3><p>One-time invoices and subscription billing follow clear rules. Past-due accounts can pause service.</p></div>
+        <div class="note"><h3>Need support?</h3><p>Active clients: use the <a href="/sns-login/">client portal</a> so everything stays logged and trackable. New here: <a href="/sns-inquiry/">start an inquiry</a>.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="terms" aria-labelledby="terms-h">
+    <div class="wrap">
+      <div class="section-head"><span class="tie" aria-hidden="true"></span>
+        <h2 id="terms-h" class="tape tape--ink">Client terms &amp; policies</h2>
+      </div>
+      <div class="doc-grid">
+        <nav class="toc" aria-label="Terms sections">
+          <strong>Sections</strong>
+          <ol>
+          <li><a href="#scope">1. Scope of work</a></li>
+          <li><a href="#scheduling">2. Scheduling, on-site visits, and deposits</a></li>
+          <li><a href="#payments">3. Payments (one-time work)</a></li>
+          <li><a href="#subscription">4. Subscription support (membership)</a></li>
+          <li><a href="#access">5. Access, admin accounts, and ownership</a></li>
+          <li><a href="#privacy">6. Data handling and privacy</a></li>
+          <li><a href="#third-party">7. Third-party services</a></li>
+          <li><a href="#acceptable-use">8. Acceptable use (client portal + website)</a></li>
+          <li><a href="#limitations">9. Service limitations</a></li>
+          <li><a href="#changes">10. Changes to these terms</a></li>
+          </ol>
         </nav>
+        <article class="plate doc">
+          <p class="updated">Last updated: January 2, 2026</p>
+        <h2 id="scope">1. Scope of work</h2>
+        <p>Work is performed against an agreed scope (what is being installed/configured, where it&#8217;s happening, and the outcome you want). If the scope changes midstream, SNS confirms the change before continuing so time and cost stay predictable.</p>
+        <h2 id="scheduling">2. Scheduling, on-site visits, and deposits</h2>
+        <p>Some issues only become visible on-site (cabling quality, interference, ISP constraints, legacy configs). For certain projects or equipment procurement, a deposit may be required to reserve time and/or purchase hardware.</p><ul><li>Deposits apply to scheduled work windows and/or equipment procurement.</li><li>Reschedules should be requested as early as possible to keep timelines clean.</li></ul>
+        <h2 id="payments">3. Payments (one-time work)</h2>
+        <p>One-time work is invoiced after completion unless otherwise agreed in writing. If an invoice becomes overdue, ongoing support and follow-ups may pause until the balance is resolved.</p><ul><li>Hardware procured on your behalf remains payable regardless of deployment status.</li><li>If additional work is required beyond scope, it is approved before execution.</li></ul>
+        <h2 id="subscription">4. Subscription support (membership)</h2>
+        <p>Subscription support is billed on the schedule shown at checkout. If a subscription payment fails or becomes past due, service can be paused until the subscription is brought current. Repeated non-payment may result in cancellation and removal of ongoing access (admin accounts, dashboards, monitoring links, etc.).</p>
+        <h2 id="access">5. Access, admin accounts, and ownership</h2>
+        <p>Client-owned systems remain client-owned (ISP account, router/cloud controller account, domain/DNS, Wi-Fi controller, etc.). If SNS is granted admin access, it&#8217;s for performing the agreed work. When requested, access can be reduced or removed after the job.</p>
+        <h2 id="privacy">6. Data handling and privacy</h2>
+        <p>SNS minimizes data collection. Information submitted through the site (name, email, phone, service address) is used to respond, schedule, and deliver service. Technical details (device models/configs/logs) may be retained to maintain continuity, especially for subscription clients.</p>
+        <h2 id="third-party">7. Third-party services</h2>
+        <p>Some outcomes depend on third parties (ISP uptime, vendor cloud portals, payment processors). SNS can configure and harden, but cannot guarantee third-party availability or policy changes.</p>
+        <h2 id="acceptable-use">8. Acceptable use (client portal + website)</h2>
+        <p>Do not submit false information, impersonate others, attempt unauthorized access, or abuse automated systems. SNS may restrict access to protect systems, clients, and service quality.</p>
+        <h2 id="limitations">9. Service limitations</h2>
+        <p>Networking work involves variables outside any one party&#8217;s control (building materials, RF congestion, aging cabling, ISP constraints, vendor firmware behavior). SNS focuses on measurable improvement and stability, but cannot promise &#8220;perfect Wi-Fi everywhere&#8221; without addressing real constraints.</p>
+        <h2 id="changes">10. Changes to these terms</h2>
+        <p>SNS may update these terms to reflect product changes, policy improvements, or legal requirements. The &#8220;Last updated&#8221; date reflects the most recent revision.</p>
+        </article>
+      </div>
+    </div>
+  </section>
 
+  <section class="section" aria-labelledby="close-h">
+    <div class="wrap">
+      <div class="close">
+        <div>
+          <h2 id="close-h">Want a clean, predictable setup?</h2>
+          <p>If you&#8217;re ready to stabilize your network, start an inquiry with what you&#8217;re seeing. SNS will recommend the cleanest next step based on your environment.</p>
+        </div>
         <div class="actions">
-          <a class="btn" href="/sns-login/">Client Login</a>
+          <a class="btn" href="/sns-inquiry/">Start an inquiry</a>
+          <a class="btn btn--plain" href="/sns/">View services</a>
         </div>
       </div>
     </div>
-  </header>
-
-  <main>
-    <!-- HERO -->
-    <section class="hero section tight">
-      <div class="wrap">
-        <div class="heroGrid">
-          <div>
-            <div class="kicker reveal">
-              <span class="dot"></span>
-              Resources · Terms · Policies
-            </div>
-
-            <h1 class="reveal">
-              Clear expectations. <span class="grad">Clean work. No surprises.</span>
-            </h1>
-
-            <p class="reveal">
-              This page explains how SNS works with clients—scope, scheduling, billing, subscriptions, access,
-              privacy, and service boundaries. It’s written for clarity, not legal clutter.
-            </p>
-
-            <div class="heroCtas reveal">
-              <a class="btn primary" href="/sns-inquiry/">Start an Inquiry</a>
-              <a class="btn" href="#terms">View Terms</a>
-            </div>
-          </div>
-
-          <aside class="panel reveal" aria-label="Quick Summary Panel">
-            <div class="panelTop">
-              <div class="chipRow">
-                <span class="chip">Scope first</span>
-                <span class="chip">Clear billing</span>
-                <span class="chip">Permission-based access</span>
-              </div>
-              <span class="chip">SNS / RESOURCES</span>
-            </div>
-
-            <div class="panelBody">
-              <div class="miniCard">
-                <div class="ico" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none">
-                    <path d="M7 12h10M7 8h7M7 16h6" stroke="white" stroke-opacity=".9" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"
-                      stroke="white" stroke-opacity=".35" stroke-width="2" />
-                  </svg>
-                </div>
-                <div>
-                  <h4>Work starts with scope</h4>
-                  <p>We confirm what’s being done, where, and why—then execute cleanly against that plan.</p>
-                </div>
-              </div>
-
-              <div class="miniCard">
-                <div class="ico" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none">
-                    <path d="M12 3l8 4v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4Z"
-                      stroke="white" stroke-opacity=".9" stroke-width="2" stroke-linejoin="round"/>
-                  </svg>
-                </div>
-                <div>
-                  <h4>Access is controlled</h4>
-                  <p>Client systems remain client-owned. SNS access is permission-based and scoped to the work.</p>
-                </div>
-              </div>
-
-              <div class="miniCard">
-                <div class="ico" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none">
-                    <path d="M7 17l10-10" stroke="white" stroke-opacity=".9" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M7 7h10v10" stroke="white" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>
-                  </svg>
-                </div>
-                <div>
-                  <h4>Billing is straightforward</h4>
-                  <p>One-time invoices and subscription billing follow clear rules. Past-due accounts can pause service.</p>
-                </div>
-              </div>
-            </div>
-          </aside>
-        </div>
-      </div>
-    </section>
-
-    <!-- TERMS -->
-    <section id="terms" class="section">
-      <div class="wrap">
-        <div class="kicker reveal">
-          <span class="dot"></span>
-          Client Terms & Policies
-        </div>
-
-        <div class="grid2">
-          <!-- Left: Terms (no accordion pills, just clean sections) -->
-          <section class="card reveal" aria-label="Terms list">
-            <div class="cardHeader">
-              <h2>Terms Overview</h2>
-              <p class="subnote">Last updated: <span id="lastUpdated"></span></p>
-            </div>
-
-            <div class="term">
-              <h3>1) Scope of Work</h3>
-              <p>
-                Work is performed against an agreed scope (what is being installed/configured, where it’s happening,
-                and the outcome you want). If the scope changes midstream, SNS confirms the change before continuing
-                so time and cost stay predictable.
-              </p>
-            </div>
-
-            <div class="term">
-              <h3>2) Scheduling, On-Site Visits, and Deposits</h3>
-              <p>
-                Some issues only become visible on-site (cabling quality, interference, ISP constraints, legacy configs).
-                For certain projects or equipment procurement, a deposit may be required to reserve time and/or purchase hardware.
-              </p>
-              <ul>
-                <li>Deposits apply to scheduled work windows and/or equipment procurement.</li>
-                <li>Reschedules should be requested as early as possible to keep timelines clean.</li>
-              </ul>
-            </div>
-
-            <div class="term">
-              <h3>3) Payments (One-Time Work)</h3>
-              <p>
-                One-time work is invoiced after completion unless otherwise agreed in writing. If an invoice becomes overdue,
-                ongoing support and follow-ups may pause until the balance is resolved.
-              </p>
-              <ul>
-                <li>Hardware procured on your behalf remains payable regardless of deployment status.</li>
-                <li>If additional work is required beyond scope, it is approved before execution.</li>
-              </ul>
-            </div>
-
-            <div class="term">
-              <h3>4) Subscription Support (Membership)</h3>
-              <p>
-                Subscription support is billed on the schedule shown at checkout. If a subscription payment fails or becomes past due,
-                service can be paused until the subscription is brought current. Repeated non-payment may result in cancellation and removal
-                of ongoing access (admin accounts, dashboards, monitoring links, etc.).
-              </p>
-            </div>
-
-            <div class="term">
-              <h3>5) Access, Admin Accounts, and Ownership</h3>
-              <p>
-                Client-owned systems remain client-owned (ISP account, router/cloud controller account, domain/DNS, Wi-Fi controller, etc.).
-                If SNS is granted admin access, it’s for performing the agreed work. When requested, access can be reduced or removed after the job.
-              </p>
-            </div>
-
-            <div class="term">
-              <h3>6) Data Handling and Privacy</h3>
-              <p>
-                SNS minimizes data collection. Information submitted through the site (name, email, phone, service address) is used to respond,
-                schedule, and deliver service. Technical details (device models/configs/logs) may be retained to maintain continuity—especially for subscription clients.
-              </p>
-            </div>
-
-            <div class="term">
-              <h3>7) Third-Party Services</h3>
-              <p>
-                Some outcomes depend on third parties (ISP uptime, vendor cloud portals, payment processors). SNS can configure and harden,
-                but cannot guarantee third-party availability or policy changes.
-              </p>
-            </div>
-
-            <div class="term">
-              <h3>8) Acceptable Use (Client Portal + Website)</h3>
-              <p>
-                Do not submit false information, impersonate others, attempt unauthorized access, or abuse automated systems.
-                SNS may restrict access to protect systems, clients, and service quality.
-              </p>
-            </div>
-
-            <div class="term">
-              <h3>9) Service Limitations</h3>
-              <p>
-                Networking work involves variables outside any one party’s control (building materials, RF congestion, aging cabling, ISP constraints,
-                vendor firmware behavior). SNS focuses on measurable improvement and stability, but cannot promise “perfect Wi-Fi everywhere” without addressing real constraints.
-              </p>
-            </div>
-
-            <div class="term">
-              <h3>10) Changes to These Terms</h3>
-              <p>
-                SNS may update these terms to reflect product changes, policy improvements, or legal requirements.
-                The “Last updated” date reflects the most recent revision.
-              </p>
-            </div>
-          </section>
-
-          <!-- Right: Practical resource box + links (no pills) -->
-          <aside class="reveal" aria-label="Helpful resources">
-            <div class="callout card">
-              <h3>Quick summary</h3>
-              <p>
-                SNS runs on clarity: scope agreed first, access is permission-based, and billing follows predictable rules.
-                If you want “no surprises,” this is the page you’ll reference.
-              </p>
-
-              <div class="divider"></div>
-
-              <h3>Need support?</h3>
-              <p>
-                If you’re an active client, use the site flows so everything stays logged and trackable.
-                If you’re new, start with an inquiry.
-              </p>
-
-              <div class="stack">
-                <a class="btn primary" href="/sns-inquiry/">Start an Inquiry</a>
-                <a class="btn" href="/sns/">View Services</a>
-                <a class="btn" href="/contact/">Contact</a>
-              </div>
-
-              <div class="divider"></div>
-
-              <h3>What this page is</h3>
-              <p>
-                A clean expectations layer: how work is scoped, how access is handled, how billing works, and what’s realistic in real-world networks.
-              </p>
-            </div>
-          </aside>
-        </div>
-      </div>
-    </section>
-
-    <!-- CTA -->
-    <section class="section">
-      <div class="wrap">
-        <div class="ctaPanel reveal">
-          <div>
-            <h2>Want a clean, predictable setup?</h2>
-            <p>
-              If you’re ready to stabilize your network, start an inquiry with what you’re seeing. SNS will recommend the cleanest next step based on your environment.
-            </p>
-          </div>
-          <div class="right">
-            <a class="btn primary" href="/sns-inquiry/">Start an Inquiry</a>
-            <a class="btn" href="/sns/">View Services</a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <footer>
-      <div class="wrap">
-        <div>© <span id="year"></span> Saku Network Solutions</div>
-        <div style="margin-top:.9rem;">
-          <a href="/home/">Home</a> &nbsp;•&nbsp;
-          <a href="/sns/">Services</a> &nbsp;•&nbsp;
-          <a href="/credibility/">Credibility</a> &nbsp;•&nbsp;
-          <a href="/resources/">Resources</a> &nbsp;•&nbsp;
-          <a href="/contact/">Contact</a>
-        </div>
-      </div>
-    </footer>
-  </main>
-
-  <script src="/assets/js/resources-app.js"></script>
+  </section>
+</main>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <strong>Saku Network Solutions</strong>
+      <nav aria-label="Footer">
+        <a href="/sns-inquiry/">Start an inquiry</a>
+        <a href="/sns/">Services</a>
+        <a href="/credibility/">Credibility</a>
+        <a href="/resources/">Terms</a>
+        <a href="/contact/">Contact</a>
+        <a href="/sns-login/">Client login</a>
+        <a class="admin" href="/sns-admin/">Admin login</a>
+      </nav>
+    </div>
+    <table class="rev" aria-label="Page revision">
+      <tr><th scope="row">Sheet</th><td>Terms</td></tr>
+      <tr><th scope="row">Revised</th><td>2026-12-18</td></tr>
+      <tr><th scope="row">&copy;</th><td>2026 Saku Network Solutions</td></tr>
+    </table>
+  </div>
+</footer>
+<script src="/assets/site/site.js" defer></script>
 </body>
 </html>
