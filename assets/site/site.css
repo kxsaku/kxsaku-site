@@ -907,6 +907,7 @@ html.lenis{ scroll-behavior:auto; }
 .tier-price .cur{ font-size:.5em; vertical-align:.62em; margin-right:.04em; }
 .tier-price .to{ font-weight:400; margin:0 .04em; }
 .tier-price .per{ font-size:.38em; font-weight:700; letter-spacing:0; margin-left:.15em; }
+.tier-fee{ margin:-.2rem 0 1rem; font-size:.95rem; font-weight:700; }
 .tier-best{ margin:0 0 1.2rem; color:var(--ink-2); min-height:3em; }
 .ticks{ list-style:none; margin:0 0 1.6rem; padding:1rem 0 0; border-top:1px solid var(--rule); display:grid; gap:.55rem; flex:1; align-content:start; }
 .ticks li{ position:relative; padding-left:1.6rem; }

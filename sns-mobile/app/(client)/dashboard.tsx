@@ -157,7 +157,7 @@ export default function DashboardScreen() {
                 pulse={data?.subscription?.status === 'active'}
               />
               <Text style={styles.statusText}>
-                {data?.subscription?.status?.toUpperCase() || 'NO PLAN'}
+                {(data?.subscription?.status === 'trialing' ? 'ACTIVE' : data?.subscription?.status?.toUpperCase()) || 'NO PLAN'}
               </Text>
             </View>
           </View>

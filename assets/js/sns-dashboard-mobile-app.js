@@ -142,7 +142,7 @@ async function loadSubscription(userId) {
 
   // Normalize + present
   const statusRaw = (sub.status || "unknown").toString();
-  const statusPretty = statusRaw.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+  const statusPretty = statusRaw === "trialing" ? "Active" : statusRaw.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 
   const paymentRaw = (sub.last_payment_status || "unknown").toString();
   const paymentPretty = paymentRaw.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
@@ -165,7 +165,7 @@ async function loadSubscription(userId) {
 
   subState.innerHTML = `<div class="muted">${
     statusRaw === "active" ? "Subscription is active."
-    : statusRaw === "trialing" ? "Trial is active."
+    : statusRaw === "trialing" ? "Subscription is active. The setup payment covers your first month."
     : statusRaw === "past_due" ? "Payment is past due — update billing to restore service."
     : "No active subscription."
   }</div>`;

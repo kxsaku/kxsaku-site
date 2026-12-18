@@ -57,7 +57,8 @@ serve(async (req) => {
 
     // 1) One-time initiation fee ($100) charged immediately
     params.set("line_items[0][price_data][currency]", "usd");
-    params.set("line_items[0][price_data][product_data][name]", "SNS Initiation Fee (Non-refundable)");
+    params.set("line_items[0][price_data][product_data][name]", "SNS support plan setup fee (non-refundable)");
+    params.set("line_items[0][price_data][product_data][description]", "One-time fee charged today. Covers your first month of support.");
     params.set("line_items[0][price_data][unit_amount]", "10000");
     params.set("line_items[0][quantity]", "1");
 
@@ -69,6 +70,12 @@ serve(async (req) => {
     params.set("subscription_data[trial_period_days]", "30");
 
     params.set("payment_method_types[0]", "card");
+
+    // Fee disclosure shown above the Pay button
+    params.set(
+      "custom_text[submit][message]",
+      "Today you pay the one-time $100 setup fee, which covers your first month. Monthly billing of $75 starts 30 days after signup. The setup fee is non-refundable."
+    );
 
     params.set(
       "success_url",

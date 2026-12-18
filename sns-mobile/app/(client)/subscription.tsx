@@ -180,7 +180,7 @@ export default function SubscriptionScreen() {
                   pulse={subscription.status === 'active'}
                 />
                 <Pill variant={getStatusVariant(subscription.status)} size="sm">
-                  {subscription.status.toUpperCase()}
+                  {subscription.status === 'trialing' ? 'ACTIVE' : subscription.status.toUpperCase()}
                 </Pill>
               </View>
             )}
@@ -227,7 +227,7 @@ export default function SubscriptionScreen() {
             >
               <Text style={styles.noPlanTitle}>No Active Plan</Text>
               <Text style={styles.noPlanText}>
-                Subscribe to access all features and dedicated support
+                Support plan: $100 for the first month (includes one-time setup), then $75/month. The setup fee is non-refundable.
               </Text>
 
               <Button

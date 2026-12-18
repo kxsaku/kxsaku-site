@@ -36,6 +36,8 @@ serve(async (req) => {
       new URLSearchParams({
         customer: customerId,
         return_url: `${SITE_URL}/sns-dashboard/index.html`,
+        // Stripe customer portal settings (cancel at period end, card update, invoices), created Dec 18 2026
+        configuration: "bpc_1Uo9wsCRqqO4X4EUhSb7iElB",
       })
     );
 
