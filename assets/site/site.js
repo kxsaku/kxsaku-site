@@ -190,14 +190,14 @@
     var to = +c.getAttribute("data-to"), pre = c.getAttribute("data-prefix") || "";
     if (reduce || to < 2) return;
     c.textContent = pre + "0";
-    onEnter(c, function () {
+    onEnter(c, function () {                  // no dead zone: anything visible counts straight away
       var t0 = performance.now(), D = 1300;
       (function f(ts) {
         var x = Math.min(1, (ts - t0) / D), e = 1 - Math.pow(1 - x, 4);
         c.textContent = pre + Math.round(to * e);
         if (x < 1) requestAnimationFrame(f);
       })(t0);
-    });
+    }, "0px");
   });
 
   // assessment: a radar sweep turns round the middle of the floor plan and pings each device it passes
@@ -450,6 +450,7 @@
     } else {
       sv.setAttribute("viewBox", "0 0 360 448");
       sv.style.minWidth = "0";
+      sv.classList.add("narrow");
       drawSwitch(4, 196, 352 / 800);
       devs.forEach(function (d, i) {
         var cx = 36 + i * 72;
@@ -546,7 +547,15 @@
       var g = groups[i].cloneNode(true);
       g.innerHTML = g.innerHTML.replace(/url\(#heat-(g|r)\)/g, "url(#heat-$1-" + i + ")");
       c.appendChild(g); box.appendChild(c); li.querySelector("div").appendChild(box);
-      onEnter(box, function () { g.classList.add("on"); }, "0px 0px -20% 0px");
+      onEnter(box, function () {
+        try {                                   // crop to this drawing so it fills the phone width
+          var bb = g.getBBox(), pad = 10;
+          var x0 = Math.max(0, bb.x - pad), y0 = Math.max(0, bb.y - pad);
+          var x1 = Math.min(480, bb.x + bb.width + pad), y1 = Math.min(360, bb.y + bb.height + pad);
+          if (bb.width > 40) c.setAttribute("viewBox", x0 + " " + y0 + " " + (x1 - x0) + " " + (y1 - y0));
+        } catch (e) {}
+        g.classList.add("on");
+      }, "0px 0px -20% 0px");
     });
     var wide = window.matchMedia("(min-width: 961px)"), cur = -1;
     function set(i) {
@@ -729,6 +738,12 @@
     var bar = ta.parentNode.querySelector(".meter i");
     function upd() { out.textContent = ta.value.length; bar.style.setProperty("--m", Math.min(1, ta.value.length / 4000)); }
     ta.addEventListener("input", upd); upd();
+  })();
+
+  // phones: the nav is one sideways row; keep the current page's tab in view
+  (function () {
+    var nav = document.querySelector(".top .nav"), cur = nav && nav.querySelector('[aria-current="page"]');
+    if (nav && cur && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, cur.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2);
   })();
 
   // services list: point at a service, the panel beside it shows it
