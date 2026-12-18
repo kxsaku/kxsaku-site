@@ -1050,12 +1050,16 @@ body::after{ content:""; position:fixed; left:0; top:0; width:100%; height:100vh
   background-size:240px 240px; opacity:.42; mix-blend-mode:overlay; }
 
 /* ---------- headline: the first words carry the moving cable colour ---------- */
-.hero h1{ position:relative; }
+.hero h1{ position:relative; isolation:isolate; }
 .hero h1 .flow{ color:#f08a4b; }
 .hero h1.flow-on .flow{ color:transparent; -webkit-text-fill-color:transparent; }
 .hero h1.flow-on .flow::selection{ -webkit-text-fill-color:var(--black); }
-.flow-text{ position:absolute; pointer-events:none; }
+.flow-text{ position:absolute; pointer-events:none; z-index:-1; }   /* behind the (transparent) text, so selection paints over it */
 @media (forced-colors: active){
   .flow-text,.ground{ display:none; }
   .hero h1.flow-on .flow{ -webkit-text-fill-color:CanvasText; color:CanvasText; }
+}
+@media print{
+  .flow-text,.ground,body::after{ display:none; }
+  .hero h1.flow-on .flow{ color:#b4520c; -webkit-text-fill-color:#b4520c; }
 }

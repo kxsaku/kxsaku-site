@@ -30,7 +30,6 @@
       "vec3 x=2.*fract(p*C.www)-1.;vec3 h=abs(x)-.5;vec3 ox=floor(x+.5);vec3 a0=x-ox;",
       "m*=1.79284291400159-.85373472095314*(a0*a0+h*h);",
       "vec3 g;g.x=a0.x*x0.x+h.x*x0.y;g.yz=a0.yz*x12.xz+h.yz*x12.yw;return 130.*dot(m,g);}",
-      "float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<3;i++){s+=a*sn(p);p=p*2.02+vec2(1.7,9.2);a*=.5;}return s;}",
       "float hash(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}",
       "void main(){",
       " vec2 p=(gl_FragCoord.xy-.5*uRes)/max(uRes.x,uRes.y)*uScale+vec2(uSeed,uSeed*.37);",
@@ -44,7 +43,7 @@
       " float lift=.5+.5*sn(p*.3+vec2(-t*.01,t*.008));",
       " v=clamp(v*(1.-uLift+uLift*1.15*lift),0.,1.);",
       " vec3 c=mix(uC0,uC1,smoothstep(0.,.32,v));c=mix(c,uC2,smoothstep(.28,.68,v));c=mix(c,uC3,smoothstep(.62,1.,v));",
-      " c+=(hash(gl_FragCoord.xy)-.5)*uGrain;",
+      " c=clamp(c+(hash(gl_FragCoord.xy)-.5)*uGrain,0.,1.);",
       " float al=1.;if(uMasked>.5){al=texture2D(uMask,gl_FragCoord.xy/uRes).a;}",
       " gl_FragColor=vec4(c*al,al);}"
     ].join("\n");
@@ -54,6 +53,9 @@
       try { gl = canvas.getContext("webgl", { alpha: !!o.masked, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: "low-power" }); } catch (e) {}
       if (!gl) return null;
       function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; }
+      // the noise needs full precision; without it the page keeps its still CSS ground
+      var hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+      if (!hp || hp.precision <= 0) return null;
       var vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS);
       if (!vs || !fs) return null;
       var pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
@@ -102,19 +104,34 @@
     document.body.insertBefore(cv, document.body.firstChild);
     var f = Flow.make(cv, { colors: ["#111213", "#191b1c", "#272a2c", "#3b3f42"], scale: 1.6, grain: 0, lift: .4, speed: 2, seed: 0 });
     if (!f) { cv.remove(); return; }
-    var sY = 0;
+    var lost = false;
+    cv.addEventListener("webglcontextlost", function () { lost = true; cv.remove(); });
+    // scrolling nudges the field a little. Only the steps count (kept for the whole visit), so a page
+    // opened at the top continues exactly where the last one left off.
+    var sT = 0, lastY = window.scrollY || 0;
+    try { sT = +sessionStorage.getItem("sns-sy") || 0; } catch (e) {}
+    var sY = sT;
+    window.addEventListener("pagehide", function () { try { sessionStorage.setItem("sns-sy", String(sT)); } catch (e) {} });
     function size() {
       var w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
       // a soft field: about one shader pixel per 1.5 screen pixels is plenty; the grain sits on top at full resolution
       var k = Math.min(1, Math.sqrt(900000 / (w * h)));
-      cv.width = Math.max(2, Math.round(w * k)); cv.height = Math.max(2, Math.round(h * k));
+      var cw = Math.max(2, Math.round(w * k)), ch = Math.max(2, Math.round(h * k));
+      if (cv.width !== cw) cv.width = cw;
+      if (cv.height !== ch) cv.height = ch;
     }
     size();
     window.addEventListener("resize", function () { size(); f.draw(flowTime(), sY); });
-    flows.push({ draw: function (t) { sY += ((window.scrollY || 0) * 0.00018 - sY) * 0.08; f.draw(t, sY); }, live: function () { return true; } });
-    sY = (window.scrollY || 0) * 0.00018;
+    var forced = window.matchMedia("(forced-colors: active)");
+    flows.push({
+      draw: function (t) {
+        var y = window.scrollY || 0, dy = y - lastY; lastY = y;
+        if (Math.abs(dy) < window.innerHeight * 1.5) sT += dy * 0.00018;   // a jump (anchor, restored scroll) doesn't drag it
+        sY += (sT - sY) * 0.08; f.draw(t, sY);
+      },
+      live: function () { return !lost && !forced.matches; }
+    });
     f.draw(flowTime(), sY);
-    doc.classList.add("has-ground");
   })();
 
   // the first words of the home headline carry the cable's colour, moving
@@ -125,9 +142,12 @@
     h1.appendChild(cv);
     var f = Flow.make(cv, { masked: true, colors: ["#a3300f", "#d9501c", "#ff7a36", "#ffc8a2"], scale: 2.4, grain: .07, lift: .2, speed: 2.6, seed: 7.3 });
     if (!f) { cv.remove(); return; }
+    var lost = false;
+    cv.addEventListener("webglcontextlost", function () { lost = true; cv.remove(); h1.classList.remove("flow-on"); });
     var mc = document.createElement("canvas"), mx = mc.getContext("2d");
     var vis = true;
     function layout() {
+      if (lost) return;
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
       var cs = getComputedStyle(span), fs = parseFloat(cs.fontSize), pad = Math.ceil(fs * 0.35);
       var hr = h1.getBoundingClientRect();
@@ -162,8 +182,12 @@
     layout();
     ready.then(layout);
     if (window.ResizeObserver) new ResizeObserver(function () { layout(); }).observe(h1);
+    (function watchDpr() {      // moved to a screen with a different pixel density: redraw sharp
+      var mq = window.matchMedia("(resolution: " + (window.devicePixelRatio || 1) + "dppx)");
+      if (mq.addEventListener) mq.addEventListener("change", function once() { mq.removeEventListener("change", once); layout(); watchDpr(); });
+    })();
     if (window.IntersectionObserver) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; }).observe(h1);
-    flows.push({ draw: function (t) { f.draw(t); }, live: function () { return vis; } });
+    flows.push({ draw: function (t) { f.draw(t); }, live: function () { return vis && !lost; } });
   });
 
   // one clock for both; about 30 frames a second is smooth for something this slow. Still for reduced motion.
