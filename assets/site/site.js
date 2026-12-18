@@ -581,8 +581,8 @@
           .onfinish = function () { delete d.dataset.busy; };
       } else {
         var h2 = body.scrollHeight;
-        body.animate([{ height: h2 + "px", opacity: 1 }, { height: "0px", opacity: 0 }], { duration: 300, easing: "cubic-bezier(.22,.8,.24,1)" })
-          .onfinish = function () { d.open = false; delete d.dataset.busy; };
+        var an = body.animate([{ height: h2 + "px", opacity: 1 }, { height: "0px", opacity: 0 }], { duration: 300, easing: "cubic-bezier(.22,.8,.24,1)", fill: "forwards" });
+        an.onfinish = function () { d.open = false; an.cancel(); delete d.dataset.busy; };   // close first, then drop the held frame: never a frame at full height
       }
     });
   });

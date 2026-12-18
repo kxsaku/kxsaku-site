@@ -543,12 +543,7 @@ html:not(.returning).motion .ready .actions{ transition-delay:.22s; }
 .btn::before{ transition:transform .25s var(--ease); }
 .btn:hover::before{ transform:translateY(2px); }
 
-/* FAQ opens smoothly where the browser supports it */
-@supports (interpolate-size: allow-keywords){
-  :root{ interpolate-size:allow-keywords; }
-  .faq details::details-content{ height:0; overflow:hidden; transition:height .45s var(--ease), content-visibility .45s allow-discrete; }
-  .faq details[open]::details-content{ height:auto; }
-}
+/* FAQ height glide lives in site.js (one system only; reduced motion = instant) */
 
 /* home bundle parallax target */
 .bundle{ will-change:transform; }
@@ -1005,8 +1000,8 @@ html.lenis{ scroll-behavior:auto; }
 /* services hero: a close look at finished work */
 .svc-hero{ align-items:center; }
 .shot{ margin:0; justify-self:end; width:min(100%, 27.5rem); }
-.shot-frame{ overflow:hidden; background:#cfae80; box-shadow:0 30px 60px -30px rgba(43,30,16,.6), 0 0 0 1px rgba(23,19,14,.12); }
-.shot img{ display:block; width:100%; height:auto; aspect-ratio:4/5; object-fit:cover; }
+.shot-frame{ overflow:hidden; background:#b89a72; box-shadow:0 30px 60px -30px rgba(43,30,16,.6), 0 0 0 1px rgba(23,19,14,.12); }
+.shot img{ display:block; width:100%; height:auto; aspect-ratio:4/5; object-fit:cover; color:transparent; }
 html.motion:not(.returning) .shot img{ animation:shot-in 1.8s var(--glide) both; }
 @keyframes shot-in{ from{ transform:scale(1.06); } to{ transform:none; } }
 .shot figcaption{ font-size:.88rem; color:var(--ink-2); padding:.7rem .1rem 0; }
