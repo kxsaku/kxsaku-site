@@ -342,6 +342,34 @@
     });
   });
 
+  // services list: point at a service, the panel beside it shows it
+  $$(".svc").forEach(function (svc) {
+    svc.classList.add("js-svc");
+    var stage = svc.querySelector(".svc-stage"), btns = $$(".svc-item", svc), clones = [];
+    btns.forEach(function (b, i) {
+      var c = b.nextElementSibling.cloneNode(true); c.removeAttribute("id"); c.removeAttribute("role"); c.removeAttribute("aria-labelledby");
+      var h = document.createElement("h3"); h.textContent = b.textContent; c.insertBefore(h, c.firstChild);
+      stage.appendChild(c); clones.push(c);
+    });
+    stage.removeAttribute("aria-hidden");
+    var wide = window.matchMedia("(min-width: 901px)");
+    function show(i) {
+      btns.forEach(function (b, k) { b.setAttribute("aria-expanded", k === i ? "true" : "false"); });
+      clones.forEach(function (c, k) { c.classList.toggle("on", k === i); });
+      // the glow drifts toward the service you are on
+      stage.style.setProperty("--gx", (i % 3) * 18 - 18 + "%"); stage.style.setProperty("--gy", Math.floor(i / 3) * 20 - 10 + "%");
+    }
+    btns.forEach(function (b, i) {
+      b.addEventListener("click", function () {
+        if (!wide.matches && b.getAttribute("aria-expanded") === "true") { b.setAttribute("aria-expanded", "false"); return; }
+        show(i);
+      });
+      b.addEventListener("pointerenter", function (e) { if (wide.matches && e.pointerType === "mouse") show(i); });
+      b.addEventListener("focus", function () { if (wide.matches) show(i); });
+    });
+    show(0);
+  });
+
   // statement that fills in word by word as it is read
   var fills = $$(".fill-text");
   fills.forEach(function (f) {
