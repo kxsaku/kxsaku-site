@@ -57,17 +57,15 @@
 }
 
 *,*::before,*::after{ box-sizing:border-box; }
-html{ background:#2b2d2e; -webkit-text-size-adjust:100%; scroll-behavior:smooth; scroll-padding-top:5rem; }
+html{ background:#1c1e1f radial-gradient(120% 90% at 78% 20%, #34373a 0, #222426 45%, #161718 100%) fixed; -webkit-text-size-adjust:100%; scroll-behavior:smooth; scroll-padding-top:5rem; }
 body{
   margin:0;
   font-family:var(--body-font);
   font-size:1.0625rem;
   line-height:1.6;
   color:var(--ink);
-  background-color:var(--ply);
-  /* painted backboard: charcoal paint over fire-rated ply, grain faint under the roller stipple (tools/backboard.py) */
-  background-image:url("/assets/site/backboard.webp");
-  background-size:1200px 800px;
+  /* the ground is drawn by site.js (a slow grainy flow, behind everything); html carries a still version of it */
+  background:none;
   overflow-x:hidden;
   font-variant-numeric:tabular-nums;
 }
@@ -330,7 +328,15 @@ ul,ol{ margin:0; padding:0; }
 .job .summary{ max-width:68ch; }
 .job ul{ list-style:none; display:grid; gap:.45rem; margin-top:var(--s2); max-width:72ch; }
 .job li{ padding-left:1.2rem; position:relative; color:var(--ink-2); }
-.job li::before{ content:""; position:absolute; left:0; top:.72em; width:.6rem; height:2px; background:var(--black); }
+.job li::before{ content:""; position:absolute; left:0; top:.72em; width:.6rem; height:2px; background:var(--orange); }
+.job h3 small{ font-size:.58em; font-weight:600; letter-spacing:0; color:var(--ink-2); }
+.job .when{ display:block; margin-top:.15rem; font-size:.92rem; color:color-mix(in srgb, var(--ink) 55%, transparent); font-variant-numeric:tabular-nums; }
+.creds{ margin-top:var(--s5); max-width:44rem; }
+.creds h3{ font-size:1.15rem; margin-bottom:.8rem; }
+.creds dl{ margin:0; display:grid; }
+.creds dl > div{ display:flex; justify-content:space-between; gap:1rem; padding:.55rem 0; border-top:1px solid var(--rule); }
+.creds dt{ font-weight:600; }
+.creds dd{ margin:0; color:var(--ink-2); white-space:nowrap; font-variant-numeric:tabular-nums; }
 
 /* ---------- photo ---------- */
 .photo{
@@ -1027,7 +1033,7 @@ html.motion:not(.returning) .shot img{ animation:shot-in 1.8s var(--glide) both;
 .stp-art .tagw{ transform-box:fill-box; transform-origin:100% 50%; transform:scale(1.45); }
 
 /* ---------- paper: anything printed or taped onto the board reads dark-on-light ---------- */
-.tape,.btn--plain,.plate,.panel,.prices,.faq details,.photo,.sheet-meta,.doc,.rev,.stp-art,.tier:not(.tier--main),.in-short,.aside-plate,.standards,.terms .doc,.cmp{
+.tape,.btn--plain,.plate,.creds,.panel,.prices,.faq details,.photo,.sheet-meta,.doc,.rev,.stp-art,.tier:not(.tier--main),.in-short,.aside-plate,.standards,.terms .doc,.cmp{
   --ink:#17130e; --ink-2:#3d3326; --rule:rgba(23,19,14,.16); color:var(--ink);
 }
 .tape--ink{ background:var(--black); color:var(--plate); box-shadow:0 0 0 1px rgba(233,228,218,.16), 0 3px 6px -2px rgba(0,0,0,.5); }
@@ -1036,3 +1042,20 @@ html.motion:not(.returning) .shot img{ animation:shot-in 1.8s var(--glide) both;
 .nav a[aria-current="page"]{ background:var(--orange); color:var(--black); }
 .top{ background-color:#262829; border-bottom-color:rgba(233,228,218,.1); box-shadow:0 8px 20px -14px rgba(0,0,0,.9); }
 ::selection{ background:var(--yellow); color:var(--black); }
+
+/* ---------- the ground: dark grey flow (drawn in site.js) + fine film grain over it ---------- */
+.ground{ position:fixed; left:0; top:0; width:100%; height:100vh; height:100lvh; z-index:-1; pointer-events:none; }
+body::after{ content:""; position:fixed; left:0; top:0; width:100%; height:100vh; height:100lvh; z-index:-1; pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:240px 240px; opacity:.42; mix-blend-mode:overlay; }
+
+/* ---------- headline: the first words carry the moving cable colour ---------- */
+.hero h1{ position:relative; }
+.hero h1 .flow{ color:#f08a4b; }
+.hero h1.flow-on .flow{ color:transparent; -webkit-text-fill-color:transparent; }
+.hero h1.flow-on .flow::selection{ -webkit-text-fill-color:var(--black); }
+.flow-text{ position:absolute; pointer-events:none; }
+@media (forced-colors: active){
+  .flow-text,.ground{ display:none; }
+  .hero h1.flow-on .flow{ -webkit-text-fill-color:CanvasText; color:CanvasText; }
+}

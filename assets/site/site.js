@@ -11,6 +11,173 @@
 
   var returning = doc.classList.contains("returning");
 
+  /* ---------------- the ground: a slow, grainy flow (WebGL) ----------------
+     One shader, used twice: dark grey behind the whole page, and the cable orange inside the
+     first words of the home headline (clipped to the letters). Time is counted from the start of
+     the visit, so the flow carries on from page to page instead of restarting. */
+  var Flow = (function () {
+    var VS = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
+    var FS = [
+      "precision highp float;",
+      "uniform vec2 uRes;uniform float uT,uS,uScale,uGrain,uMasked,uSeed,uLift,uSpeed;",
+      "uniform vec3 uC0,uC1,uC2,uC3;uniform sampler2D uMask;",
+      "vec3 pm(vec3 x){return mod(((x*34.)+1.)*x,289.);}",
+      "float sn(vec2 v){const vec4 C=vec4(.211324865405187,.366025403784439,-.577350269189626,.024390243902439);",
+      "vec2 i=floor(v+dot(v,C.yy));vec2 x0=v-i+dot(i,C.xx);vec2 i1=(x0.x>x0.y)?vec2(1.,0.):vec2(0.,1.);",
+      "vec4 x12=x0.xyxy+C.xxzz;x12.xy-=i1;i=mod(i,289.);",
+      "vec3 p=pm(pm(i.y+vec3(0.,i1.y,1.))+i.x+vec3(0.,i1.x,1.));",
+      "vec3 m=max(.5-vec3(dot(x0,x0),dot(x12.xy,x12.xy),dot(x12.zw,x12.zw)),0.);m=m*m;m=m*m;",
+      "vec3 x=2.*fract(p*C.www)-1.;vec3 h=abs(x)-.5;vec3 ox=floor(x+.5);vec3 a0=x-ox;",
+      "m*=1.79284291400159-.85373472095314*(a0*a0+h*h);",
+      "vec3 g;g.x=a0.x*x0.x+h.x*x0.y;g.yz=a0.yz*x12.xz+h.yz*x12.yw;return 130.*dot(m,g);}",
+      "float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<3;i++){s+=a*sn(p);p=p*2.02+vec2(1.7,9.2);a*=.5;}return s;}",
+      "float hash(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}",
+      "void main(){",
+      " vec2 p=(gl_FragCoord.xy-.5*uRes)/max(uRes.x,uRes.y)*uScale+vec2(uSeed,uSeed*.37);",
+      " p.y+=uS;float t=uT*uSpeed;",
+      " vec2 q=vec2(sn(p*.55+vec2(0.,t*.04)),sn(p*.55+vec2(3.1,1.7)-vec2(t*.032,0.)));",
+      " float d=sn(p*1.05+.8*q+vec2(t*.018,-t*.014));",
+      " float r=p.x*.55-p.y*.85+1.05*q.x+.45*q.y+.28*d+t*.02;",
+      " float b=sin(r*2.1);",
+      " float v=.5+.5*b;",
+      " v=smoothstep(.02,.98,v);v=pow(v,1.25);",       /* folds: the lit faces broad, the creases narrower */
+      " float lift=.5+.5*sn(p*.3+vec2(-t*.01,t*.008));",
+      " v=clamp(v*(1.-uLift+uLift*1.15*lift),0.,1.);",
+      " vec3 c=mix(uC0,uC1,smoothstep(0.,.32,v));c=mix(c,uC2,smoothstep(.28,.68,v));c=mix(c,uC3,smoothstep(.62,1.,v));",
+      " c+=(hash(gl_FragCoord.xy)-.5)*uGrain;",
+      " float al=1.;if(uMasked>.5){al=texture2D(uMask,gl_FragCoord.xy/uRes).a;}",
+      " gl_FragColor=vec4(c*al,al);}"
+    ].join("\n");
+    function hex(h) { h = h.replace("#", ""); return [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16) / 255; }); }
+    function make(canvas, o) {
+      var gl = null;
+      try { gl = canvas.getContext("webgl", { alpha: !!o.masked, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: "low-power" }); } catch (e) {}
+      if (!gl) return null;
+      function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; }
+      var vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS);
+      if (!vs || !fs) return null;
+      var pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+      gl.useProgram(pr);
+      var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      var loc = gl.getAttribLocation(pr, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      var U = {}; ["uRes", "uT", "uS", "uScale", "uGrain", "uMasked", "uSeed", "uLift", "uSpeed", "uC0", "uC1", "uC2", "uC3", "uMask"].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+      o.colors.forEach(function (c, i) { gl.uniform3fv(U["uC" + i], hex(c)); });
+      gl.uniform1f(U.uScale, o.scale); gl.uniform1f(U.uGrain, o.grain); gl.uniform1f(U.uSeed, o.seed || 0); gl.uniform1f(U.uLift, o.lift); gl.uniform1f(U.uSpeed, o.speed || 1);
+      gl.uniform1f(U.uMasked, o.masked ? 1 : 0);
+      var tex = null;
+      if (o.masked) {
+        tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.uniform1i(U.uMask, 0);
+      }
+      return {
+        gl: gl,
+        mask: function (src) {
+          gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+        },
+        draw: function (t, s) {
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          gl.uniform2f(U.uRes, canvas.width, canvas.height);
+          gl.uniform1f(U.uT, t); gl.uniform1f(U.uS, s || 0);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
+      };
+    }
+    return { make: make };
+  })();
+
+  var flowT0 = Date.now();
+  try { var t0s = +sessionStorage.getItem("sns-t0"); if (t0s && flowT0 - t0s < 6 * 3600e3) flowT0 = t0s; else sessionStorage.setItem("sns-t0", String(flowT0)); } catch (e) {}
+  function flowTime() { return (Date.now() - flowT0) / 1000 + 40; }
+  var flows = [];          // {draw(t), live()} drawn together on one clock
+
+  // the page ground
+  (function () {
+    var cv = document.createElement("canvas");
+    cv.className = "ground"; cv.setAttribute("aria-hidden", "true");
+    document.body.insertBefore(cv, document.body.firstChild);
+    var f = Flow.make(cv, { colors: ["#111213", "#191b1c", "#272a2c", "#3b3f42"], scale: 1.6, grain: 0, lift: .4, speed: 2, seed: 0 });
+    if (!f) { cv.remove(); return; }
+    var sY = 0;
+    function size() {
+      var w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
+      // a soft field: about one shader pixel per 1.5 screen pixels is plenty; the grain sits on top at full resolution
+      var k = Math.min(1, Math.sqrt(900000 / (w * h)));
+      cv.width = Math.max(2, Math.round(w * k)); cv.height = Math.max(2, Math.round(h * k));
+    }
+    size();
+    window.addEventListener("resize", function () { size(); f.draw(flowTime(), sY); });
+    flows.push({ draw: function (t) { sY += ((window.scrollY || 0) * 0.00018 - sY) * 0.08; f.draw(t, sY); }, live: function () { return true; } });
+    sY = (window.scrollY || 0) * 0.00018;
+    f.draw(flowTime(), sY);
+    doc.classList.add("has-ground");
+  })();
+
+  // the first words of the home headline carry the cable's colour, moving
+  $$(".hero h1 .flow").forEach(function (span) {
+    var h1 = span.closest("h1");
+    var cv = document.createElement("canvas");
+    cv.className = "flow-text"; cv.setAttribute("aria-hidden", "true");
+    h1.appendChild(cv);
+    var f = Flow.make(cv, { masked: true, colors: ["#a3300f", "#d9501c", "#ff7a36", "#ffc8a2"], scale: 2.4, grain: .07, lift: .2, speed: 2.6, seed: 7.3 });
+    if (!f) { cv.remove(); return; }
+    var mc = document.createElement("canvas"), mx = mc.getContext("2d");
+    var vis = true;
+    function layout() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var cs = getComputedStyle(span), fs = parseFloat(cs.fontSize), pad = Math.ceil(fs * 0.35);
+      var hr = h1.getBoundingClientRect();
+      var W = Math.ceil(hr.width + pad * 2), H = Math.ceil(hr.height + pad * 2);
+      cv.style.left = -pad + "px"; cv.style.top = -pad + "px"; cv.style.width = W + "px"; cv.style.height = H + "px";
+      cv.width = mc.width = Math.round(W * dpr); cv.height = mc.height = Math.round(H * dpr);
+      // where the baseline sits inside a line box: a zero-size inline-block rests on it
+      var probe = document.createElement("span"); probe.style.cssText = "display:inline-block;width:0;height:0;";
+      span.insertBefore(probe, span.firstChild);
+      var tn = probe.nextSibling;
+      var pb = probe.getBoundingClientRect().top;
+      var rg = document.createRange();
+      rg.setStart(tn, 0); rg.setEnd(tn, 1);
+      var first = rg.getBoundingClientRect(), off = pb - first.top;
+      mx.setTransform(dpr, 0, 0, dpr, 0, 0); mx.clearRect(0, 0, W, H);
+      mx.font = cs.fontStyle + " " + cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+      mx.fillStyle = "#000"; mx.textBaseline = "alphabetic";
+      var s = tn.data;
+      for (var i = 0; i < s.length; i++) {
+        if (s[i] === " ") continue;
+        rg.setStart(tn, i); rg.setEnd(tn, i + 1);
+        var r = rg.getBoundingClientRect();
+        mx.fillText(s[i], r.left - hr.left + pad, r.top - hr.top + off + pad);
+      }
+      probe.remove();
+      f.mask(mc);
+      f.draw(flowTime());
+      h1.classList.add("flow-on");
+    }
+    var ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    // draw once straight away with whatever font is in, then again when Overpass is certainly in
+    layout();
+    ready.then(layout);
+    if (window.ResizeObserver) new ResizeObserver(function () { layout(); }).observe(h1);
+    if (window.IntersectionObserver) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; }).observe(h1);
+    flows.push({ draw: function (t) { f.draw(t); }, live: function () { return vis; } });
+  });
+
+  // one clock for both; about 30 frames a second is smooth for something this slow. Still for reduced motion.
+  if (!reduce && flows.length) {
+    var lastF = 0;
+    (function tick(ts) {
+      requestAnimationFrame(tick);
+      if (document.hidden || ts - lastF < 31) return;
+      lastF = ts;
+      var t = flowTime();
+      flows.forEach(function (fl) { if (fl.live()) fl.draw(t); });
+    })(0);
+  }
+
   /* ---------------- smooth wheel scrolling ---------------- */
   var lenis = null;
   if (!reduce && fine && window.Lenis) {
@@ -625,17 +792,17 @@
       ports.push(led);
     }
     var num0 = groups[0].querySelector(".jv-num"), prog = groups[0].querySelector(".jv-prog");
-    // 1: tickets arriving and getting closed
+    // 1: a maintenance window: devices across sites queued, then upgraded and checked
     var tg = side.querySelector(".jv-tickets"), num1 = groups[1].querySelector(".jv-num");
-    var issues = ["Port flapping, 2nd floor", "VPN users cannot connect", "Printer VLAN unreachable", "AP dropping clients", "DHCP scope exhausted", "Slow uplink to core", "Badge reader offline", "Wi-Fi auth failures"];
+    var issues = ["Core switch firmware", "Edge switch firmware", "Firewall security patch", "Router OS upgrade", "Access point firmware", "Old switch swapped out", "Config backed up", "Failover tested"];
     var rows = [], made = 0, closed = 0, nextT = 0;
     function addTicket(now) {
       var g = el("g", { class: "jv-tk" }, tg);
       el("rect", { class: "bg", x: 20, y: 0, width: 280, height: 26, rx: 3 }, g);
-      var id = el("text", { class: "id", x: 30, y: 17 }, g); id.textContent = "INC-" + (4810 + made);
+      var id = el("text", { class: "id", x: 30, y: 17 }, g); id.textContent = "Site " + "ABCDEF".charAt(made % 6);
       var tx = el("text", { x: 82, y: 17 }, g); tx.textContent = issues[made % issues.length];
       var chip = el("rect", { class: "chip", x: 238, y: 6, width: 54, height: 14, rx: 7, fill: "#e9a32b" }, g);
-      var ct = el("text", { class: "chip-t", x: 265, y: 16.5, "text-anchor": "middle" }, g); ct.textContent = "Open";
+      var ct = el("text", { class: "chip-t", x: 265, y: 16.5, "text-anchor": "middle" }, g); ct.textContent = "Queued";
       rows.unshift({ g: g, chip: chip, ct: ct, born: now, y: 38, done: false });
       made++;
     }
@@ -659,7 +826,8 @@
         ports.forEach(function (l) { l.setAttribute("fill", "#4fd17a"); }); num0.textContent = 24; prog.setAttribute("width", 280);
         lk.forEach(function (k) { k.p.setAttribute("stroke-dashoffset", 0); }); st2.textContent = "up";
         if (!rows.length) for (var k = 0; k < 5; k++) addTicket(0);
-        rows.forEach(function (r, k) { r.g.setAttribute("transform", "translate(0 " + (38 + k * 31) + ")"); r.chip.setAttribute("fill", "#4fd17a"); r.ct.textContent = "Resolved"; });
+        num1.textContent = rows.length;
+        rows.forEach(function (r, k) { r.g.setAttribute("transform", "translate(0 " + (38 + k * 31) + ")"); r.chip.setAttribute("fill", "#4fd17a"); r.ct.textContent = "Done"; });
         return;
       }
       if (cur === 0) {
@@ -672,7 +840,7 @@
           r.y += ((38 + k * 31) - r.y) * 0.12;
           r.g.setAttribute("transform", "translate(0 " + r.y.toFixed(1) + ")");
           r.g.setAttribute("opacity", Math.min(1, (ts - r.born) / 300).toFixed(2));
-          if (!r.done && ts - r.born > 1900 + (k * 120)) { r.done = true; r.chip.setAttribute("fill", "#4fd17a"); r.ct.textContent = "Resolved"; closed++; num1.textContent = closed; }
+          if (!r.done && ts - r.born > 1900 + (k * 120)) { r.done = true; r.chip.setAttribute("fill", "#4fd17a"); r.ct.textContent = "Done"; closed++; num1.textContent = closed; }
         });
         while (rows.length > 5) rows.pop().g.remove();
       } else if (cur === 2) {
@@ -959,7 +1127,7 @@
 
   /* ---------------- before / after: the same closet, tangled and dressed ---------------- */
   $$("[data-compare]").forEach(function (box) {
-    // two renders of the same closet from the same camera: tangled, then dressed and labelled
+    // two renders of the same closet from the same camera: tangled, then dressed and labeled
     function photo(layer, name, alt) {
       var im = document.createElement("img");
       im.src = "/assets/site/closet-" + name + ".webp";
