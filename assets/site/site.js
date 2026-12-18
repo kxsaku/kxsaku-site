@@ -200,52 +200,92 @@
     });
   });
 
-  // assessment: a sweep across the floor plan finds the devices
+  // assessment: a radar sweep turns round the middle of the floor plan and pings each device it passes
   $$("svg.scan").forEach(function (sv) {
     var g = sv.querySelector(".devs"), sweep = sv.querySelector(".sweep"), out = sv.parentNode.querySelector(".found");
-    var spots = [[40,40],[95,60],[60,75],[200,40],[230,62],[285,35],[280,70],[45,120],[100,150],[70,170],[150,165],[215,120],[260,150],[290,170]];
+    var CX = 160, CY = 100, R = 190;
+    // the beam: a bright leading edge and a trail that fades behind it
+    for (var k = 0; k < 22; k++) {               // stacked wedges that all end at the beam: a smooth fading trail, no seams
+      var a0 = -(k + 1) * 3.2, a1 = 0;
+      var p0 = [CX + R * Math.sin(a0 * Math.PI / 180), CY - R * Math.cos(a0 * Math.PI / 180)];
+      var p1 = [CX + R * Math.sin(a1 * Math.PI / 180), CY - R * Math.cos(a1 * Math.PI / 180)];
+      el("path", { d: "M" + CX + " " + CY + " L" + p0[0].toFixed(1) + " " + p0[1].toFixed(1) + " A" + R + " " + R + " 0 0 1 " + p1[0].toFixed(1) + " " + p1[1].toFixed(1) + " Z",
+                   fill: "#f07a24", opacity: 0.034 }, sweep);
+    }
+    el("line", { x1: CX, y1: CY, x2: CX, y2: CY - R, class: "beam" }, sweep);
+    var spots = [[40,40],[95,60],[60,75],[205,38],[232,64],[285,32],[282,72],[44,122],[100,152],[70,172],[148,166],[216,122],[262,152],[292,172]];
     var dots = spots.map(function (p) {
       var ring = el("circle", { class: "ring", cx: p[0], cy: p[1], r: 3, opacity: 0 }, g);
-      var dot = el("circle", { cx: p[0], cy: p[1], r: 3, opacity: 0.12 }, g);
-      var a = (Math.atan2(p[1] - 100, p[0] - 160) * 180 / Math.PI + 90 + 360) % 360;
+      var dot = el("circle", { cx: p[0], cy: p[1], r: 2.6, opacity: 0 }, g);
+      var a = (Math.atan2(p[0] - CX, -(p[1] - CY)) * 180 / Math.PI + 360) % 360;   // clockwise from straight up
       return { dot: dot, ring: ring, a: a, lit: -1e9 };
     });
     var last = null, ang = 0, found = 0;
     liveWhileVisible(sv, function (ts, still) {
       if (still) { dots.forEach(function (d) { d.dot.setAttribute("opacity", 1); }); out.textContent = dots.length; return; }
       var dt = last === null ? 16 : Math.min(50, ts - last); last = ts;
-      var prev = ang; ang = (ang + dt * 0.075) % 360;
+      var prev = ang; ang = (ang + dt * 0.072) % 360;                     // one turn every 5 s
       if (ang < prev) found = 0;
-      sweep.setAttribute("transform", "rotate(" + ang.toFixed(2) + " 160 100)");
+      sweep.setAttribute("transform", "rotate(" + ang.toFixed(2) + " " + CX + " " + CY + ")");
       dots.forEach(function (d) {
         var passed = prev <= ang ? (d.a > prev && d.a <= ang) : (d.a > prev || d.a <= ang);
         if (passed) { d.lit = ts; found++; }
         var age = (ts - d.lit) / 1000;
-        d.dot.setAttribute("opacity", Math.max(0.14, 1 - age / 4.2).toFixed(3));
-        var rp = Math.min(1, age / 0.9);
-        d.ring.setAttribute("r", (3 + rp * 11).toFixed(1));
-        d.ring.setAttribute("opacity", (age < 0.9 ? (1 - rp) * 0.8 : 0).toFixed(3));
+        d.dot.setAttribute("opacity", Math.max(0, 1 - age / 4.6).toFixed(3));
+        var rp = Math.min(1, age / 1.1);
+        d.ring.setAttribute("r", (2.6 + rp * 12).toFixed(1));
+        d.ring.setAttribute("opacity", (age < 1.1 ? (1 - rp) * 0.9 : 0).toFixed(3));
       });
       out.textContent = found;
     });
   });
 
-  // Wi-Fi: a live signal, ragged before the tuning and steady after
+  // Wi-Fi: a live signal-strength trace (dBm), scrolling like a monitor; noisy with drop-outs before, steady after
   $$("svg.wave").forEach(function (sv) {
-    var b = sv.querySelector(".before"), a = sv.querySelector(".after");
-    function n(x, t) { return Math.sin(x * 0.11 + t * 2.1) * 9 + Math.sin(x * 0.27 - t * 3.3) * 6 + Math.sin(x * 0.05 + t * 0.7) * 12; }
-    liveWhileVisible(sv, function (ts) {
-      var t = ts / 1000, db = "", da = "";
-      for (var x = 6; x <= 158; x += 3) {
-        var drop = Math.sin(x * 0.09 - t * 1.6) > 0.86 ? 64 : 0;
-        var y = Math.min(178, 96 + n(x, t) + drop);
-        db += (x === 6 ? "M" : "L") + x + " " + y.toFixed(1);
+    var lb = sv.querySelector(".sig.before"), ab = sv.querySelector(".area.before");
+    var la = sv.querySelector(".sig.after"), aa = sv.querySelector(".area.after");
+    var lossB = sv.querySelector(".loss-b"), lossA = sv.querySelector(".loss-a");
+    var N = 60, STEP = 3, TICK = 110;
+    function y(db) { return 46 + (-40 - db) * (124 / 50); }        // -40 dBm at y 46, -90 at y 170 (room for the readout below)
+    var B = [], A = [], bState = { v: -60, t: -60, dip: 0 }, aState = { v: -46 };
+    function nextB() {
+      if (bState.dip > 0) { bState.dip--; bState.t = -86 - Math.random() * 3; }
+      else {
+        if (Math.random() < 0.045) bState.dip = 4 + Math.floor(Math.random() * 6);      // a drop-out
+        bState.t += (Math.random() - 0.5) * 7; bState.t = Math.max(-72, Math.min(-52, bState.t));
       }
-      for (var x2 = 162; x2 <= 314; x2 += 3) {
-        var y2 = 58 + Math.sin(x2 * 0.08 - t * 1.4) * 2.2 + Math.sin(x2 * 0.21 + t * 2) * 1.2;
-        da += (x2 === 162 ? "M" : "L") + x2 + " " + y2.toFixed(1);
+      bState.v += (bState.t - bState.v) * 0.38 + (Math.random() - 0.5) * 3.2;
+      return bState.v;
+    }
+    function nextA() { aState.v += (-46 - aState.v) * 0.2 + (Math.random() - 0.5) * 1.1; return aState.v; }
+    for (var i = 0; i < N + 2; i++) { B.push(nextB()); A.push(nextA()); }
+    var lastTick = null;
+    function draw(frac) {
+      var x0 = 0, x1 = 162, sh = frac * STEP;
+      function build(arr, xs) {
+        var d = "", pts = [];
+        for (var k = 0; k < arr.length; k++) pts.push([xs + k * STEP - sh, y(arr[k])]);
+        d = "M" + pts[0][0].toFixed(1) + " " + pts[0][1].toFixed(1);
+        for (var m = 1; m < pts.length; m++) {                       // soft curve through the samples
+          var mx = (pts[m - 1][0] + pts[m][0]) / 2;
+          d += " Q" + pts[m - 1][0].toFixed(1) + " " + pts[m - 1][1].toFixed(1) + " " + mx.toFixed(1) + " " + ((pts[m - 1][1] + pts[m][1]) / 2).toFixed(1);
+        }
+        return { line: d, area: d + " L" + pts[pts.length - 1][0].toFixed(1) + " 200 L" + pts[0][0].toFixed(1) + " 200 Z" };
       }
-      b.setAttribute("d", db); a.setAttribute("d", da);
+      var b = build(B, x0), a = build(A, x1);
+      lb.setAttribute("d", b.line); ab.setAttribute("d", b.area);
+      la.setAttribute("d", a.line); aa.setAttribute("d", a.area);
+    }
+    liveWhileVisible(sv, function (ts, still) {
+      if (still) { draw(0); return; }
+      if (lastTick === null) lastTick = ts;
+      while (ts - lastTick > TICK) {
+        lastTick += TICK; B.shift(); B.push(nextB()); A.shift(); A.push(nextA());
+        var lost = B.filter(function (v) { return v < -80; }).length;
+        lossB.textContent = Math.round(lost / B.length * 100) + "% loss";
+        lossA.textContent = "0% loss";
+      }
+      draw((ts - lastTick) / TICK);
     });
   });
 
@@ -263,84 +303,433 @@
     });
   });
 
-  // segmentation: every device's traffic goes to its own lane
+  // segmentation: real devices cabled into a drawn managed switch; each VLAN leaves on its own coloured lane
   $$("svg.topo").forEach(function (sv) {
     var L = sv.querySelector(".links"), N = sv.querySelector(".nodes"), P = sv.querySelector(".pkts");
-    var devs = ["Staff laptops", "Phones", "Printers", "Cameras", "Guests"];
-    var lanes = [{ t: "Staff network", c: "#1f5bd0" }, { t: "Camera network", c: "#c4910d" }, { t: "Guest Wi-Fi", s: "internet only", c: "#2c8a4c" }];
-    var route = [0, 0, 0, 1, 2];
-    var ins = [], outs = [], sw, leds;
     var narrow = sv.parentNode.clientWidth < 600;
-    function box(g, x, y, w, h, label, sub, color) {
-      var r = el("rect", { x: x, y: y, width: w, height: h, rx: 4 }, g);
-      if (color) {
-        r.setAttribute("style", "stroke:" + color);
-        el("rect", { x: x, y: y, width: 6, height: h, rx: 2, style: "fill:" + color + ";stroke:none" }, g);
-      }
-      el("text", { x: x + (color ? 16 : 12), y: sub ? y + h / 2 - 8 : y + h / 2 + 1 }, g).textContent = label;
-      if (sub) { var st = el("text", { x: x + 16, y: y + h / 2 + 11 }, g); st.textContent = sub; st.setAttribute("style", "font-size:13px;fill:#3d3326"); }
+    var defs = el("defs", {}, sv);
+    defs.innerHTML =
+      '<linearGradient id="sw-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46423c"/><stop offset=".08" stop-color="#2e2b27"/><stop offset=".55" stop-color="#232120"/><stop offset="1" stop-color="#181614"/></linearGradient>' +
+      '<linearGradient id="sw-ear" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a5650"/><stop offset=".5" stop-color="#7a756d"/><stop offset="1" stop-color="#4b4741"/></linearGradient>' +
+      '<linearGradient id="sw-shield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9c4b9"/><stop offset="1" stop-color="#8d887f"/></linearGradient>' +
+      '<linearGradient id="sw-plug" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1ede4"/><stop offset="1" stop-color="#c8c2b6"/></linearGradient>' +
+      '<pattern id="sw-brush" width="4" height="3" patternUnits="userSpaceOnUse"><path d="M0 .5h4" stroke="rgba(255,255,255,.025)" stroke-width="1"/></pattern>' +
+      '<filter id="sw-shadow" x="-10%" y="-30%" width="120%" height="180%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#2b1e10" flood-opacity=".35"/></filter>' +
+      '<filter id="tile-shadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#2b1e10" flood-opacity=".14"/></filter>' +
+      '<filter id="led-glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+
+    // line icons on a 48 box
+    var ICON = {
+      laptop: '<rect x="8" y="9" width="32" height="22" rx="2.5" class="ic-body"/><rect x="11" y="12" width="26" height="16" rx="1" class="ic-screen"/><path d="M3 33h42l-3.5 5.5h-35z" class="ic-body"/><path d="M20 35.5h8" class="ic-line"/>',
+      phone: '<rect x="14.5" y="4" width="19" height="40" rx="4.5" class="ic-body"/><rect x="17" y="9" width="14" height="28" rx="1.2" class="ic-screen"/><path d="M21.5 6.6h5" class="ic-line"/><circle cx="24" cy="40.4" r="1.4" class="ic-dot"/>',
+      printer: '<path d="M14 17V6h20v11" class="ic-paper"/><path d="M18 10h12M18 13h9" class="ic-line"/><rect x="5" y="16" width="38" height="18" rx="3.5" class="ic-body"/><circle cx="37" cy="21.5" r="1.6" class="ic-ok"/><path d="M13 29h22v14H13z" class="ic-paper"/><path d="M17 34h14M17 38h10" class="ic-line"/>',
+      camera: '<path d="M7 33h10M12 33v-6" class="ic-line"/><rect x="5" y="30" width="14" height="6" rx="1.5" class="ic-body"/><path d="M9 11h28l4 4v11H13l-4-4z" class="ic-body"/><path d="M7 9h32" class="ic-line"/><circle cx="38" cy="20.5" r="4.4" class="ic-lens"/><circle cx="38" cy="20.5" r="1.8" class="ic-dot"/><circle cx="16" cy="18.5" r="1.6" class="ic-rec"/>',
+      guest: '<path d="M11.5 12.5Q24 1 36.5 12.5" class="ic-wifi"/><path d="M16.5 17Q24 10.5 31.5 17" class="ic-wifi"/><rect x="17" y="21" width="14" height="24" rx="3.2" class="ic-body"/><rect x="19" y="24.5" width="10" height="16" rx="1" class="ic-screen"/>',
+      staff: '<rect x="3" y="8" width="18" height="12" rx="2" class="ic-body"/><path d="M9 8V5.5h6V8M3 13h18" class="ic-line"/>',
+      cams: '<rect x="5" y="10.5" width="14" height="10" rx="2" class="ic-body"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" class="ic-line"/><circle cx="12" cy="15.5" r="1.4" class="ic-dot"/>',
+      globe: '<circle cx="12" cy="12" r="8.5" class="ic-body"/><ellipse cx="12" cy="12" rx="3.8" ry="8.5" class="ic-line"/><path d="M3.5 12h17M5 7.5h14M5 16.5h14" class="ic-line"/>'
+    };
+    function icon(g, name, x, y, k) {
+      var ig = el("g", { class: "ic", transform: "translate(" + x + " " + y + ") scale(" + k + ")" }, g);
+      ig.innerHTML = ICON[name];
+      return ig;
     }
-    function switchBox(x, y, w) {
-      sw = el("g", { class: "switch" }, N);
-      el("rect", { class: "body", x: x, y: y, width: w, height: 80, rx: 5 }, sw);
-      el("text", { x: x + 18, y: y + 28 }, sw).textContent = "Switch + firewall";
-      for (var k = 0; k < 8; k++) el("rect", { class: "led", x: x + 20 + k * 16, y: y + 50, width: 9, height: 6, rx: 1, opacity: 0.35 }, sw);
-      leds = $$(".led", sw);
-    }
-    if (!narrow) {
-      sv.setAttribute("viewBox", "0 0 900 380");
-      devs.forEach(function (d, i) {
-        var y = 40 + i * 75; box(el("g", { class: "node" }, N), 10, y - 21, 170, 42, d);
-        ins.push(el("path", { d: "M180 " + y + " C280 " + y + " 290 " + (172 + i * 9) + " 372 " + (172 + i * 9) }, L));
+
+    var devs = [
+      { t: "Staff laptops", s: "Laptops", ic: "laptop", col: 0, lane: 0 },
+      { t: "Phones", s: "Phones", ic: "phone", col: 2, lane: 0 },
+      { t: "Printers", s: "Printers", ic: "printer", col: 3, lane: 0 },
+      { t: "Cameras", s: "Cameras", ic: "camera", col: 4, lane: 1 },
+      { t: "Guests", s: "Guests", ic: "guest", col: 6, lane: 2 }
+    ];
+    var lanes = [
+      { t: "Staff network", s: "VLAN 10", ic: "staff", c: "#1f5bd0", cols: [0, 3], tape: "Staff 1-8" },
+      { t: "Camera network", s: "VLAN 20", ic: "cams", c: "#c4910d", cols: [4, 5], tape: "Cams 9-12" },
+      { t: "Guest Wi-Fi", s: "VLAN 30, internet only", ic: "globe", c: "#2c8a4c", cols: [6, 7], tape: "Guest 13-16" }
+    ];
+
+    // the switch is drawn in its own 800 x 112 space and placed with a transform
+    var SW = { w: 800, h: 112 }, swX, swY, swK;
+    function colX(c) { return 330 + c * 40 + (c >= 4 ? 10 : 0) + (c >= 6 ? 10 : 0); }
+    function G(lx, ly) { return [swX + lx * swK, swY + ly * swK]; }
+    var portLed = {}, ledAct = [], fwLed, sysLed;
+    function drawSwitch(x, y, k) {
+      swX = x; swY = y; swK = k;
+      var g = el("g", { class: "switch", transform: "translate(" + x + " " + y + ") scale(" + k + ")", filter: "url(#sw-shadow)" }, N);
+      el("rect", { x: 0, y: 0, width: 32, height: SW.h, rx: 2, fill: "url(#sw-ear)" }, g);
+      el("rect", { x: SW.w - 32, y: 0, width: 32, height: SW.h, rx: 2, fill: "url(#sw-ear)" }, g);
+      [[16, 22], [16, 90], [SW.w - 16, 22], [SW.w - 16, 90]].forEach(function (p) {
+        el("rect", { x: p[0] - 7, y: p[1] - 4, width: 14, height: 8, rx: 4, fill: "#141210" }, g);
       });
-      switchBox(372, 150, 158);
+      el("rect", { x: 30, y: 0, width: SW.w - 60, height: SW.h, rx: 1.5, fill: "url(#sw-face)" }, g);
+      el("rect", { x: 30, y: 0, width: SW.w - 60, height: SW.h, fill: "url(#sw-brush)" }, g);
+      el("path", { d: "M31 .8H" + (SW.w - 31), stroke: "rgba(255,255,255,.22)", "stroke-width": 1.2 }, g);
+      el("path", { d: "M31 " + (SW.h - .6) + "H" + (SW.w - 31), stroke: "rgba(0,0,0,.6)", "stroke-width": 1.2 }, g);
+      var t1 = el("text", { x: 52, y: 38, class: "sw-brand" }, g); t1.textContent = "SNS-16";
+      var t2 = el("text", { x: 52, y: 54, class: "sw-model" }, g); t2.textContent = "Managed switch";
+      var t3 = el("text", { x: 52, y: 66, class: "sw-model" }, g); t3.textContent = "+ firewall";
+      [["PWR", "#4fd17a"], ["SYS", "#4fd17a"], ["FW", "#5b8be6"]].forEach(function (s, i) {
+        var cx = 58 + i * 30;
+        var led = el("circle", { cx: cx, cy: 84, r: 3.4, fill: s[1], filter: "url(#led-glow)" }, g);
+        var lt = el("text", { x: cx, y: 100, class: "sw-silk", "text-anchor": "middle" }, g); lt.textContent = s[0];
+        if (i === 1) sysLed = led; if (i === 2) fwLed = led;
+      });
+      var plugged = {};
+      devs.forEach(function (d) { plugged[d.col * 2] = true; });
+      for (var c = 0; c < 8; c++) {
+        for (var r = 0; r < 2; r++) {
+          var px = colX(c), py = r ? 54 : 22, n = c * 2 + r;
+          el("rect", { x: px - 1.5, y: py - 1.5, width: 35, height: 27, rx: 1.5, fill: "url(#sw-shield)" }, g);
+          if (plugged[n]) {
+            el("rect", { x: px, y: py, width: 32, height: 24, rx: 1, fill: "url(#sw-plug)" }, g);
+            el("rect", { x: px + 10, y: py + 15, width: 12, height: 6, rx: 1, fill: "#a9a296" }, g);
+          } else {
+            el("path", { d: "M" + px + " " + py + "h32v19h-10v5h-12v-5h-10z", fill: "#090807" }, g);
+            el("path", { d: "M" + (px + 6) + " " + (py + 3.5) + "h20", stroke: "#b8963f", "stroke-width": 1.4, "stroke-dasharray": "1.2 1.3" }, g);
+          }
+          var ly = r ? 82 : 15;
+          var lk = el("rect", { x: px + 3, y: ly, width: 6, height: 3.4, rx: .8, fill: plugged[n] ? "#4fd17a" : "#1d2a20" }, g);
+          var ac = el("rect", { x: px + 23, y: ly, width: 6, height: 3.4, rx: .8, fill: "#e9a32b", opacity: plugged[n] ? .25 : 0 }, g);
+          if (plugged[n]) { lk.setAttribute("filter", "url(#led-glow)"); portLed[n] = ac; ledAct.push(ac); }
+          var pn = el("text", { x: px + 16, y: r ? 96 : 11, class: "sw-silk", "text-anchor": "middle" }, g);
+          pn.textContent = n + 1;
+          if (r === 1) pn.setAttribute("y", 97);
+        }
+      }
+      // port-group label tape, the same tape as the section headings
+      lanes.forEach(function (ln) {
+        var x0 = colX(ln.cols[0]) - 2, x1 = colX(ln.cols[1]) + 34;
+        el("rect", { x: x0, y: 100, width: x1 - x0, height: 9, fill: ln.c }, g);
+        var tt = el("text", { x: (x0 + x1) / 2, y: 107, class: "sw-tape", "text-anchor": "middle" }, g); tt.textContent = ln.tape;
+      });
+      // uplinks
+      var sfpX = [690, 724];
+      sfpX.forEach(function (sx, i) {
+        sx += 4;
+        el("rect", { x: sx, y: 30, width: 26, height: 18, rx: 1, fill: "url(#sw-shield)" }, g);
+        el("rect", { x: sx + 3, y: 33, width: 20, height: 12, fill: "#0b0a09" }, g);
+        el("rect", { x: sx + 10, y: 52, width: 6, height: 3.4, rx: .8, fill: i ? "#1d2a20" : "#4fd17a", filter: i ? null : "url(#led-glow)" }, g);
+        var st = el("text", { x: sx + 13, y: 25, class: "sw-silk", "text-anchor": "middle" }, g); st.textContent = "SFP " + (17 + i);
+      });
+    }
+    function tile(x, y, w, h, d, k, small) {
+      var g = el("g", { class: "node dev" }, N);
+      el("rect", { x: x, y: y, width: w, height: h, rx: 10, class: "tile-bg", filter: "url(#tile-shadow)" }, g);
+      icon(g, d.ic, x + w / 2 - 24 * k, y + (small ? 7 : 10), k);
+      var t = el("text", { x: x + w / 2, y: y + h - (small ? 10 : 14), "text-anchor": "middle", class: small ? "lbl sm" : "lbl" }, g);
+      t.textContent = small ? d.s : d.t;
+      return g;
+    }
+    function laneCard(x, y, w, h, ln, small) {
+      var g = el("g", { class: "node lane" }, N);
+      el("rect", { x: x, y: y, width: w, height: h, rx: 8, class: "tile-bg", filter: "url(#tile-shadow)" }, g);
+      el("rect", { x: x, y: y, width: w, height: 5, rx: 2.5, fill: ln.c }, g);
+      var ic = icon(g, ln.ic, small ? x + w / 2 - 11 : x + 16, small ? y + 12 : y + h / 2 - 9, small ? .92 : 1);
+      ic.setAttribute("style", "--ic:" + ln.c);
+      var t = el("text", { x: small ? x + w / 2 : x + 52, y: small ? y + 52 : y + h / 2 - 3, class: small ? "lbl sm b" : "lbl b", "text-anchor": small ? "middle" : "start" }, g);
+      t.textContent = small ? ln.t.replace(" network", "") : ln.t;
+      var s = el("text", { x: small ? x + w / 2 : x + 52, y: small ? y + 67 : y + h / 2 + 15, class: "sub", "text-anchor": small ? "middle" : "start" }, g);
+      s.textContent = small ? ln.s.replace(", internet only", "") : ln.s;
+    }
+
+    var ins = [], outs = [], blockAt;
+    if (!narrow) {
+      sv.setAttribute("viewBox", "0 0 960 472");
+      drawSwitch(80, 196, 1);
+      devs.forEach(function (d, i) {
+        var cx = 96 + i * 192;
+        var p = G(colX(d.col) + 16, 20);
+        ins.push(el("path", { d: "M" + cx + " 104 C" + cx + " 160 " + p[0] + " 150 " + p[0] + " " + p[1] }, L));
+        tile(cx - 72, 8, 144, 96, d, 1);
+      });
       lanes.forEach(function (ln, j) {
-        var y = 80 + j * 110; box(el("g", { class: "node lane" }, N), 700, y - 26, 190, 52, ln.t, ln.s, ln.c);
-        outs.push(el("path", { d: "M530 " + (170 + j * 20) + " C620 " + (170 + j * 20) + " 610 " + y + " 700 " + y }, L));
+        var cx = 200 + j * 280, a = G((colX(ln.cols[0]) + colX(ln.cols[1]) + 32) / 2, 109);
+        outs.push(el("path", { class: "vl", d: "M" + a[0] + " " + a[1] + " C" + a[0] + " 350 " + cx + " 340 " + cx + " 392", style: "stroke:" + ln.c }, L));
+        laneCard(cx - 110, 392, 220, 72, ln);
       });
     } else {
-      // phones: top to bottom, devices above the switch and lanes below it
-      sv.setAttribute("viewBox", "0 0 360 600");
+      sv.setAttribute("viewBox", "0 0 360 448");
       sv.style.minWidth = "0";
+      drawSwitch(4, 196, 352 / 800);
       devs.forEach(function (d, i) {
-        var col = i < 3 ? i : i - 3, row = i < 3 ? 0 : 1;
-        var w = 112, x = row === 0 ? 4 + col * 120 : 64 + col * 120, y = 8 + row * 58;
-        box(el("g", { class: "node" }, N), x, y, w, 42, d);
-        var sx = 120 + i * 30;
-        ins.push(el("path", { d: "M" + (x + w / 2) + " " + (y + 42) + " C" + (x + w / 2) + " " + (y + 150) + " " + sx + " " + 150 + " " + sx + " 250" }, L));
+        var cx = 36 + i * 72;
+        var p = G(colX(d.col) + 16, 20);
+        ins.push(el("path", { d: "M" + cx + " 80 C" + cx + " 130 " + p[0] + " 140 " + p[0] + " " + p[1] }, L));
+        tile(cx - 33, 6, 66, 74, d, .78, true);
       });
-      switchBox(100, 250, 160);
       lanes.forEach(function (ln, j) {
-        var x = 4 + j * 120, y = 480; box(el("g", { class: "node lane" }, N), x, y, 112, 60, ln.t.replace(" network", ""), ln.s, ln.c);
-        var sx = 150 + j * 30;
-        outs.push(el("path", { d: "M" + sx + " 330 C" + sx + " 410 " + (x + 56) + " 400 " + (x + 56) + " " + y }, L));
+        var cx = 62 + j * 118, a = G((colX(ln.cols[0]) + colX(ln.cols[1]) + 32) / 2, 109);
+        outs.push(el("path", { class: "vl", d: "M" + a[0] + " " + a[1] + " C" + a[0] + " 300 " + cx + " 290 " + cx + " 344", style: "stroke:" + ln.c }, L));
+        laneCard(cx - 54, 344, 108, 96, ln, true);
       });
-      sv.querySelectorAll(".node text").forEach(function (t) { if (!t.getAttribute("style")) t.setAttribute("style", "font-size:14px"); });
     }
+    blockAt = G(colX(6) + 16, 4);
     $$("path", L).forEach(function (p, i) { p.style.setProperty("--len", Math.ceil(p.getTotalLength())); p.style.setProperty("--i", i); });
     onEnter(sv, function () { sv.classList.add("drawn"); }, "0px 0px -15% 0px");
     if (reduce) return;
-    var live = [], nextSpawn = 0, start = null;
+
+    var live = [], nextSpawn = 0, nextBlock = 0, start = null, flicker = 0, notes = [];
+    var SPEED = narrow ? 0.16 : 0.24;
     liveWhileVisible(sv, function (ts) {
-      if (start === null) start = ts + 1400;            // let the lines draw first
-      if (ts > start && ts > nextSpawn && live.length < 14) {
-        var i = Math.floor(Math.random() * devs.length), j = route[i];
-        var c = el("circle", { r: 4.5, fill: lanes[j].c }, P);
-        live.push({ c: c, a: ins[i], b: outs[j], la: ins[i].getTotalLength(), lb: outs[j].getTotalLength(), t0: ts, led: leds[(i * 3 + j) % 8] });
-        nextSpawn = ts + 260 + Math.random() * 260;
+      if (start === null) { start = ts + 1400; nextBlock = ts + 4200; }
+      if (ts > start && ts > nextSpawn && live.length < 12) {
+        var i = Math.floor(Math.random() * devs.length), d = devs[i];
+        var c = el("circle", { r: narrow ? 3.2 : 4.2, fill: lanes[d.lane].c, class: "pk" }, P);
+        live.push({ c: c, a: ins[i], b: outs[d.lane], la: ins[i].getTotalLength(), lb: outs[d.lane].getTotalLength(), t0: ts, port: d.col * 2 });
+        nextSpawn = ts + 300 + Math.random() * 320;
+      }
+      // now and then a guest tries to reach the staff side and the firewall drops it
+      if (ts > nextBlock) {
+        var gi = 4, gc = el("circle", { r: narrow ? 3.2 : 4.2, fill: "#2c8a4c", class: "pk" }, P);
+        live.push({ c: gc, a: ins[gi], la: ins[gi].getTotalLength(), t0: ts, port: devs[gi].col * 2, blocked: true });
+        nextBlock = ts + 5200 + Math.random() * 2400;
       }
       live = live.filter(function (k) {
-        var d = (ts - k.t0) * 0.24, pt;           // ~240 units per second
-        if (d < k.la) pt = k.a.getPointAtLength(d);
-        else if (d < k.la + 60) { pt = null; k.c.setAttribute("opacity", 0); k.led.setAttribute("opacity", 1); k.ledOff = ts + 160; }
-        else if (d < k.la + 60 + k.lb) { pt = k.b.getPointAtLength(d - k.la - 60); k.c.setAttribute("opacity", 1); }
+        var d = (ts - k.t0) * SPEED, pt = null;
+        if (d < k.la) { pt = k.a.getPointAtLength(d); }
+        else if (k.blocked) {
+          k.c.remove();
+          var ring = el("circle", { cx: blockAt[0], cy: blockAt[1] + 8 * swK, r: 4, class: "deny" }, P);
+          var tx = el("text", { x: blockAt[0], y: blockAt[1] - 10 * swK - 4, class: "deny-t", "text-anchor": "middle" }, P);
+          tx.textContent = "Guest to staff: blocked";
+          notes.push({ ring: ring, tx: tx, t0: ts });
+          fwLed.setAttribute("fill", "#e5533d"); setTimeout(function () { fwLed.setAttribute("fill", "#5b8be6"); }, 600);
+          return false;
+        }
+        else if (d < k.la + 40) { k.c.setAttribute("opacity", 0); if (portLed[k.port]) portLed[k.port].setAttribute("opacity", 1); }
+        else if (d < k.la + 40 + k.lb) { pt = k.b.getPointAtLength(d - k.la - 40); k.c.setAttribute("opacity", 1); }
         else { k.c.remove(); return false; }
         if (pt) { k.c.setAttribute("cx", pt.x.toFixed(1)); k.c.setAttribute("cy", pt.y.toFixed(1)); }
         return true;
       });
-      leds.forEach(function (l) { if (+l.getAttribute("opacity") > 0.35) l.setAttribute("opacity", Math.max(0.35, +l.getAttribute("opacity") - 0.06).toFixed(2)); });
+      notes = notes.filter(function (n) {
+        var a = (ts - n.t0) / 1600;
+        if (a >= 1) { n.ring.remove(); n.tx.remove(); return false; }
+        n.ring.setAttribute("r", (4 + a * 18 * (narrow ? .6 : 1)).toFixed(1));
+        n.ring.setAttribute("opacity", (1 - a).toFixed(2));
+        n.tx.setAttribute("opacity", (a < .15 ? a / .15 : a > .7 ? (1 - a) / .3 : 1).toFixed(2));
+        return true;
+      });
+      // activity lights: fade back, with the odd background flicker like a real switch
+      if (ts > flicker) { var l = ledAct[Math.floor(Math.random() * ledAct.length)]; l.setAttribute("opacity", .9); flicker = ts + 90 + Math.random() * 220; }
+      ledAct.forEach(function (l) { var o = +l.getAttribute("opacity"); if (o > .25) l.setAttribute("opacity", Math.max(.25, o - .07).toFixed(2)); });
+      sysLed.setAttribute("opacity", (Math.sin(ts / 520) > 0 ? 1 : .35));
     });
   });
+
+  // terms: contents rail marks the clause you are reading and fills as you go
+  $$(".terms").forEach(function (t) {
+    var links = $$(".toc a", t), clauses = $$(".clause", t), bar = t.querySelector(".toc-bar");
+    function update() {
+      var line = window.innerHeight * 0.35, cur = 0;
+      clauses.forEach(function (c, i) { if (c.getBoundingClientRect().top < line) cur = i; });
+      links.forEach(function (a, i) { a.classList.toggle("on", i === cur); if (i === cur) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+      clauses.forEach(function (c, i) { c.classList.toggle("on", i === cur); });
+      var doc = t.querySelector(".doc").getBoundingClientRect();
+      var p = Math.max(0, Math.min(1, (line - doc.top) / Math.max(1, doc.height - line * 0.6)));
+      if (bar) bar.style.setProperty("--p", p.toFixed(3));
+    }
+    var queued = false;
+    window.addEventListener("scroll", function () { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; update(); }); } }, { passive: true });
+    window.addEventListener("resize", update);
+    update();
+  });
+
+  // process walkthrough: the step follows how far you have scrolled through the pinned section
+  $$("[data-stepper]").forEach(function (st) {
+    var steps = $$(".stp", st), groups = $$(".proc .ps", st), count = st.querySelector(".stepper-count b"), meter = st.querySelector(".stepper-meter");
+    var svg = st.querySelector(".proc");
+    // phones: each step gets its own copy of its drawing, played as it scrolls in
+    steps.forEach(function (li, i) {
+      var box = document.createElement("div"); box.className = "stp-art"; box.setAttribute("aria-hidden", "true");
+      var c = svg.cloneNode(false); c.innerHTML = svg.querySelector("defs").outerHTML.replace(/id="heat-(g|r)"/g, 'id="heat-$1-' + i + '"');
+      var g = groups[i].cloneNode(true);
+      g.innerHTML = g.innerHTML.replace(/url\(#heat-(g|r)\)/g, "url(#heat-$1-" + i + ")");
+      c.appendChild(g); box.appendChild(c); li.querySelector("div").appendChild(box);
+      onEnter(box, function () { g.classList.add("on"); }, "0px 0px -20% 0px");
+    });
+    var wide = window.matchMedia("(min-width: 961px)"), cur = -1;
+    function set(i) {
+      if (i === cur) return; cur = i;
+      steps.forEach(function (s, k) { s.classList.toggle("on", k === i); });
+      groups.forEach(function (g, k) { g.classList.toggle("on", k === i); });
+      if (count) count.textContent = "0" + (i + 1);
+    }
+    function update() {
+      if (!wide.matches || reduce) { set(-1); groups.forEach(function (g) { g.classList.add("on"); }); return; }
+      var r = st.getBoundingClientRect(), span = st.offsetHeight - window.innerHeight;
+      var p = Math.max(0, Math.min(.999, -r.top / Math.max(1, span)));
+      set(Math.floor(p * steps.length));
+      if (meter) meter.style.setProperty("--p", Math.max(.04, p).toFixed(3));
+    }
+    var q = false;
+    window.addEventListener("scroll", function () { if (!q) { q = true; requestAnimationFrame(function () { q = false; update(); }); } }, { passive: true });
+    window.addEventListener("resize", update);
+    update();
+  });
+
+  // questions open and close with a height glide instead of a jump
+  $$(".faq details").forEach(function (d) {
+    var sum = d.querySelector("summary"), body = d.querySelector("summary + *");
+    if (!sum || !body || reduce) return;
+    sum.addEventListener("click", function (e) {
+      e.preventDefault();
+      if (d.dataset.busy) return;
+      d.dataset.busy = "1";
+      if (!d.open) {
+        d.open = true;
+        var h = body.scrollHeight;
+        body.animate([{ height: "0px", opacity: 0 }, { height: h + "px", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.22,.8,.24,1)" })
+          .onfinish = function () { delete d.dataset.busy; };
+      } else {
+        var h2 = body.scrollHeight;
+        body.animate([{ height: h2 + "px", opacity: 1 }, { height: "0px", opacity: 0 }], { duration: 300, easing: "cubic-bezier(.22,.8,.24,1)" })
+          .onfinish = function () { d.open = false; delete d.dataset.busy; };
+      }
+    });
+  });
+
+  // principles: their marks draw in once the grid arrives
+  $$(".principles").forEach(function (u) {
+    $$(".pr", u).forEach(function (li, k) {
+      li.style.setProperty("--k", k);
+      $$(".pr-ic *", li).forEach(function (n) { n.setAttribute("pathLength", "1"); });
+    });
+    onEnter(u, function () { u.classList.add("in"); });
+  });
+
+  // work history: the screen shows the job you are reading
+  $$(".job-side").forEach(function (side) {
+    var jobs = $$(".jobs .job"), groups = $$(".jv", side), svg = side.querySelector(".jobviz");
+    var cur = -1, t0 = {};
+    function set(i) {
+      if (i === cur) return; cur = i;
+      jobs.forEach(function (j, k) { j.classList.toggle("on", k === i); });
+      groups.forEach(function (g, k) { g.classList.toggle("on", k === i); });
+      t0[i] = performance.now();
+    }
+    function pick() {
+      var line = window.innerHeight * 0.45, i = 0;
+      jobs.forEach(function (j, k) { if (j.getBoundingClientRect().top < line) i = k; });
+      set(i);
+    }
+    var q = false;
+    window.addEventListener("scroll", function () { if (!q) { q = true; requestAnimationFrame(function () { q = false; pick(); }); } }, { passive: true });
+    pick();
+
+    // 0: ports coming up one by one in a closet
+    var pg = side.querySelector(".jv-ports"), ports = [];
+    for (var r = 0; r < 2; r++) for (var c = 0; c < 12; c++) {
+      var x = 34 + c * 21.5 + (c >= 6 ? 6 : 0), y = 62 + r * 34;
+      el("rect", { x: x, y: y, width: 16, height: 13, rx: 1.5, fill: "#0b0a09", stroke: "#8a857c", "stroke-width": .8 }, pg);
+      var led = el("rect", { x: x + 5, y: r ? y + 17 : y - 6, width: 6, height: 3, rx: 1, fill: "#1d2a20" }, pg);
+      ports.push(led);
+    }
+    var num0 = groups[0].querySelector(".jv-num"), prog = groups[0].querySelector(".jv-prog");
+    // 1: tickets arriving and getting closed
+    var tg = side.querySelector(".jv-tickets"), num1 = groups[1].querySelector(".jv-num");
+    var issues = ["Port flapping, 2nd floor", "VPN users cannot connect", "Printer VLAN unreachable", "AP dropping clients", "DHCP scope exhausted", "Slow uplink to core", "Badge reader offline", "Wi-Fi auth failures"];
+    var rows = [], made = 0, closed = 0, nextT = 0;
+    function addTicket(now) {
+      var g = el("g", { class: "jv-tk" }, tg);
+      el("rect", { class: "bg", x: 20, y: 0, width: 280, height: 26, rx: 3 }, g);
+      var id = el("text", { class: "id", x: 30, y: 17 }, g); id.textContent = "INC-" + (4810 + made);
+      var tx = el("text", { x: 82, y: 17 }, g); tx.textContent = issues[made % issues.length];
+      var chip = el("rect", { class: "chip", x: 238, y: 6, width: 54, height: 14, rx: 7, fill: "#e9a32b" }, g);
+      var ct = el("text", { class: "chip-t", x: 265, y: 16.5, "text-anchor": "middle" }, g); ct.textContent = "Open";
+      rows.unshift({ g: g, chip: chip, ct: ct, born: now, y: 38, done: false });
+      made++;
+    }
+    // 2: a field network linking up across terrain
+    var mg = side.querySelector(".jv-mesh"), st2 = groups[2].querySelector(".jv-state");
+    var nodes = [[52, 138], [118, 70], [196, 118], [268, 58], [262, 158]], links = [[0, 1], [1, 2], [1, 3], [2, 3], [2, 4], [0, 2]];
+    var lk = links.map(function (l) {
+      var a = nodes[l[0]], b = nodes[l[1]], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      var p = el("path", { class: "lk", d: "M" + a + "L" + b, "stroke-dasharray": len, "stroke-dashoffset": len }, mg);
+      return { p: p, len: len, a: a, b: b };
+    });
+    var pulses = nodes.map(function (n) { return el("circle", { class: "pl", cx: n[0], cy: n[1], r: 4, opacity: 0 }, mg); });
+    nodes.forEach(function (n) {
+      el("path", { d: "M" + n[0] + " " + (n[1] - 14) + "V" + (n[1] + 4) + "M" + (n[0] - 5) + " " + (n[1] + 4) + "L" + n[0] + " " + (n[1] - 6) + "L" + (n[0] + 5) + " " + (n[1] + 4), stroke: "#f3ede2", "stroke-width": 1.4, fill: "none" }, mg);
+      el("circle", { class: "nd", cx: n[0], cy: n[1] - 14, r: 2.6 }, mg);
+    });
+
+    liveWhileVisible(svg, function (ts, still) {
+      if (still) {
+        ports.forEach(function (l) { l.setAttribute("fill", "#4fd17a"); }); num0.textContent = 24; prog.setAttribute("width", 280);
+        lk.forEach(function (k) { k.p.setAttribute("stroke-dashoffset", 0); }); st2.textContent = "up";
+        if (!rows.length) for (var k = 0; k < 5; k++) addTicket(0);
+        rows.forEach(function (r, k) { r.g.setAttribute("transform", "translate(0 " + (38 + k * 31) + ")"); r.chip.setAttribute("fill", "#4fd17a"); r.ct.textContent = "Resolved"; });
+        return;
+      }
+      if (cur === 0) {
+        var e = (ts - t0[0]) / 1000, n = Math.min(24, Math.floor(e * 4.2));
+        if (e > 9) { t0[0] = ts; n = 0; }
+        ports.forEach(function (l, k) { l.setAttribute("fill", k < n ? "#4fd17a" : "#1d2a20"); l.setAttribute("opacity", k < n && Math.random() < .08 ? .4 : 1); });
+        num0.textContent = n; prog.setAttribute("width", (280 * n / 24).toFixed(1));
+      } else if (cur === 1) {
+        if (ts > nextT) { addTicket(ts); nextT = ts + 1500; }
+        rows.forEach(function (r, k) {
+          r.y += ((38 + k * 31) - r.y) * 0.12;
+          r.g.setAttribute("transform", "translate(0 " + r.y.toFixed(1) + ")");
+          r.g.setAttribute("opacity", Math.min(1, (ts - r.born) / 300).toFixed(2));
+          if (!r.done && ts - r.born > 1900 + (k * 120)) { r.done = true; r.chip.setAttribute("fill", "#4fd17a"); r.ct.textContent = "Resolved"; closed++; num1.textContent = closed; }
+        });
+        while (rows.length > 5) rows.pop().g.remove();
+      } else if (cur === 2) {
+        var e2 = ((ts - t0[2]) / 1000) % 8;
+        lk.forEach(function (k, i) {
+          var f = Math.max(0, Math.min(1, (e2 - .4 - i * .45) / .6));
+          k.p.setAttribute("stroke-dashoffset", (k.len * (1 - f)).toFixed(1));
+        });
+        st2.textContent = e2 > 3.6 ? "up" : "linking";
+        pulses.forEach(function (p, i) {
+          var ph = ((ts / 1000) + i * .37) % 1.6 / 1.6;
+          p.setAttribute("r", (4 + ph * 16).toFixed(1)); p.setAttribute("opacity", (e2 > 3.6 ? (1 - ph) * .8 : 0).toFixed(2));
+        });
+      }
+    });
+  });
+
+  // contact: Pacific clock, business-day state and the latest reply date
+  (function () {
+    var clock = document.getElementById("stClock");
+    if (!clock) return;
+    var day = document.getElementById("stDay"), by = document.getElementById("stBy");
+    function pacific(d) {
+      var parts = {};
+      new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "numeric", day: "numeric", weekday: "short" })
+        .formatToParts(d).forEach(function (p) { parts[p.type] = p.value; });
+      return { y: +parts.year, m: +parts.month, d: +parts.day, wd: parts.weekday };
+    }
+    function tick() {
+      var now = new Date();
+      clock.textContent = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit", weekday: "short" }).format(now);
+      var p = pacific(now), weekend = p.wd === "Sat" || p.wd === "Sun";
+      day.textContent = weekend ? "Weekend" : "Business day";
+      var dt = new Date(Date.UTC(p.y, p.m - 1, p.d, 12)), n = 0;
+      while (n < 3) { dt.setUTCDate(dt.getUTCDate() + 1); var w = dt.getUTCDay(); if (w !== 0 && w !== 6) n++; }
+      by.textContent = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(dt);
+    }
+    tick(); setInterval(tick, 15000);
+  })();
+  $$(".copy[data-copy]").forEach(function (b) {
+    var label = b.textContent;
+    b.addEventListener("click", function () {
+      function done() {
+        b.textContent = "Copied"; b.classList.add("done");
+        setTimeout(function () { b.textContent = label; b.classList.toggle("done", false); }, 1800);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(b.getAttribute("data-copy")).then(done, function () {});
+    });
+  });
+  (function () {
+    var ta = document.getElementById("message"), out = document.getElementById("msgCount");
+    if (!ta || !out) return;
+    var bar = ta.parentNode.querySelector(".meter i");
+    function upd() { out.textContent = ta.value.length; bar.style.setProperty("--m", Math.min(1, ta.value.length / 4000)); }
+    ta.addEventListener("input", upd); upd();
+  })();
 
   // services list: point at a service, the panel beside it shows it
   $$(".svc").forEach(function (svc) {
@@ -551,24 +940,19 @@
   }
   window.addEventListener("resize", drawLink);
 
-  /* ---------------- before / after: the same cables, tangled and dressed ---------------- */
+  /* ---------------- before / after: the same closet, tangled and dressed ---------------- */
   $$("[data-compare]").forEach(function (box) {
-    function render(layer, t) {
-      var sv = el("svg", { viewBox: "-200 40 800 400", preserveAspectRatio: "xMidYMid slice", "aria-hidden": "true" });
-      var gAll = el("g", {}, sv);
-      cables.forEach(function (cab, i) {
-        var D = dressed(i), M = mess[i], pts = [];
-        for (var j = 0; j < D.length; j++) pts.push([M[j][0] + (D[j][0] - M[j][0]) * t, M[j][1] + (D[j][1] - M[j][1]) * t]);
-        var d = path(pts);
-        el("path", { d: d, stroke: cab.d, "stroke-width": 9, fill: "none", "stroke-linecap": "round" }, gAll);
-        el("path", { d: d, stroke: cab.c, "stroke-width": 6.5, fill: "none", "stroke-linecap": "round" }, gAll);
-        el("path", { d: d, stroke: cab.h, "stroke-width": 1.3, fill: "none" }, gAll);
-      });
-      if (t === 1 && dressing) { var dc = dressing.cloneNode(true); dc.style.opacity = 1; dc.classList.add("on"); sv.appendChild(dc); }
-      layer.insertBefore(sv, layer.firstChild);
+    // two renders of the same closet from the same camera: tangled, then dressed and labelled
+    function photo(layer, name, alt) {
+      var im = document.createElement("img");
+      im.src = "/assets/site/closet-" + name + ".webp";
+      im.srcset = "/assets/site/closet-" + name + "-900.webp 900w, /assets/site/closet-" + name + ".webp 1800w";
+      im.sizes = "(max-width: 700px) 100vw, 1110px";
+      im.width = 1800; im.height = 1125; im.alt = alt; im.decoding = "async"; im.draggable = false;
+      layer.insertBefore(im, layer.firstChild);
     }
-    render(box.querySelector(".cmp-before"), 0);
-    render(box.querySelector(".cmp-after"), 1);
+    photo(box.querySelector(".cmp-before"), "before", "");
+    photo(box.querySelector(".cmp-after"), "after", "");
     var range = box.querySelector(".cmp-range"), touched = false;
     function set(v) { box.style.setProperty("--x", v + "%"); }
     range.addEventListener("input", function () { touched = true; set(range.value); });
@@ -578,9 +962,9 @@
       (function f(ts) {
         if (touched) return;
         var x = Math.min(1, (ts - t0) / D);
-        var v = 50 + Math.sin(x * Math.PI * 2) * 22 * (1 - x * 0.2);
+        var v = 28 + Math.sin(x * Math.PI * 2) * 20 * (1 - x * 0.2);
         set(v.toFixed(2)); range.value = v;
-        if (x < 1) requestAnimationFrame(f); else { set(50); range.value = 50; }
+        if (x < 1) requestAnimationFrame(f); else { set(28); range.value = 28; }
       })(t0);
     }, "0px 0px -25% 0px");
   });

@@ -47,9 +47,23 @@
 <main id="main" class="board">
   <span class="run" aria-hidden="true"></span>
   <section class="hero page-hero">
+    <div class="wrap contact-hero">
+      <div>
+        <h1>Reach me fast, without the runaround.</h1>
+        <p class="lede">Use the form to send a message straight to my business inbox. For a quote or a site visit, the <a href="/sns-inquiry/">inquiry form</a> is quicker.</p>
+      </div>
+      <aside class="status rack" aria-label="When to expect a reply">
+        <p class="status-h"><span class="pulse" aria-hidden="true"></span>Inbox open</p>
+        <dl>
+          <div><dt>Local time, Pacific</dt><dd id="stClock">&#8212;</dd></div>
+          <div><dt>Today</dt><dd id="stDay">&#8212;</dd></div>
+          <div><dt>Write now, reply by</dt><dd id="stBy">&#8212;</dd></div>
+        </dl>
+        <p class="status-f">Replies come within 1&#8211;3 business days.</p>
+      </aside>
+    </div>
     <div class="wrap">
-      <h1>Reach me fast, without the runaround.</h1>
-      <p class="lede">Use the form to send a message straight to my business inbox. For a quote or a site visit, the <a href="/sns-inquiry/">inquiry form</a> is quicker.</p>
+      <p class="big-mail"><a href="mailto:brandon.sns@proton.me"><span>brandon.sns@proton.me</span></a><button type="button" class="copy" data-copy="brandon.sns@proton.me">Copy address</button></p>
     </div>
   </section>
 
@@ -69,6 +83,7 @@
           <div class="field">
             <label for="message">Message</label>
             <textarea id="message" name="message" maxlength="4000" placeholder="What&#8217;s happening, where, and how best to reach you." required></textarea>
+            <div class="meter" aria-hidden="true"><i></i><span><b id="msgCount">0</b> / 4000</span></div>
           </div>
           <div class="cf-turnstile" data-sitekey="0x4AAAAAAC1o4UuVJmbO1jR2" data-theme="light" data-callback="onTurnstileSuccess" data-expired-callback="onTurnstileExpired"></div>
           <div class="actions">

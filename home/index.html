@@ -105,9 +105,14 @@
           <li class="tile">
             <div class="screen" aria-hidden="true">
               <svg class="scan" viewBox="0 0 320 200">
+                <defs><clipPath id="scan-clip"><rect x="12" y="12" width="296" height="176"/></clipPath></defs>
                 <g class="plan"><rect x="12" y="12" width="296" height="176"/><path d="M12 92h118M130 12v120M190 92h118M190 92v96M250 12v80"/><path class="door" d="M130 132v24M190 150v-18"/></g>
-                <g class="sweep"><path d="M160 100 L160 -120 A220 220 0 0 1 315 -55 Z"/></g>
-                <g class="devs"></g>
+                <g clip-path="url(#scan-clip)">
+                  <g class="rings"><circle cx="160" cy="100" r="40"/><circle cx="160" cy="100" r="80"/><circle cx="160" cy="100" r="120"/><path d="M160 0v200M0 100h320"/></g>
+                  <g class="sweep"></g>
+                  <g class="devs"></g>
+                </g>
+                <circle class="hub" cx="160" cy="100" r="3.5"/>
               </svg>
               <span class="readout"><b class="found">0</b> devices found</span>
             </div>
@@ -118,12 +123,21 @@
           <li class="tile">
             <div class="screen" aria-hidden="true">
               <svg class="wave" viewBox="0 0 320 200">
-                <g class="gridlines"><path d="M0 50h320M0 100h320M0 150h320"/></g>
-                <path class="sig before"/><path class="sig after"/>
-                <line class="cut" x1="160" y1="14" x2="160" y2="186"/>
-                <text class="tag" x="80" y="26">before</text><text class="tag" x="240" y="26">after tuning</text>
+                <defs>
+                  <linearGradient id="wv-amber" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9a32b" stop-opacity=".22"/><stop offset="1" stop-color="#e9a32b" stop-opacity="0"/></linearGradient>
+                  <linearGradient id="wv-green" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fd17a" stop-opacity=".16"/><stop offset="1" stop-color="#4fd17a" stop-opacity="0"/></linearGradient>
+                  <clipPath id="wv-l"><rect x="0" y="0" width="158" height="200"/></clipPath>
+                  <clipPath id="wv-r"><rect x="162" y="0" width="158" height="200"/></clipPath>
+                </defs>
+                <g class="gridlines"><path d="M0 46h320M0 95.6h320M0 145.2h320"/></g>
+                <g class="axis"><text x="314" y="43">-40</text><text x="314" y="92.6">-60</text><text x="314" y="142.2">-80 dBm</text></g>
+                <g clip-path="url(#wv-l)"><path class="area before"/><path class="sig before"/></g>
+                <g clip-path="url(#wv-r)"><path class="area after"/><path class="sig after"/></g>
+                <line class="cut" x1="160" y1="10" x2="160" y2="190"/>
+                <text class="tag" x="10" y="22">Before</text><text class="tag loss-b" x="10" y="36">0% loss</text>
+                <text class="tag" x="172" y="22">After tuning</text><text class="tag loss-a" x="172" y="36">0% loss</text>
               </svg>
-              <span class="readout">Signal under load</span>
+              <span class="readout">Signal strength, live</span>
             </div>
             <h3>Wi-Fi under load</h3>
             <p>Drops, interference and bandwidth hogs fixed with clean config and right-sized hardware.</p>
@@ -151,7 +165,7 @@
       <div class="seg plate ruled">
         <p class="seg-note">Segmentation in plain terms: staff, cameras and guests share one set of hardware but never see each other. A guest on the Wi-Fi gets the internet and nothing else.</p>
         <div class="seg-scroll">
-          <svg class="topo" viewBox="0 0 900 380" role="img" aria-label="Diagram: staff laptops, phones and printers go to the staff network; cameras to the camera network; guests to guest Wi-Fi with internet only. All pass through one switch.">
+          <svg class="topo" viewBox="0 0 960 472" role="img" aria-label="Diagram: staff laptops, phones and printers go to the staff network; cameras to the camera network; guests to guest Wi-Fi with internet only. All pass through one switch.">
             <g class="links"></g>
             <g class="nodes"></g>
             <g class="pkts"></g>
@@ -166,11 +180,11 @@
       <div class="section-head"><span class="tie" aria-hidden="true"></span>
         <h2 id="ba-h" class="tape tape--ink">The same closet, before and after</h2>
       </div>
-      <div class="compare plate" data-compare>
+      <div class="compare plate" data-compare role="group" aria-label="Photo comparison: a tangle of six patch cables, then the same six cables dressed into one strapped, labelled bundle">
         <div class="cmp-layer cmp-before"><span class="cmp-label">Before</span></div>
         <div class="cmp-layer cmp-after"><span class="cmp-label">After</span></div>
         <div class="cmp-handle" aria-hidden="true"><span></span></div>
-        <input class="cmp-range" type="range" min="0" max="100" value="50" aria-label="Slide between before and after">
+        <input class="cmp-range" type="range" min="0" max="100" value="28" aria-label="Slide between before and after">
       </div>
       <p class="cmp-note">Drag across. Same cables, dressed and labelled, so the next person can find any run in seconds.</p>
     </div>
