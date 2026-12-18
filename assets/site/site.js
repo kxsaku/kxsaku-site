@@ -122,8 +122,6 @@
         var run = t.closest(".board") && t.closest(".board").querySelector(".run");
         var toY = run ? t.getBoundingClientRect().top - run.getBoundingClientRect().top + 12 : 0;
         packet(run, toY, function () { if (t._reached) { t.classList.add("is-done", "blink"); } });
-      } else if (!reached && t._reached) {
-        t._reached = false; t.classList.remove("is-done", "blink");
       }
     });
     lit.forEach(function (s) { s.classList.toggle("lit", s.getBoundingClientRect().top < line + 40); });
@@ -249,6 +247,7 @@
       els[i][0].setAttribute("d", d); els[i][1].setAttribute("d", d); els[i][2].setAttribute("d", d);
     });
     dressing.style.opacity = Math.max(0, (t - 0.72) / 0.28).toFixed(3);
+    if (t > 0.8) dressing.classList.add("on");
     drawLink();
   }
   function ease(x) { return x === 1 ? 1 : 1 - Math.pow(2, -10 * x); }

@@ -527,9 +527,13 @@ ul,ol{ margin:0; padding:0; }
 
 @media (prefers-reduced-motion:reduce){
   .pkt{ display:none; }
+  .close.linked .close-jack i,.tie.is-done::after{ background:#4fd17a; box-shadow:0 0 6px 1px rgba(79,209,122,.85); }
   .port-id i::after,.tie::after,.close .close-jack i{ animation:none !important; }
   .motion .rv-port .port-id i::after{ background:#4fd17a; }
   .motion .w > span,.motion .rv-tape,.motion .rv-port,.motion .rv-photo,.motion .rv-plate,.motion .rv-close,.motion .rv-close .btn,.motion .rv-swing,.motion .rv-note::before,.motion .rv-note > *{ transform:none !important; clip-path:none !important; }
 }
 .hero-link .flow{ stroke-dasharray:3 34; animation:flow 1.1s linear infinite; }
 @keyframes flow{ to{ stroke-dashoffset:-37; } }
+
+.motion .dressing .ppa{ clip-path:inset(0 100% 0 0); }
+.motion .dressing.on .ppa{ clip-path:inset(0 0 0 0); transition:clip-path .7s steps(12, jump-end) .25s; }
