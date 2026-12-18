@@ -17,7 +17,8 @@
 <script>(function(d){d.classList.add("motion");var r=0;try{r=!!sessionStorage.getItem("sns-seen");sessionStorage.setItem("sns-seen","1")}catch(e){}if(r)d.classList.add("returning");if(!("onpagereveal" in window)&&!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("pt");if(r)d.classList.add("pt-enter")}})(document.documentElement)</script>
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site/site.css">
+<style>html{background:#1c1e1f}body{visibility:hidden}html.nocss body{visibility:visible}</style>
+<link rel="stylesheet" href="/assets/site/site.css" onerror="document.documentElement.classList.add('nocss')">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -57,7 +58,6 @@
       </div>
       <figure class="photo">
         <img src="/assets/site/work-rack.webp" srcset="/assets/site/work-rack-600.webp 600w, /assets/site/work-rack.webp 900w" sizes="(max-width: 860px) 92vw, 420px" width="900" height="1200" alt="A wall-mounted network rack seen from the side: short blue and white patch cables run from two labeled patch panels into a switch with lit port lights, with cable managers and a battery backup below" decoding="async">
-        <figcaption>A small-office rack: patch panels, switch, cable management and battery backup.</figcaption>
       </figure>
     </div>
   </section>

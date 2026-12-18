@@ -17,7 +17,8 @@
 <script>(function(d){d.classList.add("motion");var r=0;try{r=!!sessionStorage.getItem("sns-seen");sessionStorage.setItem("sns-seen","1")}catch(e){}if(r)d.classList.add("returning");if(!("onpagereveal" in window)&&!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("pt");if(r)d.classList.add("pt-enter")}})(document.documentElement)</script>
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site/site.css">
+<style>html{background:#1c1e1f}body{visibility:hidden}html.nocss body{visibility:visible}</style>
+<link rel="stylesheet" href="/assets/site/site.css" onerror="document.documentElement.classList.add('nocss')">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -186,7 +187,6 @@
         <div class="cmp-handle" aria-hidden="true"><span></span></div>
         <input class="cmp-range" type="range" min="0" max="100" value="28" aria-label="Slide between before and after">
       </div>
-      <p class="cmp-note">Drag the slider. The same six cables, strapped and labeled, so anyone can trace a cable to its port.</p>
     </div>
   </section>
 
@@ -241,7 +241,6 @@
         </div>
         <figure class="photo">
           <img src="/assets/site/work-detail.webp" srcset="/assets/site/work-detail-600.webp 600w, /assets/site/work-detail.webp 900w" sizes="(max-width: 860px) 92vw, 420px" width="900" height="1200" alt="Close-up of a light-blue console cable plugged into a network switch's console port, tagged CON SW1, with labeled patch panel ports above and below" loading="lazy" decoding="async">
-          <figcaption>Console cable on the core switch. Every cable and port is labeled.</figcaption>
         </figure>
       </div>
     </div>
