@@ -558,7 +558,7 @@ html:not(.returning).motion .ready .actions{ transition-delay:.22s; }
   .close.linked .close-jack i,.tie.is-done::after{ background:#4fd17a; box-shadow:0 0 6px 1px rgba(79,209,122,.85); }
   .port-id i::after,.tie::after,.close .close-jack i{ animation:none !important; }
   .motion .rv-port .port-id i::after{ background:#4fd17a; }
-  .motion .hero *,.motion .page-hero *,.motion .rv-tape,.motion .rv-port,.motion .rv-plate,.motion .rv-close,.motion .rv-swing,.motion .rv-note,.motion .rv-note::before{ transform:none !important; clip-path:none !important; opacity:1 !important; }
+  .motion .hero :not(svg, svg *),.motion .page-hero :not(svg, svg *),.motion .rv-tape,.motion .rv-port,.motion .rv-plate,.motion .rv-close,.motion .rv-swing,.motion .rv-note,.motion .rv-note::before{ transform:none !important; clip-path:none !important; opacity:1 !important; }
   .motion .rv-photo{ transform:rotate(1.2deg) !important; opacity:1 !important; }
   ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){ animation:none !important; }
 }
@@ -578,16 +578,17 @@ main.board{ view-transition-name:sns-main; }
 ::view-transition-group(sns-top){ animation:none; }
 ::view-transition-group(sns-main),::view-transition-group(sns-foot){ animation:none; }
 ::view-transition-image-pair(sns-main),::view-transition-image-pair(sns-foot){ isolation:auto; }
-::view-transition-old(sns-main),::view-transition-old(sns-foot){ animation:pt-out .2s var(--glide) both; mix-blend-mode:normal; }
-::view-transition-new(sns-main),::view-transition-new(sns-foot){ animation:pt-in .45s var(--glide) .08s both; mix-blend-mode:normal; }
-::view-transition-group(sns-run){ animation-duration:.5s; animation-timing-function:var(--glide); }
+::view-transition-old(sns-main),::view-transition-old(sns-foot){ animation:pt-out .26s var(--glide) both; mix-blend-mode:plus-lighter; }
+::view-transition-new(sns-main),::view-transition-new(sns-foot){ animation:pt-in .26s var(--glide) both; mix-blend-mode:plus-lighter; }
+::view-transition-group(sns-run){ animation:none; }
+::view-transition-old(sns-run){ display:none; }
+::view-transition-new(sns-run){ animation:none; }
 ::view-transition-old(sns-run),::view-transition-new(sns-run){ mix-blend-mode:normal; height:100%; }
-@keyframes pt-out{ to{ opacity:0; transform:translateY(-8px); } }
-@keyframes pt-in{ from{ opacity:0; transform:translateY(14px); } }
+@keyframes pt-out{ to{ opacity:0; transform:translateY(-6px); } }
+@keyframes pt-in{ from{ opacity:0; transform:translateY(8px); } }
 html.pt main,html.pt .foot{ transition:opacity .22s var(--glide), transform .22s var(--glide); }
-html.pt.pt-enter main,html.pt.pt-enter .foot{ opacity:0; transform:translateY(14px); }
-html.pt.pt-enter-go main,html.pt.pt-enter-go .foot{ opacity:1; transform:none; transition:opacity .5s var(--glide), transform .6s var(--glide); }
-html.pt.pt-leave main,html.pt.pt-leave .foot{ opacity:0; transform:translateY(-8px); }
+html.pt.pt-enter main,html.pt.pt-enter .foot{ opacity:.55; transform:translateY(8px); }
+html.pt.pt-enter-go main,html.pt.pt-enter-go .foot{ opacity:1; transform:none; transition:opacity .28s var(--glide), transform .32s var(--glide); }
 
 /* smooth wheel scrolling (Lenis) */
 html.lenis,html.lenis body{ height:auto; }
@@ -890,6 +891,7 @@ html.lenis{ scroll-behavior:auto; }
   .proc .ps .stamp{ transform:rotate(-8deg) !important; }
   .proc .ps .tick{ stroke-dashoffset:0 !important; }
   .proc .walker{ display:none; }
+  .proc .ps,.proc .ps.on,.stp p,.stp h3{ transition:none !important; }
 }
 
 /* prices as three tags; the common one is lit */
@@ -1005,8 +1007,8 @@ html.lenis{ scroll-behavior:auto; }
 .shot{ margin:0; justify-self:end; width:min(100%, 27.5rem); }
 .shot-frame{ overflow:hidden; background:#cfae80; box-shadow:0 30px 60px -30px rgba(43,30,16,.6), 0 0 0 1px rgba(23,19,14,.12); }
 .shot img{ display:block; width:100%; height:auto; aspect-ratio:4/5; object-fit:cover; }
-html.motion:not(.returning) .shot img{ animation:shot-in 2.4s var(--glide) both; }
-@keyframes shot-in{ from{ transform:scale(1.08); filter:blur(6px); opacity:0; } 40%{ opacity:1; } to{ transform:none; filter:none; opacity:1; } }
+html.motion:not(.returning) .shot img{ animation:shot-in 1.8s var(--glide) both; }
+@keyframes shot-in{ from{ transform:scale(1.06); } to{ transform:none; } }
 .shot figcaption{ font-size:.88rem; color:var(--ink-2); padding:.7rem .1rem 0; }
 @media (max-width:860px){ .shot{ justify-self:stretch; width:100%; } .shot img{ aspect-ratio:4/3; object-position:50% 40%; } }
 @media (prefers-reduced-motion:reduce){ .shot img{ animation:none !important; } }

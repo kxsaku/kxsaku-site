@@ -23,21 +23,10 @@
     if (doc.classList.contains("pt-enter")) {
       requestAnimationFrame(function () { requestAnimationFrame(function () {
         doc.classList.add("pt-enter-go");
-        setTimeout(function () { doc.classList.remove("pt-enter", "pt-enter-go"); }, 700);
+        setTimeout(function () { doc.classList.remove("pt-enter", "pt-enter-go"); }, 450);
       }); });
     }
-    document.addEventListener("click", function (ev) {
-      var a = ev.target.closest && ev.target.closest("a[href]");
-      if (!a || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
-      if (a.target && a.target !== "_self") return;
-      if (a.hasAttribute("download")) return;
-      var url = new URL(a.href, location.href);
-      if (url.origin !== location.origin) return;
-      if (url.pathname === location.pathname && url.hash) return;   // in-page anchor
-      ev.preventDefault();
-      doc.classList.add("pt-leave");
-      setTimeout(function () { location.href = url.href; }, 200);
-    });
+    // links navigate straight away: the old page stays painted until the new one is ready, so nothing goes blank
     window.addEventListener("pageshow", function (e) { if (e.persisted) doc.classList.remove("pt-leave", "pt-enter", "pt-enter-go"); });
   }
 
@@ -565,7 +554,7 @@
       if (count) count.textContent = "0" + (i + 1);
     }
     function update() {
-      if (!wide.matches || reduce) { set(-1); groups.forEach(function (g) { g.classList.add("on"); }); return; }
+      if (!wide.matches) { set(-1); groups.forEach(function (g) { g.classList.add("on"); }); return; }
       var r = st.getBoundingClientRect(), span = st.offsetHeight - window.innerHeight;
       var p = Math.max(0, Math.min(.999, -r.top / Math.max(1, span)));
       set(Math.floor(p * steps.length));
@@ -658,6 +647,7 @@
       return { p: p, len: len, a: a, b: b };
     });
     var pulses = nodes.map(function (n) { return el("circle", { class: "pl", cx: n[0], cy: n[1], r: 4, opacity: 0 }, mg); });
+    var dots = lk.map(function () { return el("circle", { r: 2.2, fill: "#4fd17a", opacity: 0 }, mg); });   // traffic once linked
     nodes.forEach(function (n) {
       el("path", { d: "M" + n[0] + " " + (n[1] - 14) + "V" + (n[1] + 4) + "M" + (n[0] - 5) + " " + (n[1] + 4) + "L" + n[0] + " " + (n[1] - 6) + "L" + (n[0] + 5) + " " + (n[1] + 4), stroke: "#f3ede2", "stroke-width": 1.4, fill: "none" }, mg);
       el("circle", { class: "nd", cx: n[0], cy: n[1] - 14, r: 2.6 }, mg);
@@ -673,8 +663,7 @@
       }
       if (cur === 0) {
         var e = (ts - t0[0]) / 1000, n = Math.min(24, Math.floor(e * 4.2));
-        if (e > 9) { t0[0] = ts; n = 0; }
-        ports.forEach(function (l, k) { l.setAttribute("fill", k < n ? "#4fd17a" : "#1d2a20"); l.setAttribute("opacity", k < n && Math.random() < .08 ? .4 : 1); });
+        ports.forEach(function (l, k) { l.setAttribute("fill", k < n ? "#4fd17a" : "#1d2a20"); l.setAttribute("opacity", k < n && Math.random() < .03 ? .45 : 1); });
         num0.textContent = n; prog.setAttribute("width", (280 * n / 24).toFixed(1));
       } else if (cur === 1) {
         if (ts > nextT) { addTicket(ts); nextT = ts + 1500; }
@@ -686,15 +675,23 @@
         });
         while (rows.length > 5) rows.pop().g.remove();
       } else if (cur === 2) {
-        var e2 = ((ts - t0[2]) / 1000) % 8;
+        // links come up once per visit to this job, then stay up and carry traffic (no blinking resets)
+        var e2 = (ts - t0[2]) / 1000;
         lk.forEach(function (k, i) {
           var f = Math.max(0, Math.min(1, (e2 - .4 - i * .45) / .6));
           k.p.setAttribute("stroke-dashoffset", (k.len * (1 - f)).toFixed(1));
+          var d = dots[i];
+          if (f < 1) { d.setAttribute("opacity", 0); return; }
+          var ph = ((ts / 1000) * .45 + i * .29) % 1, back = i % 2;
+          var u = back ? 1 - ph : ph;
+          d.setAttribute("cx", (k.a[0] + (k.b[0] - k.a[0]) * u).toFixed(1));
+          d.setAttribute("cy", (k.a[1] + (k.b[1] - k.a[1]) * u).toFixed(1));
+          d.setAttribute("opacity", Math.min(1, Math.sin(ph * Math.PI) * 2).toFixed(2));
         });
         st2.textContent = e2 > 3.6 ? "up" : "linking";
         pulses.forEach(function (p, i) {
-          var ph = ((ts / 1000) + i * .37) % 1.6 / 1.6;
-          p.setAttribute("r", (4 + ph * 16).toFixed(1)); p.setAttribute("opacity", (e2 > 3.6 ? (1 - ph) * .8 : 0).toFixed(2));
+          var ph = ((ts / 1000) + i * .53) % 3.2 / 3.2;      // a slow, quiet heartbeat per node
+          p.setAttribute("r", (4 + ph * 12).toFixed(1)); p.setAttribute("opacity", (e2 > 3.6 ? (1 - ph) * .5 : 0).toFixed(2));
         });
       }
     });
