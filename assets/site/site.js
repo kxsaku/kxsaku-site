@@ -19,11 +19,8 @@
 
   /* ---------------- moving between pages ---------------- */
   // Browsers with cross-page view transitions do this in CSS. Others get the same glide in script.
-  var nativePT = "onpagereveal" in window;
-  if (!reduce && !nativePT) {
-    doc.classList.add("pt");
-    if (returning) {
-      doc.classList.add("pt-enter");
+  if (doc.classList.contains("pt")) {
+    if (doc.classList.contains("pt-enter")) {
       requestAnimationFrame(function () { requestAnimationFrame(function () {
         doc.classList.add("pt-enter-go");
         setTimeout(function () { doc.classList.remove("pt-enter", "pt-enter-go"); }, 700);
@@ -67,6 +64,14 @@
   tag(".note", "rv-note", true);
   tag(".close", "rv-close");
   var targets = $$(".rv-tape, .rv-port, .rv-swing, .rv-photo, .rv-plate, .rv-note, .rv-close");
+  // anything already on screen when the page appears is simply there: no fade-in after a page switch
+  var vh0 = window.innerHeight;
+  targets = targets.filter(function (t) {
+    var r = (t.classList.contains("rv-tape") ? t.parentElement : t).getBoundingClientRect();
+    if (r.top < vh0 * 0.94 && r.bottom > 0) { t.classList.add("in", "at-once"); return false; }
+    return true;
+  });
+  requestAnimationFrame(function () { requestAnimationFrame(function () { $$(".at-once").forEach(function (t) { t.classList.remove("at-once"); }); }); });
   if ("IntersectionObserver" in window) {
     // clip-path hides an element from IntersectionObserver, so clipped reveals are watched through their parent
     var proxy = new Map();
@@ -231,10 +236,16 @@
     var e = pt.matrixTransform(ctm);
     var ex = e.x - hb.left, ey = e.y - hb.top;
     var rr = run.getBoundingClientRect();
-    var rx = rr.left + rr.width / 2 - hb.left, ry = hb.height + 2;
-    var k = Math.max(60, (ry - ey) * 0.9);
-    var d = "M" + ex.toFixed(1) + " " + ey.toFixed(1) + " C" + ex.toFixed(1) + " " + (ey + k).toFixed(1) + " " +
-            rx.toFixed(1) + " " + (ry - k).toFixed(1) + " " + rx.toFixed(1) + " " + ry.toFixed(1);
+    var rx = rr.left + rr.width / 2 - hb.left, ry = hb.height - 70;
+    // dressed like a real cable run: drop, a rounded bend, level along the board, a rounded bend, then straight down
+    var f = function (n) { return n.toFixed(1); };
+    var R = Math.max(14, Math.min(70, (hb.height - 50 - ey) / 2)), K = 0.552 * R;
+    var y1 = ey + R, yv = ey + 2 * R, yEnd = yv + 1;  // butts onto the top of the run: no overlap, no doubled edge
+    var d = "M" + f(ex) + " " + f(ey) +
+        " C" + f(ex) + " " + f(ey + K) + " " + f(ex - R + K) + " " + f(y1) + " " + f(ex - R) + " " + f(y1) +
+        " L" + f(rx + R) + " " + f(y1) +
+        " C" + f(rx + R - K) + " " + f(y1) + " " + f(rx) + " " + f(yv - K) + " " + f(rx) + " " + f(yv) +
+        " L" + f(rx) + " " + f(yEnd);
     // the hero cable, the run and the jack are one cable: same width and the same three-tone texture
     var cw = Math.max(7, Math.min(13, 9 * ctm.a));
     board.style.setProperty("--cw", cw.toFixed(1) + "px");
@@ -245,7 +256,7 @@
     link.style.opacity = op.toFixed(3);
     // the run on the board starts where this cable joins it
     var bTop = board.getBoundingClientRect().top;
-    board.style.setProperty("--run-top", (hb.bottom - bTop).toFixed(0) + "px");
+    board.style.setProperty("--run-top", (hb.top - bTop + yv).toFixed(2) + "px");  // starts exactly where the hero cable ends
   }
   window.__snsLink = drawLink;
 

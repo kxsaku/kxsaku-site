@@ -166,7 +166,7 @@ ul,ol{ margin:0; padding:0; }
   pointer-events:none; z-index:0;
 }
 /* one cable texture everywhere: dark jacket edge, orange, a soft highlight down the middle (matches the hero cable) */
-.run::before,.run::after{ content:""; position:absolute; left:0; right:0; top:0; border-radius:calc(var(--cw) / 2);
+.run::before,.run::after{ content:""; position:absolute; left:0; right:0; top:0; border-radius:0 0 calc(var(--cw) / 2) calc(var(--cw) / 2);
   background:linear-gradient(to right, #a94a0a 0 12%, var(--orange) 12% 38%, #f5944d 44% 56%, var(--orange) 62% 88%, #a94a0a 88%); }
 .run::before{          /* planned: the same cable, laid in short lengths */
   bottom:0;
@@ -174,7 +174,6 @@ ul,ol{ margin:0; padding:0; }
 }
 .run::after{           /* done: continuous, grows as you read */
   height:calc(var(--done, 1) * 100%);
-  box-shadow:0 2px 3px rgba(23,19,14,.25);
 }
 .board > *:not(.run){ position:relative; z-index:1; }
 .board .wrap{
@@ -229,15 +228,17 @@ ul,ol{ margin:0; padding:0; }
 .hero--home{ position:relative; overflow:hidden; padding-bottom:clamp(3.5rem, 7vw, 5.5rem); }
 .hero--home .hero-grid{ position:relative; z-index:1; }
 .hero-link{ position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; overflow:visible; }
-.hero-link path{ fill:none; stroke-linecap:round; }
+.hero-link path{ fill:none; stroke-linecap:butt; }
 
 /* cable bundle (home) */
 .bundle{ width:100%; height:auto; overflow:visible; max-height:min(70vh, 560px); }
 .bundle path{ fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.ceil-a{ stop-color:#fff; }
+@media (max-width:860px){ .ceil-a{ stop-color:#000; } }  /* on phones the cables fade in from above instead of crossing the text */
 .bundle text{ font-family:var(--tape-font); font-weight:700; letter-spacing:.05em; }
 @media (max-width:860px){
-  .bundle{ max-height:320px; overflow:hidden;
-    -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 22%); mask-image:linear-gradient(to bottom, transparent 0, #000 22%); }
+  .bundle{ max-height:320px; overflow:visible;
+    }
 }
 
 /* ---------- patch panel list (services) ---------- */
@@ -527,11 +528,21 @@ html:not(.returning).motion .ready .actions{ transition-delay:.22s; }
    Browsers with cross-page view transitions: the header and the run stay put, the page content glides.
    Others (Firefox/LibreWolf): the same feel done in script (html.pt). */
 @view-transition{ navigation:auto; }
+/* the board (background) and the header never fade: only the page's content glides */
 .top{ view-transition-name:sns-top; }
 .run{ view-transition-name:sns-run; }
-::view-transition-old(root){ animation:pt-out .22s var(--glide) both; }
-::view-transition-new(root){ animation:pt-in .5s var(--glide) both; }
-::view-transition-group(sns-top),::view-transition-group(sns-run){ animation-duration:.45s; animation-timing-function:var(--glide); }
+main.board{ view-transition-name:sns-main; }
+.foot{ view-transition-name:sns-foot; }
+::view-transition-old(root),::view-transition-new(root){ animation:none; mix-blend-mode:normal; }
+::view-transition-old(sns-top){ display:none; }
+::view-transition-new(sns-top){ animation:none; }
+::view-transition-group(sns-top){ animation:none; }
+::view-transition-group(sns-main),::view-transition-group(sns-foot){ animation:none; }
+::view-transition-image-pair(sns-main),::view-transition-image-pair(sns-foot){ isolation:auto; }
+::view-transition-old(sns-main),::view-transition-old(sns-foot){ animation:pt-out .2s var(--glide) both; mix-blend-mode:normal; }
+::view-transition-new(sns-main),::view-transition-new(sns-foot){ animation:pt-in .45s var(--glide) .08s both; mix-blend-mode:normal; }
+::view-transition-group(sns-run){ animation-duration:.5s; animation-timing-function:var(--glide); }
+::view-transition-old(sns-run),::view-transition-new(sns-run){ mix-blend-mode:normal; height:100%; }
 @keyframes pt-out{ to{ opacity:0; transform:translateY(-8px); } }
 @keyframes pt-in{ from{ opacity:0; transform:translateY(14px); } }
 html.pt main,html.pt .foot{ transition:opacity .22s var(--glide), transform .22s var(--glide); }
@@ -549,3 +560,6 @@ html.lenis{ scroll-behavior:auto; }
 /* dark-mode extensions must not recolour the board */
 :root{ color-scheme:light only; }
 
+
+/* already on screen at load: shown without a transition */
+.motion .at-once,.motion .at-once *,.motion .at-once::before{ transition:none !important; }
