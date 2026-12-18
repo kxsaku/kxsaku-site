@@ -19,7 +19,7 @@
     var VS = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
     var FS = [
       "precision highp float;",
-      "uniform vec2 uRes;uniform float uT,uS,uScale,uGrain,uMasked,uSeed,uLift,uSpeed;",
+      "uniform vec2 uRes;uniform float uT,uS,uScale,uGrain,uMasked,uSeed,uLift,uSpeed,uRidge;",
       "uniform vec3 uC0,uC1,uC2,uC3;uniform sampler2D uMask;",
       "vec3 pm(vec3 x){return mod(((x*34.)+1.)*x,289.);}",
       "float sn(vec2 v){const vec4 C=vec4(.211324865405187,.366025403784439,-.577350269189626,.024390243902439);",
@@ -43,7 +43,7 @@
       " float lift=.5+.5*sn(p*.3+vec2(-t*.01,t*.008));",
       " v=clamp(v*(1.-uLift+uLift*1.15*lift),0.,1.);",
       " vec3 c=mix(uC0,uC1,smoothstep(0.,.32,v));c=mix(c,uC2,smoothstep(.28,.68,v));c=mix(c,uC3,smoothstep(.62,1.,v));",
-      " c=clamp(c+(hash(gl_FragCoord.xy)-.5)*uGrain,0.,1.);",
+      " c+=uRidge*pow(max(b,0.),16.)*(.6+.4*lift); c=clamp(c+(hash(gl_FragCoord.xy)-.5)*uGrain,0.,1.);",
       " float al=1.;if(uMasked>.5){al=texture2D(uMask,gl_FragCoord.xy/uRes).a;}",
       " gl_FragColor=vec4(c*al,al);}"
     ].join("\n");
@@ -64,9 +64,9 @@
       var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       var loc = gl.getAttribLocation(pr, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      var U = {}; ["uRes", "uT", "uS", "uScale", "uGrain", "uMasked", "uSeed", "uLift", "uSpeed", "uC0", "uC1", "uC2", "uC3", "uMask"].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+      var U = {}; ["uRes", "uT", "uS", "uScale", "uGrain", "uMasked", "uSeed", "uLift", "uSpeed", "uRidge", "uC0", "uC1", "uC2", "uC3", "uMask"].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
       o.colors.forEach(function (c, i) { gl.uniform3fv(U["uC" + i], hex(c)); });
-      gl.uniform1f(U.uScale, o.scale); gl.uniform1f(U.uGrain, o.grain); gl.uniform1f(U.uSeed, o.seed || 0); gl.uniform1f(U.uLift, o.lift); gl.uniform1f(U.uSpeed, o.speed || 1);
+      gl.uniform1f(U.uScale, o.scale); gl.uniform1f(U.uGrain, o.grain); gl.uniform1f(U.uSeed, o.seed || 0); gl.uniform1f(U.uLift, o.lift); gl.uniform1f(U.uSpeed, o.speed || 1); gl.uniform1f(U.uRidge, o.ridge || 0);
       gl.uniform1f(U.uMasked, o.masked ? 1 : 0);
       var tex = null;
       if (o.masked) {
@@ -102,7 +102,7 @@
     var cv = document.createElement("canvas");
     cv.className = "ground"; cv.setAttribute("aria-hidden", "true");
     document.body.insertBefore(cv, document.body.firstChild);
-    var f = Flow.make(cv, { colors: ["#111213", "#191b1c", "#272a2c", "#3b3f42"], scale: 1.6, grain: 0, lift: .4, speed: 2, seed: 0 });
+    var f = Flow.make(cv, { colors: ["#111213", "#191b1c", "#272a2c", "#3b3f42"], scale: 1.6, grain: 0, lift: .4, speed: 2, seed: 0, ridge: .055 });
     if (!f) { cv.remove(); return; }
     var lost = false;
     cv.addEventListener("webglcontextlost", function () { lost = true; cv.remove(); });
@@ -140,7 +140,7 @@
     var cv = document.createElement("canvas");
     cv.className = "flow-text"; cv.setAttribute("aria-hidden", "true");
     h1.appendChild(cv);
-    var f = Flow.make(cv, { masked: true, colors: ["#a3300f", "#d9501c", "#ff7a36", "#ffc8a2"], scale: 2.4, grain: .07, lift: .2, speed: 2.6, seed: 7.3 });
+    var f = Flow.make(cv, { masked: true, colors: ["#e8763a", "#f4873f", "#ffa462", "#ffd6b6"], scale: 2.4, grain: .07, lift: .2, speed: 2.6, seed: 7.3 });
     if (!f) { cv.remove(); return; }
     var lost = false;
     cv.addEventListener("webglcontextlost", function () { lost = true; cv.remove(); h1.classList.remove("flow-on"); });
@@ -982,7 +982,7 @@
     var vh = window.innerHeight;
     fills.forEach(function (f) {
       var r = f.getBoundingClientRect();
-      var p = Math.max(0, Math.min(1, (vh * 0.85 - r.top) / (vh * 0.45)));
+      var p = Math.max(0, Math.min(1, (vh * 0.95 - r.top) / (vh * 0.3)));
       var ws = f.children, n = Math.round(p * ws.length);
       for (var i = 0; i < ws.length; i++) ws[i].classList.toggle("on", i < n);
     });

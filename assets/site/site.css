@@ -752,7 +752,7 @@ html.lenis{ scroll-behavior:auto; }
 
 /* statement that fills in as you read it */
 .fill-text{ color:var(--ink); }
-.motion .fill-text .fw{ opacity:.2; transition:opacity .25s linear; }
+.motion .fill-text .fw{ opacity:.32; transition:opacity .25s linear; }
 .motion .fill-text .fw.on{ opacity:1; }
 
 /* giant name at the foot of every page */
@@ -947,7 +947,7 @@ html.lenis{ scroll-behavior:auto; }
 .jv-mesh .nd{ fill:#f5944d; }
 .jv-mesh .pl{ fill:none; stroke:#f5944d; }
 .jobs .job{ transition:opacity .5s var(--glide); }
-@media (min-width:961px){ .motion .jobs .job:not(.on){ opacity:.42; } }
+@media (min-width:961px){ .motion .jobs .job:not(.on){ opacity:.55; } }
 .job-side .spec caption{ text-align:left; }
 
 /* what the experience means: a house-standards sheet, one numbered standard per row */
