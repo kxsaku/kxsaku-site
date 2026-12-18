@@ -9,28 +9,44 @@
 
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
-  /* ---------------- headline words rise out of a slot ---------------- */
-  $$(".hero h1").forEach(function (h1) {
-    var i = 0;
-    (function walk(node) {
-      Array.prototype.slice.call(node.childNodes).forEach(function (n) {
-        if (n.nodeType === 3) {
-          var parts = n.textContent.split(/(\s+)/);
-          var frag = document.createDocumentFragment();
-          parts.forEach(function (p) {
-            if (!p) return;
-            if (/^\s+$/.test(p)) { frag.appendChild(document.createTextNode(p)); return; }
-            var w = document.createElement("span"); w.className = "w";
-            var s = document.createElement("span"); s.textContent = p; s.style.setProperty("--i", i++);
-            w.appendChild(s); frag.appendChild(w);
-          });
-          n.parentNode.replaceChild(frag, n);
-        } else if (n.nodeType === 1) { walk(n); }
-      });
-    })(h1);
-  });
+  var returning = doc.classList.contains("returning");
+
+  /* ---------------- smooth wheel scrolling ---------------- */
+  var lenis = null;
+  if (!reduce && fine && window.Lenis) {
+    lenis = new window.Lenis({ autoRaf: true, lerp: 0.09, wheelMultiplier: 1, anchors: { offset: -80 }, allowNestedScroll: true, stopInertiaOnNavigate: true });
+  }
+
+  /* ---------------- moving between pages ---------------- */
+  // Browsers with cross-page view transitions do this in CSS. Others get the same glide in script.
+  var nativePT = "onpagereveal" in window;
+  if (!reduce && !nativePT) {
+    doc.classList.add("pt");
+    if (returning) {
+      doc.classList.add("pt-enter");
+      requestAnimationFrame(function () { requestAnimationFrame(function () {
+        doc.classList.add("pt-enter-go");
+        setTimeout(function () { doc.classList.remove("pt-enter", "pt-enter-go"); }, 700);
+      }); });
+    }
+    document.addEventListener("click", function (ev) {
+      var a = ev.target.closest && ev.target.closest("a[href]");
+      if (!a || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      if (a.target && a.target !== "_self") return;
+      if (a.hasAttribute("download")) return;
+      var url = new URL(a.href, location.href);
+      if (url.origin !== location.origin) return;
+      if (url.pathname === location.pathname && url.hash) return;   // in-page anchor
+      ev.preventDefault();
+      doc.classList.add("pt-leave");
+      setTimeout(function () { location.href = url.href; }, 200);
+    });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) doc.classList.remove("pt-leave", "pt-enter", "pt-enter-go"); });
+  }
+
+  /* ---------------- first view of the visit: the hero settles in ---------------- */
   requestAnimationFrame(function () { requestAnimationFrame(function () {
-    $$(".hero").forEach(function (h) { h.classList.add("ready"); });
+    $$(".hero, .page-hero").forEach(function (h) { h.classList.add("ready"); });
   }); });
 
   /* ---------------- reveal on entering the viewport ---------------- */
@@ -61,7 +77,7 @@
         (proxy.get(e.target) || []).forEach(function (t) { t.classList.add("in"); });
         io.unobserve(e.target);
       });
-    }, { threshold: 0.12, rootMargin: "0px 0px -4% 0px" });
+    }, { threshold: 0, rootMargin: "0px 0px -6% 0px" });
     var ioClose = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); ioClose.unobserve(e.target); } });
     }, { threshold: 0, rootMargin: "0px 0px 8% 0px" });
@@ -143,12 +159,12 @@
   if (!svg) return;
   var NS = "http://www.w3.org/2000/svg";
   var cables = [
-    { c: "#1f5bd0", d: "#163f93" },
-    { c: "#1f5bd0", d: "#163f93" },
-    { c: "#f1bf2a", d: "#b88a0c" },
-    { c: "#e46c17", d: "#a94a0a" },
-    { c: "#2c8a4c", d: "#1c5e32" },
-    { c: "#fbfaf6", d: "#9a8f7e" }
+    { c: "#1f5bd0", d: "#163f93", h: "#5b8be6" },
+    { c: "#1f5bd0", d: "#163f93", h: "#5b8be6" },
+    { c: "#f1bf2a", d: "#b88a0c", h: "#f8d76e" },
+    { c: "#e46c17", d: "#a94a0a", h: "#f5944d" },
+    { c: "#2c8a4c", d: "#1c5e32", h: "#55ad72" },
+    { c: "#fbfaf6", d: "#9a8f7e", h: "#ffffff" }
   ];
   var ORANGE = 3;
   var Y = [-300, 70, 150, 230, 310, 390, 470, 900];
@@ -180,13 +196,15 @@
     return s;
   }
   var layer = svg.querySelector(".cables");
-  var els = cables.map(function (cab) {
+  var els = cables.map(function (cab, ci) {
     var g = document.createElementNS(NS, "g");
     var a = document.createElementNS(NS, "path"); a.setAttribute("stroke", cab.d); a.setAttribute("stroke-width", "9");
     var b = document.createElementNS(NS, "path"); b.setAttribute("stroke", cab.c); b.setAttribute("stroke-width", "6.5");
-    var h = document.createElementNS(NS, "path"); h.setAttribute("stroke", "rgba(255,255,255,.38)"); h.setAttribute("stroke-width", "1.4");
-    h.setAttribute("transform", "translate(-1.4 0)");
-    g.appendChild(a); g.appendChild(b); g.appendChild(h); layer.appendChild(g);
+    // same three-tone texture as the run: dark jacket edge, colour, a soft centre highlight
+    var h = document.createElementNS(NS, "path"); h.setAttribute("stroke", cab.h); h.setAttribute("stroke-width", "1.3");
+    g.appendChild(a); g.appendChild(b); g.appendChild(h);
+    // the orange cable carries on down the page, so it never fades into the floor with the others
+    if (ci === ORANGE) layer.parentNode.insertBefore(g, layer.nextSibling); else layer.appendChild(g);
     return [a, b, h];
   });
   var dressing = svg.querySelector(".dressing");
@@ -197,8 +215,7 @@
   if (linkPaths.length === 3) {
     linkPaths[0].setAttribute("stroke", "#a94a0a");
     linkPaths[1].setAttribute("stroke", "#e46c17");
-    linkPaths[2].setAttribute("stroke", "rgba(255,245,215,.9)");
-    if (!reduce) linkPaths[2].classList.add("flow");
+    linkPaths[2].setAttribute("stroke", "#f5944d");
   }
   var state = { t: reduce ? 1 : 0, target: 0, end: null,
     pos: cables.map(function () { return 0; }), vel: cables.map(function () { return 0; }),
@@ -218,10 +235,12 @@
     var k = Math.max(60, (ry - ey) * 0.9);
     var d = "M" + ex.toFixed(1) + " " + ey.toFixed(1) + " C" + ex.toFixed(1) + " " + (ey + k).toFixed(1) + " " +
             rx.toFixed(1) + " " + (ry - k).toFixed(1) + " " + rx.toFixed(1) + " " + ry.toFixed(1);
-    var sc = ctm.a;
-    linkPaths[0].setAttribute("d", d); linkPaths[0].setAttribute("stroke-width", (9 * sc).toFixed(2));
-    linkPaths[1].setAttribute("d", d); linkPaths[1].setAttribute("stroke-width", (6.5 * sc).toFixed(2));
-    linkPaths[2].setAttribute("d", d); linkPaths[2].setAttribute("stroke-width", (2.2 * sc).toFixed(2));
+    // the hero cable, the run and the jack are one cable: same width and the same three-tone texture
+    var cw = Math.max(7, Math.min(13, 9 * ctm.a));
+    board.style.setProperty("--cw", cw.toFixed(1) + "px");
+    linkPaths[0].setAttribute("d", d); linkPaths[0].setAttribute("stroke-width", cw.toFixed(2));
+    linkPaths[1].setAttribute("d", d); linkPaths[1].setAttribute("stroke-width", (cw * 0.76).toFixed(2));
+    linkPaths[2].setAttribute("d", d); linkPaths[2].setAttribute("stroke-width", (cw * 0.14).toFixed(2));
     var op = Math.max(0, (state.t - 0.55) / 0.45);
     link.style.opacity = op.toFixed(3);
     // the run on the board starts where this cable joins it
@@ -264,11 +283,11 @@
   }
   function kick() { if (!running) { running = true; requestAnimationFrame(loop); } }
 
-  if (reduce) { draw(); }
-  else {
-    draw();
-    var start = null, DUR = 2000, DELAY = 650;
-    (function frame(ts) {
+  if (reduce || returning) { state.t = 1; draw(); }
+  if (!reduce) {
+    if (!returning) draw();
+    var start = null, DUR = 1700, DELAY = 250;
+    if (!returning) (function frame(ts) {
       if (start === null) start = ts;
       var x = Math.max(0, Math.min(1, (ts - start - DELAY) / DUR));
       state.t = ease(x); draw();

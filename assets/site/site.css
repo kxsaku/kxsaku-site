@@ -160,19 +160,20 @@ ul,ol{ margin:0; padding:0; }
 
 /* ---------- the orange run (spine) ---------- */
 .board{ position:relative; }
+.board{ --cw:10px; }
 .run{
-  position:absolute; top:var(--run-top, 0px); bottom:var(--run-bottom, 0px); left:calc(max(0px, (100% - var(--max)) / 2) + var(--run-x)); width:10px; margin-left:-5px;
+  position:absolute; top:var(--run-top, 0px); bottom:var(--run-bottom, 0px); left:calc(max(0px, (100% - var(--max)) / 2) + var(--run-x)); width:var(--cw); margin-left:calc(var(--cw) / -2);
   pointer-events:none; z-index:0;
 }
-.run::before,.run::after{ content:""; position:absolute; left:2px; width:6px; top:0; border-radius:3px; }
-.run::before{          /* planned: dashed */
+/* one cable texture everywhere: dark jacket edge, orange, a soft highlight down the middle (matches the hero cable) */
+.run::before,.run::after{ content:""; position:absolute; left:0; right:0; top:0; border-radius:calc(var(--cw) / 2);
+  background:linear-gradient(to right, #a94a0a 0 12%, var(--orange) 12% 38%, #f5944d 44% 56%, var(--orange) 62% 88%, #a94a0a 88%); }
+.run::before{          /* planned: the same cable, laid in short lengths */
   bottom:0;
-  background:repeating-linear-gradient(to bottom, var(--orange) 0 14px, transparent 14px 26px);
-  opacity:.7;
+  -webkit-mask:repeating-linear-gradient(to bottom, #000 0 16px, transparent 16px 28px); mask:repeating-linear-gradient(to bottom, #000 0 16px, transparent 16px 28px);
 }
-.run::after{           /* done: solid, grows as you read */
+.run::after{           /* done: continuous, grows as you read */
   height:calc(var(--done, 1) * 100%);
-  background:linear-gradient(to right, var(--orange-dark), var(--orange) 40%, #f5944d 55%, var(--orange) 70%, var(--orange-dark));
   box-shadow:0 2px 3px rgba(23,19,14,.25);
 }
 .board > *:not(.run){ position:relative; z-index:1; }
@@ -430,86 +431,73 @@ ul,ol{ margin:0; padding:0; }
 .top{ transition:box-shadow .35s var(--ease), background-color .35s; }
 .top.scrolled{ box-shadow:0 10px 24px -14px rgba(23,19,14,.75); }
 
-/* headline: words rise out of a slot */
-.motion .w{ display:inline-block; overflow:hidden; vertical-align:top; padding-bottom:.08em; margin-bottom:-.08em; }
-.motion .w > span{ display:inline-block; transform:translateY(105%); transition:transform 1s var(--ease); transition-delay:calc(var(--i) * 70ms + 120ms); }
-.motion .ready .w > span{ transform:none; }
-.motion .hero .lede,.motion .hero .actions{ opacity:0; transform:translateY(14px); transition:opacity .8s var(--ease), transform .8s var(--ease); }
-.motion .hero .lede{ transition-delay:.55s; } .motion .hero .actions{ transition-delay:.7s; }
-.motion .ready .lede,.motion .ready .actions{ opacity:1; transform:none; }
+/* One motion vocabulary: things settle into place with a short rise and fade, on one curve.
+   The full entrance plays on the first page of a visit; after that pages simply glide in. */
+:root{ --glide:cubic-bezier(.22,.8,.24,1); }
+html:not(.returning).motion .hero h1,
+html:not(.returning).motion .hero .lede,
+html:not(.returning).motion .hero .actions,
+html:not(.returning).motion .page-hero .wrap > *{ opacity:0; transform:translateY(18px); }
+html:not(.returning).motion .ready h1,
+html:not(.returning).motion .ready .lede,
+html:not(.returning).motion .ready .actions,
+html:not(.returning).motion .ready.page-hero .wrap > *{ opacity:1; transform:none; transition:opacity .9s var(--glide), transform 1.1s var(--glide); }
+html:not(.returning).motion .ready .lede{ transition-delay:.12s; }
+html:not(.returning).motion .ready .actions{ transition-delay:.22s; }
 
-/* label tape: fed out of the label printer, then pressed flat */
-.motion .rv-tape{ clip-path:inset(0 100% 0 0); transform:rotate(-1.2deg) translateY(4px); }
-.motion .rv-tape.in{ clip-path:inset(0 0 0 0); transform:none;
-  transition:clip-path .9s steps(18, jump-end), transform .5s var(--ease) .85s; }
+/* label tape: unrolls smoothly */
+.motion .rv-tape{ clip-path:inset(0 100% 0 0); }
+.motion .rv-tape.in{ clip-path:inset(0 0 0 0); transition:clip-path .8s var(--glide); }
 
-/* patch panel rows: link comes up row by row */
+/* every block that arrives: same short rise */
+.motion .rv-port,.motion .rv-plate,.motion .rv-photo,.motion .rv-note,.motion .rv-swing{ opacity:0; transform:translateY(22px); }
+.motion .rv-photo{ transform:translateY(22px) rotate(1.2deg); }
+.motion .rv-port.in,.motion .rv-plate.in,.motion .rv-note.in,.motion .rv-swing.in{ opacity:1; transform:none; transition:opacity .8s var(--glide), transform 1s var(--glide); transition-delay:calc(var(--i, 0) * 55ms); }
+.motion .rv-photo.in{ opacity:1; transform:rotate(1.2deg); transition:opacity .8s var(--glide), transform 1s var(--glide); }
+
+/* patch panel LEDs light once when their row arrives */
 .port-id i{ position:relative; }
-.port-id i::after{ content:""; position:absolute; right:-5px; top:-3px; width:5px; height:5px; border-radius:50%; background:#5a4f40; }
-.motion .rv-port{ opacity:0; transform:translateX(-22px); }
-.motion .rv-port.in{ opacity:1; transform:none; transition:opacity .6s var(--ease), transform .8s var(--ease); transition-delay:calc(var(--i) * 90ms); }
-.motion .rv-port.in .port-id i::after{ animation:linkup 1.2s steps(1, end) calc(var(--i) * 90ms + .3s) both, activity calc(2.3s + var(--i) * .37s) steps(1, end) calc(var(--i) * 90ms + 1.6s) infinite; }
-@keyframes linkup{ 0%{ background:#e9a32b; box-shadow:0 0 5px #e9a32b; } 20%{ background:#5a4f40; box-shadow:none; } 40%{ background:#e9a32b; box-shadow:0 0 5px #e9a32b; } 60%{ background:#5a4f40; box-shadow:none; } 100%,80%{ background:#4fd17a; box-shadow:0 0 6px 1px rgba(79,209,122,.85); } }
-@keyframes activity{ 0%,100%{ background:#4fd17a; box-shadow:0 0 6px 1px rgba(79,209,122,.85); } 6%{ background:#2b6b3f; box-shadow:none; } 9%{ background:#4fd17a; } 13%{ background:#2b6b3f; box-shadow:none; } 16%{ background:#4fd17a; box-shadow:0 0 6px 1px rgba(79,209,122,.85); } 61%{ background:#2b6b3f; box-shadow:none; } 64%{ background:#4fd17a; box-shadow:0 0 6px 1px rgba(79,209,122,.85); } }
-.port{ transition:background-color .3s var(--ease); }
+.port-id i::after{ content:""; position:absolute; right:-5px; top:-3px; width:5px; height:5px; border-radius:50%; background:#5a4f40; transition:background-color .6s var(--glide) .4s, box-shadow .6s var(--glide) .4s; }
+.motion .rv-port.in .port-id i::after,.port-id i::after{ background:#4fd17a; box-shadow:0 0 6px 1px rgba(79,209,122,.75); }
+.motion .rv-port:not(.in) .port-id i::after{ background:#5a4f40; box-shadow:none; }
+@keyframes linkup{ 0%{ background:#e9a32b; box-shadow:0 0 5px #e9a32b; } 45%{ background:#e9a32b; box-shadow:0 0 5px #e9a32b; } 100%{ background:#4fd17a; box-shadow:0 0 6px 1px rgba(79,209,122,.85); } }
+.port{ transition:background-color .35s var(--glide); }
 .port:hover{ background:#f3eee4; }
-.port h3{ transition:transform .35s var(--ease); }
-.port:hover h3{ transform:translateX(4px); }
-
-/* price tags swing on their tie, then settle */
+.port h3{ transition:transform .45s var(--glide); }
+.port:hover h3{ transform:translateX(3px); }
 .price-tag{ transform-origin:.62rem 50%; }
-.motion .rv-swing.in{ animation:swing 1.6s var(--ease) both; }
-@keyframes swing{ 0%{ transform:rotate(-24deg); } 22%{ transform:rotate(14deg); } 42%{ transform:rotate(-8deg); } 62%{ transform:rotate(4deg); } 80%{ transform:rotate(-1.5deg); } 100%{ transform:rotate(0); } }
-.motion .rv-swing{ transform:rotate(-24deg); }
 
-/* photo: pinned to the board */
-.motion .rv-photo{ opacity:0; transform:translateY(-40px) rotate(-7deg); }
-.motion .rv-photo.in{ opacity:1; transform:rotate(1.2deg); transition:opacity .5s, transform .9s var(--ease); }
-
-/* plates are fixed to the board: they come forward from the wood */
-.motion .rv-plate{ opacity:0; transform:scale(.965) translateY(18px); box-shadow:0 0 0 rgba(0,0,0,0); }
-.motion .rv-plate.in{ opacity:1; transform:none; box-shadow:0 1px 0 rgba(23,19,14,.18), 0 14px 28px -18px rgba(23,19,14,.6);
-  transition:opacity .6s var(--ease), transform .9s var(--ease), box-shadow 1s var(--ease) .2s; }
-
-/* notes: the rule is drawn, then the words arrive */
+/* notes: the rule draws as the words settle */
 .note{ border-top:0; position:relative; }
 .note::before{ content:""; position:absolute; left:0; right:0; top:0; height:2px; background:var(--ink); transform-origin:left; }
 .motion .rv-note::before{ transform:scaleX(0); }
-.motion .rv-note > *{ opacity:0; transform:translateY(8px); }
-.motion .rv-note.in::before{ transform:none; transition:transform .9s var(--ease) calc(var(--i) * 80ms); }
-.motion .rv-note.in > *{ opacity:1; transform:none; transition:opacity .6s var(--ease) calc(var(--i) * 80ms + .35s), transform .6s var(--ease) calc(var(--i) * 80ms + .35s); }
+.motion .rv-note.in::before{ transform:none; transition:transform 1s var(--glide) calc(var(--i, 0) * 55ms); }
 .contact-list li{ border-top:0; position:relative; }
 .contact-list li::before{ content:""; position:absolute; left:0; right:0; top:0; height:2px; background:var(--ink); }
 
 /* steps and jobs light up when the run reaches them */
 .motion .step h3,.motion .job h3{ color:var(--ink-2); transition:color .6s var(--ease); }
 .motion .step.lit h3,.motion .job.lit h3{ color:var(--ink); }
-.step h3 span{ display:inline-block; transition:transform .5s var(--ease), color .4s; }
-.motion .step:not(.lit) h3 span{ transform:scale(.6); }
-.tie{ transition:transform .3s cubic-bezier(.34,1.4,.5,1); }
-.motion .tie:not(.is-done){ transform:scaleX(1.12); }
+.step h3 span{ transition:color .6s var(--glide); }
 
 /* closing panel: wipes across, then the jack plugs in */
-.motion .rv-close{ opacity:0; transform:translateX(-28px); }
-.motion .rv-close.in{ opacity:1; transform:none; transition:opacity .5s var(--ease), transform .6s var(--ease); }
-.motion .rv-close .btn{ transform:translateX(-24px); opacity:0; }
-.motion .rv-close.in .btn{ transform:none; opacity:1; transition:transform .5s var(--ease) .3s, opacity .3s .3s; }
-.motion .rv-close.in .btn + .btn{ transition-delay:.4s; }
+.motion .rv-close{ opacity:0; transform:translateY(22px); }
+.motion .rv-close.in{ opacity:1; transform:none; transition:opacity .8s var(--glide), transform 1s var(--glide); }
 /* the run plugs into the closing panel */
 .close{ position:relative; }
-.close-jack{ position:absolute; left:calc(-1.6rem - 3px); top:50%; width:calc(1.6rem + 3px); height:6px; margin-top:-3px; pointer-events:none;
-  background:linear-gradient(to bottom, var(--orange-dark), var(--orange) 45%, #f5944d 55%, var(--orange-dark)); border-radius:3px 0 0 3px; }
+.close-jack{ position:absolute; left:calc(-1.6rem - 3px); top:50%; width:calc(1.6rem + 3px); height:var(--cw); margin-top:calc(var(--cw) / -2); pointer-events:none;
+  background:linear-gradient(to bottom, #a94a0a 0 12%, var(--orange) 12% 38%, #f5944d 44% 56%, var(--orange) 62% 88%, #a94a0a 88%); border-radius:0; }
 .close-jack::after{ content:""; position:absolute; right:-2px; top:-7px; width:12px; height:20px; border-radius:2px 0 0 2px; background:#2a241c; box-shadow:inset -3px 0 0 #4a4136; }
 .close-jack i{ position:absolute; right:14px; top:-12px; width:6px; height:6px; border-radius:50%; background:#5a4f40; z-index:1; }
-.close.linked .close-jack i{ animation:linkup 1.2s steps(1, end) both; }
+.close.linked .close-jack i{ animation:linkup 1s var(--glide) both; }
 .close .btn:not(.btn--plain){ transition:transform .25s var(--ease), box-shadow .6s var(--ease); }
 .close.linked .btn:not(.btn--plain){ box-shadow:0 2px 0 var(--cat6-dark), 0 0 0 4px rgba(31,91,208,.35), 0 10px 24px -8px rgba(31,91,208,.8); }
 
 /* packets of light travelling down the finished part of the run */
-.pkt{ position:absolute; left:2px; top:0; width:6px; height:40px; border-radius:3px; pointer-events:none; z-index:2;
+.pkt{ position:absolute; left:2px; right:2px; top:0; height:40px; border-radius:3px; pointer-events:none; z-index:2;
   background:linear-gradient(to bottom, rgba(255,240,200,0), rgba(255,245,215,.95) 70%, #fff);
   box-shadow:0 0 8px 2px rgba(255,190,120,.6); will-change:transform; }
-.tie.blink::after{ animation:linkup 1.2s steps(1, end) both; }
+.tie.blink::after{ animation:linkup .9s var(--glide) both; }
 
 /* button latch clicks on hover */
 .btn::before{ transition:transform .25s var(--ease); }
@@ -530,10 +518,34 @@ ul,ol{ margin:0; padding:0; }
   .close.linked .close-jack i,.tie.is-done::after{ background:#4fd17a; box-shadow:0 0 6px 1px rgba(79,209,122,.85); }
   .port-id i::after,.tie::after,.close .close-jack i{ animation:none !important; }
   .motion .rv-port .port-id i::after{ background:#4fd17a; }
-  .motion .w > span,.motion .rv-tape,.motion .rv-port,.motion .rv-photo,.motion .rv-plate,.motion .rv-close,.motion .rv-close .btn,.motion .rv-swing,.motion .rv-note::before,.motion .rv-note > *{ transform:none !important; clip-path:none !important; }
+  .motion .hero *,.motion .page-hero *,.motion .rv-tape,.motion .rv-port,.motion .rv-plate,.motion .rv-close,.motion .rv-swing,.motion .rv-note,.motion .rv-note::before{ transform:none !important; clip-path:none !important; opacity:1 !important; }
+  .motion .rv-photo{ transform:rotate(1.2deg) !important; opacity:1 !important; }
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){ animation:none !important; }
 }
-.hero-link .flow{ stroke-dasharray:3 34; animation:flow 1.1s linear infinite; }
-@keyframes flow{ to{ stroke-dashoffset:-37; } }
 
-.motion .dressing .ppa{ clip-path:inset(0 100% 0 0); }
-.motion .dressing.on .ppa{ clip-path:inset(0 0 0 0); transition:clip-path .7s steps(12, jump-end) .25s; }
+/* ---------- moving between pages ----------
+   Browsers with cross-page view transitions: the header and the run stay put, the page content glides.
+   Others (Firefox/LibreWolf): the same feel done in script (html.pt). */
+@view-transition{ navigation:auto; }
+.top{ view-transition-name:sns-top; }
+.run{ view-transition-name:sns-run; }
+::view-transition-old(root){ animation:pt-out .22s var(--glide) both; }
+::view-transition-new(root){ animation:pt-in .5s var(--glide) both; }
+::view-transition-group(sns-top),::view-transition-group(sns-run){ animation-duration:.45s; animation-timing-function:var(--glide); }
+@keyframes pt-out{ to{ opacity:0; transform:translateY(-8px); } }
+@keyframes pt-in{ from{ opacity:0; transform:translateY(14px); } }
+html.pt main,html.pt .foot{ transition:opacity .22s var(--glide), transform .22s var(--glide); }
+html.pt.pt-enter main,html.pt.pt-enter .foot{ opacity:0; transform:translateY(14px); }
+html.pt.pt-enter-go main,html.pt.pt-enter-go .foot{ opacity:1; transform:none; transition:opacity .5s var(--glide), transform .6s var(--glide); }
+html.pt.pt-leave main,html.pt.pt-leave .foot{ opacity:0; transform:translateY(-8px); }
+
+/* smooth wheel scrolling (Lenis) */
+html.lenis,html.lenis body{ height:auto; }
+html.lenis{ scroll-behavior:auto; }
+.lenis.lenis-stopped{ overflow:clip; }
+.lenis [data-lenis-prevent]{ overscroll-behavior:contain; }
+.lenis.lenis-smooth iframe{ pointer-events:none; }
+
+/* dark-mode extensions must not recolour the board */
+:root{ color-scheme:light only; }
+
