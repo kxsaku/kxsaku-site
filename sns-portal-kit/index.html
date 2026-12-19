@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en" class="p-portal">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal components | Saku Network Solutions</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1b1c1d">
+<meta name="color-scheme" content="light only">
+<meta name="darkreader-lock">
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>html{background:#1c1e1f}body{visibility:hidden}html.nocss body{visibility:visible}</style>
+<link rel="stylesheet" href="/assets/site/site.css" onerror="document.documentElement.classList.add('nocss')">
+<link rel="stylesheet" href="/assets/site/portal.css">
+<style>
+  /* review page only */
+  .kit-sec{ margin-top:clamp(2rem, 5vw, 3.25rem); }
+  .kit-sec > h2{ margin:0 0 .35rem; font-size:1.35rem; }
+  .kit-sec > p.kit-note{ margin:0 0 1rem; color:var(--ink-2); max-width:70ch; font-size:.95rem; }
+  .kit-code{ font-size:.8rem; color:var(--ink-2); margin:.6rem 0 0; }
+  .kit-code code{ font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.78rem; }
+  .kit-frame{ position:relative; min-height:23rem; border-radius:var(--p-radius); overflow:hidden; outline:1px dashed rgba(233,228,218,.25); }
+  .kit-frame .p-modal{ position:absolute; }
+  .kit-frame .p-toasts{ position:absolute; }
+  .kit-frame .p-drawer{ position:absolute; }
+  .kit-frame .p-scrim{ position:absolute; }
+  .kit-menu-host{ position:relative; display:inline-block; }
+  .kit-menu-host .p-menu{ position:static; margin-top:.5rem; }
+  .kit-chat{ --p-chat-h:38rem; }
+</style>
+</head>
+<body>
+<header class="p-top">
+  <div class="p-top__row">
+    <a class="p-brand" href="/home/" aria-label="Saku Network Solutions, home">
+      <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+        <rect x="2.5" y="2.5" width="35" height="35" rx="5"/>
+        <path d="M20 20 23.5 11.5M20 20l-7-4.5M20 20l8 3M20 20l-6 7.5M20 20l5.5 7"/>
+        <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
+        <circle cx="24.5" cy="9.5" r="2.4"/><circle cx="11" cy="15" r="2.4"/><circle cx="30" cy="23.5" r="2.4"/>
+        <circle cx="12.5" cy="29.5" r="2.4"/><circle cx="27" cy="29" r="2.4"/>
+      </svg>
+      <span class="p-brand__name">Saku Network Solutions<small>Client portal</small></span>
+    </a>
+    <span class="p-top__ctx">Admin</span>
+    <nav class="p-top__nav" aria-label="Admin">
+      <a href="#" aria-current="page">Inquiries</a>
+      <a href="#">Clients</a>
+      <a href="#">Chat</a>
+    </nav>
+    <div class="p-top__actions">
+      <span class="p-who">admin@example.com</span>
+      <button class="p-btn p-btn--sm" type="button">Log out</button>
+    </div>
+    <button class="p-iconbtn p-top__menu" type="button" aria-label="Open menu" data-kit-open="drawer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="p-shell" id="main">
+  <div class="p-head">
+    <div>
+      <h1 class="p-title">Portal components</h1>
+      <p class="p-sub">Review sheet for /assets/site/portal.css. Not linked from the site. Every component below uses the p- prefix and the tokens from site.css.</p>
+    </div>
+    <div class="p-head__actions">
+      <a class="p-btn" href="#chat">Chat</a>
+      <a class="p-btn p-btn--primary" href="#forms">Forms</a>
+    </div>
+  </div>
+
+  <!-- ========== buttons ========== -->
+  <section class="kit-sec" id="buttons" aria-labelledby="h-buttons">
+    <h2 id="h-buttons">Buttons</h2>
+    <p class="kit-note">Primary (the action colour, with the RJ45 latch from the public pages), secondary (outline), ghost, danger and quiet danger. 44px tall; small ones grow to 44px on touch screens.</p>
+    <div class="p-row" style="margin-bottom:1rem">
+      <button class="p-btn p-btn--primary" type="button">Subscribe</button>
+      <button class="p-btn" type="button">View history</button>
+      <button class="p-btn p-btn--ghost" type="button">Cancel</button>
+      <button class="p-btn p-btn--danger-quiet" type="button">Delete selected</button>
+      <button class="p-btn p-btn--primary" type="button" disabled>Disabled</button>
+      <button class="p-btn p-btn--sm" type="button">Small</button>
+    </div>
+    <div class="p-panel">
+      <div class="p-panel__body p-row">
+        <button class="p-btn p-btn--primary" type="button">Send invite</button>
+        <button class="p-btn" type="button">Refresh</button>
+        <button class="p-btn p-btn--ghost" type="button">Back</button>
+        <button class="p-btn p-btn--danger" type="button">Delete note</button>
+        <button class="p-btn p-btn--danger-quiet" type="button">Reset WO numbers</button>
+        <button class="p-btn p-btn--primary is-busy" type="button" aria-busy="true">Sending</button>
+        <button class="p-btn p-btn--sm p-btn--primary" type="button">Small primary</button>
+        <button class="p-btn p-btn--sm" type="button">Small</button>
+        <button class="p-iconbtn" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button class="p-link" type="button">Text action</button>
+      </div>
+    </div>
+    <p class="kit-code"><code>.p-btn</code> <code>--primary</code> <code>--danger</code> <code>--danger-quiet</code> <code>--ghost</code> <code>--sm</code> <code>--block</code> <code>--icon</code> <code>.is-busy</code> <code>.p-iconbtn</code> <code>.p-link</code></p>
+  </section>
+
+  <!-- ========== forms ========== -->
+  <section class="kit-sec" id="forms" aria-labelledby="h-forms">
+    <h2 id="h-forms">Forms</h2>
+    <p class="kit-note">Text, email, phone, select, textarea, checkbox, radio, choice cards, a code input and the error state (red border, inner bar and a written "Error:" line, so it is not colour alone).</p>
+    <div class="p-grid p-grid--2">
+      <div class="p-panel">
+        <div class="p-panel__head"><div><h3 class="p-panel__title">Contact</h3><p class="p-panel__sub">All fields required unless noted.</p></div></div>
+        <div class="p-panel__body">
+          <div class="p-fields">
+            <div class="p-field"><label class="p-label" for="k-name">Full name</label><input class="p-input" id="k-name" type="text" autocomplete="name" value="Jordan Lee"></div>
+            <div class="p-field"><label class="p-label" for="k-biz">Business name</label><input class="p-input" id="k-biz" type="text" placeholder="Business name"></div>
+            <div class="p-field"><label class="p-label" for="k-mail">Email</label><input class="p-input" id="k-mail" type="email" value="jordan@example" aria-invalid="true" aria-describedby="k-mail-e"><p class="p-error" id="k-mail-e">Enter a full email address.</p></div>
+            <div class="p-field"><label class="p-label" for="k-tel">Phone</label><input class="p-input" id="k-tel" type="tel" inputmode="tel" placeholder="(555) 555-5555" aria-describedby="k-tel-h"><p class="p-hint" id="k-tel-h">Used to send a one-time verification code.</p></div>
+            <div class="p-field"><label class="p-label" for="k-size">Team size</label>
+              <select class="p-select" id="k-size"><option value="">Select</option><option>1 to 10</option><option selected>11 to 25</option><option>26 to 50</option></select></div>
+            <div class="p-field"><label class="p-label" for="k-dis">Work order</label><input class="p-input" id="k-dis" type="text" value="WO-0142" readonly></div>
+            <div class="p-field p-field--full"><label class="p-label" for="k-goals">Current setup <span class="p-opt">(optional)</span></label><textarea class="p-textarea" id="k-goals" placeholder="Existing gear, cabling, ISP equipment"></textarea></div>
+          </div>
+        </div>
+        <div class="p-panel__foot">
+          <p class="p-hint">Step 1 of 3</p>
+          <div class="p-row"><button class="p-btn p-btn--ghost" type="button">Back</button><button class="p-btn p-btn--primary" type="button">Continue</button></div>
+        </div>
+      </div>
+
+      <div class="p-stack">
+        <div class="p-panel">
+          <div class="p-panel__body p-stack">
+            <fieldset class="p-fieldset">
+              <legend class="p-legend">Services</legend>
+              <div class="p-choices">
+                <label class="p-choice"><input class="p-choice__input" type="checkbox" name="k-svc" checked><span class="p-choice__ui"><span class="p-choice__box"><svg viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="p-choice__name">New office network</span><span class="p-choice__desc">Design and install from scratch</span></span></label>
+                <label class="p-choice"><input class="p-choice__input" type="checkbox" name="k-svc"><span class="p-choice__ui"><span class="p-choice__box"><svg viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="p-choice__name">Wi-Fi and access points</span><span class="p-choice__desc">Coverage, roaming, tuning</span></span></label>
+                <label class="p-choice"><input class="p-choice__input" type="checkbox" name="k-svc"><span class="p-choice__ui"><span class="p-choice__box"><svg viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="p-choice__name">Ongoing support</span><span class="p-choice__desc">Monthly plan</span></span></label>
+              </div>
+            </fieldset>
+            <fieldset class="p-fieldset">
+              <legend class="p-legend">Search by</legend>
+              <div class="p-options">
+                <label class="p-check"><input type="radio" name="k-mode" checked> Keywords</label>
+                <label class="p-check"><input type="radio" name="k-mode"> Title</label>
+                <label class="p-check"><input type="radio" name="k-mode"> Client</label>
+              </div>
+            </fieldset>
+            <label class="p-check"><input type="checkbox" checked> I agree to receive a text message with a one-time code.</label>
+          </div>
+        </div>
+        <div class="p-panel">
+          <div class="p-panel__body p-stack">
+            <div class="p-field"><label class="p-label" for="k-code">Verification code</label><input class="p-input p-input--code" id="k-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></div>
+            <div class="p-field"><label class="p-label" for="k-search">Search</label><input class="p-input p-search" id="k-search" type="search" placeholder="Name, business, email, phone"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="kit-code"><code>.p-fields</code> <code>.p-field</code> <code>--full</code> <code>.p-label</code> <code>.p-opt</code> <code>.p-hint</code> <code>.p-error</code> <code>.p-input</code> <code>.p-select</code> <code>.p-textarea</code> <code>[aria-invalid=true]</code>/<code>.is-invalid</code> <code>.p-input--code</code> <code>.p-search</code> <code>.p-check</code> <code>.p-fieldset</code> <code>.p-legend</code> <code>.p-options</code> <code>.p-choices</code> <code>.p-choice</code> (<code>__input</code> <code>__ui</code> <code>__box</code> <code>__name</code> <code>__desc</code>)</p>
+  </section>
+
+  <!-- ========== wizard ========== -->
+  <section class="kit-sec" id="wizard" aria-labelledby="h-wizard">
+    <h2 id="h-wizard">Step wizard</h2>
+    <p class="kit-note">Works on the board and on paper. States: .is-active/.active/[aria-current=step], .is-done/.done (a tick replaces the number); lines .is-filled/.filled. Panels: .p-wizard-panel shows only when .is-active/.active.</p>
+    <ol class="p-steps" aria-label="Progress">
+      <li class="p-step done"><span class="p-step__n"><span class="p-step__num">1</span><svg viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="p-step__label">Contact</span></li>
+      <li class="p-steps__line filled" aria-hidden="true"></li>
+      <li class="p-step active" aria-current="step"><span class="p-step__n"><span class="p-step__num">2</span><svg viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="p-step__label">Scope</span></li>
+      <li class="p-steps__line" aria-hidden="true"></li>
+      <li class="p-step"><span class="p-step__n"><span class="p-step__num">3</span><svg viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="p-step__label">Details</span></li>
+    </ol>
+    <div class="p-panel">
+      <div class="p-panel__body">
+        <ol class="p-steps" aria-label="Progress on paper" style="margin:0">
+          <li class="p-step is-done"><span class="p-step__n"><span class="p-step__num">1</span><svg viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="p-step__label">Contact</span></li>
+          <li class="p-steps__line is-filled" aria-hidden="true"></li>
+          <li class="p-step is-done"><span class="p-step__n"><span class="p-step__num">2</span><svg viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="p-step__label">Scope</span></li>
+          <li class="p-steps__line is-filled" aria-hidden="true"></li>
+          <li class="p-step is-active" aria-current="step"><span class="p-step__n"><span class="p-step__num">3</span><svg viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="p-step__label">Details</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== messages and status ========== -->
+  <section class="kit-sec" id="status" aria-labelledby="h-status">
+    <h2 id="h-status">Messages and status</h2>
+    <p class="kit-note">Inline alerts (empty ones hide themselves, so existing message boxes can carry the class), a system banner, status chips with a word and a mark, priority flags, count badges and presence.</p>
+    <div class="p-panel">
+      <div class="p-banner">Maintenance in progress. Sending is paused; your history is still available.</div>
+      <div class="p-panel__body p-stack">
+        <div class="p-alert p-alert--error"><span class="p-alert__title">Not sent.</span> The verification code is incorrect or has expired.</div>
+        <div class="p-alert p-alert--ok"><span class="p-alert__title">Invite sent.</span> client@example.com will receive a link to set a password.</div>
+        <div class="p-alert p-alert--warn"><span class="p-alert__title">Payment failed.</span> Update the card in Manage subscription.</div>
+        <div class="p-alert p-alert--info"><span class="p-alert__title">Read only.</span> This inquiry is completed.</div>
+        <div class="p-chips">
+          <span class="p-chip">New</span>
+          <span class="p-chip p-chip--info">Assigned</span>
+          <span class="p-chip p-chip--progress">Working</span>
+          <span class="p-chip p-chip--ok">Completed</span>
+          <span class="p-chip p-chip--ok">Active</span>
+          <span class="p-chip p-chip--warn">Past due</span>
+          <span class="p-chip p-chip--danger">Canceled</span>
+          <span class="p-chip p-chip--muted">No subscription</span>
+        </div>
+        <div class="p-row">
+          <span class="p-flag p-flag--red">Red</span>
+          <span class="p-flag p-flag--yellow">Yellow</span>
+          <span class="p-flag p-flag--green">Green</span>
+          <span class="p-flag">None</span>
+          <span>Unread <span class="p-badge">3</span></span>
+          <span class="p-presence is-online">Online</span>
+          <span class="p-presence">Offline</span>
+        </div>
+      </div>
+    </div>
+    <div class="p-banner p-banner--danger" style="margin-top:1rem">Emergency mode: client chat is unavailable.</div>
+    <p class="kit-code"><code>.p-alert</code> <code>--error|.error|.bad</code> <code>--ok|.success|.good</code> <code>--warn</code> <code>--info</code> <code>.p-banner</code> <code>--danger</code> <code>.p-chip</code> <code>--info --progress --ok --warn --danger --muted --plain</code> <code>.p-flag--red|yellow|green</code> <code>.p-badge</code> <code>.p-presence.is-online|.on</code></p>
+  </section>
+
+  <!-- ========== data ========== -->
+  <section class="kit-sec" id="data" aria-labelledby="h-data">
+    <h2 id="h-data">Data: toolbar, table, lists</h2>
+    <p class="kit-note">Sticky table head, a selected row (its checkbox is ticked), right-aligned numbers and actions. On phones .p-table--stack turns rows into small cards using each cell's data-label.</p>
+    <div class="p-panel">
+      <div class="p-toolbar">
+        <div class="p-toolgroup"><span class="p-toolgroup__label">Status</span><div class="p-toolgroup__row"><button class="p-btn p-btn--sm" type="button">Working</button><button class="p-btn p-btn--sm" type="button">Completed</button><button class="p-btn p-btn--sm" type="button">Assigned</button></div></div>
+        <div class="p-toolgroup"><span class="p-toolgroup__label">Priority</span><div class="p-toolgroup__row"><button class="p-btn p-btn--sm" type="button"><span class="p-flag p-flag--red">Red</span></button><button class="p-btn p-btn--sm" type="button"><span class="p-flag p-flag--yellow">Yellow</span></button><button class="p-btn p-btn--sm" type="button"><span class="p-flag">Clear</span></button></div></div>
+        <div class="p-toolgroup p-toolbar__grow"><label class="p-toolgroup__label" for="k-tsearch">Search</label><input class="p-input p-search" id="k-tsearch" type="search" placeholder="Search"></div>
+        <div class="p-toolgroup"><span class="p-toolgroup__label">Manage</span><div class="p-toolgroup__row"><button class="p-btn p-btn--sm p-btn--danger-quiet" type="button">Delete selected</button><button class="p-btn p-btn--sm p-btn--primary" type="button">Refresh</button></div></div>
+      </div>
+      <div class="p-table-wrap">
+        <table class="p-table p-table--stack">
+          <thead><tr><th class="p-check-cell"><input type="checkbox" aria-label="Select all"></th><th>Date</th><th>Work order</th><th>Priority</th><th>Status</th><th>Contact</th><th>Business</th><th class="p-num">Budget</th><th class="p-actions">Actions</th></tr></thead>
+          <tbody>
+            <tr><td class="p-check-cell"><input type="checkbox" aria-label="Select WO-0142" checked></td><td data-label="Date">Dec 16, 2026</td><td data-label="Work order" class="p-table__primary">WO-0142</td><td data-label="Priority"><span class="p-flag p-flag--red">Red</span></td><td data-label="Status"><span class="p-chip p-chip--progress">Working</span></td><td data-label="Contact">Jordan Lee<span class="p-table__sub">jordan@example.com</span></td><td data-label="Business">Lee Dental</td><td data-label="Budget" class="p-num">$2,000 to $5,000</td><td class="p-actions"><button class="p-btn p-btn--sm" type="button">View</button></td></tr>
+            <tr><td class="p-check-cell"><input type="checkbox" aria-label="Select WO-0141"></td><td data-label="Date">Dec 12, 2026</td><td data-label="Work order" class="p-table__primary">WO-0141</td><td data-label="Priority"><span class="p-flag">None</span></td><td data-label="Status"><span class="p-chip p-chip--info">Assigned</span></td><td data-label="Contact">Sam Ortiz<span class="p-table__sub">sam@example.com</span></td><td data-label="Business">Ortiz Freight</td><td data-label="Budget" class="p-num">Under $2,000</td><td class="p-actions"><button class="p-btn p-btn--sm" type="button">View</button></td></tr>
+            <tr><td class="p-check-cell"><input type="checkbox" aria-label="Select WO-0139"></td><td data-label="Date">Nov 30, 2026</td><td data-label="Work order" class="p-table__primary">WO-0139</td><td data-label="Priority"><span class="p-flag p-flag--green">Green</span></td><td data-label="Status"><span class="p-chip p-chip--ok">Completed</span></td><td data-label="Contact">Ana Park<span class="p-table__sub">ana@example.com</span></td><td data-label="Business">Park Studio</td><td data-label="Budget" class="p-num">$10,000+</td><td class="p-actions"><button class="p-btn p-btn--sm" type="button">View</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="p-grid p-grid--2" style="margin-top:1.35rem">
+      <div class="p-panel">
+        <div class="p-panel__head"><div><h3 class="p-panel__title">Subscription</h3><p class="p-panel__sub"><span class="p-chip p-chip--ok">Active</span></p></div></div>
+        <div class="p-panel__body p-stack">
+          <dl class="p-kv p-kv--tiles">
+            <div><dt>Status</dt><dd>Active</dd></div>
+            <div><dt>Payment</dt><dd>Paid</dd></div>
+            <div><dt>Paid</dt><dd>$100.00</dd></div>
+            <div><dt>Period end</dt><dd>Jan 17, 2027</dd></div>
+          </dl>
+          <p class="p-hint">Support plan: $100 for the first month (includes one-time setup), charged at signup, then $75/month starting 30 days later.</p>
+        </div>
+        <div class="p-panel__foot"><span class="p-hint">Billing is handled by Stripe.</span><button class="p-btn p-btn--sm" type="button">Manage subscription</button></div>
+      </div>
+      <div class="p-panel p-panel--flush">
+        <div class="p-panel__head"><div><h3 class="p-panel__title">Most recent inquiry</h3><p class="p-panel__sub">Submitted Dec 16, 2026</p></div><button class="p-btn p-btn--sm" type="button">Inquiry history</button></div>
+        <div class="p-panel__body">
+          <dl class="p-kv" style="padding:.35rem clamp(1rem, 2vw, 1.35rem)">
+            <div><dt>Work order</dt><dd>WO-0142</dd></div>
+            <div><dt>Status</dt><dd><span class="p-chip p-chip--progress">Working</span></dd></div>
+            <div><dt>Services</dt><dd>New office network, Wi-Fi and access points</dd></div>
+            <div><dt>Timeline</dt><dd>Within 30 days</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="p-panel p-panel--flush">
+        <div class="p-panel__head"><h3 class="p-panel__title">Clients</h3><span class="p-badge">3</span></div>
+        <div class="p-panel__body">
+          <ul class="p-list">
+            <li><button class="p-list__item is-active" type="button"><span class="p-list__main"><span class="p-list__title">Lee Dental</span><span class="p-list__meta">Jordan Lee, jordan@example.com</span></span><span class="p-list__aside"><span class="p-chip p-chip--ok">Active</span></span></button></li>
+            <li><button class="p-list__item" type="button"><span class="p-list__main"><span class="p-list__title">Ortiz Freight</span><span class="p-list__meta">Sam Ortiz, sam@example.com</span></span><span class="p-list__aside"><span class="p-chip p-chip--warn">Past due</span></span></button></li>
+            <li><button class="p-list__item" type="button"><span class="p-list__main"><span class="p-list__title">Park Studio</span><span class="p-list__meta">Ana Park, ana@example.com</span></span><span class="p-list__aside"><span class="p-chip p-chip--muted">No subscription</span></span></button></li>
+          </ul>
+        </div>
+      </div>
+      <div class="p-panel p-panel--solid">
+        <div class="p-panel__head"><div><h3 class="p-panel__title">Solid panel</h3><p class="p-panel__sub">For secondary information that should sit back on the board.</p></div></div>
+        <div class="p-panel__body p-stack">
+          <dl class="p-kv"><div><dt>Signed in</dt><dd>admin@example.com</dd></div><div><dt>Role</dt><dd>Admin</dd></div></dl>
+          <div class="p-row"><button class="p-btn p-btn--sm" type="button">Log out</button><button class="p-btn p-btn--sm p-btn--danger-quiet" type="button">Emergency mode</button></div>
+        </div>
+      </div>
+    </div>
+    <p class="kit-code"><code>.p-toolbar</code> <code>.p-toolgroup</code> <code>__label</code> <code>__row</code> <code>.p-table-wrap</code> <code>.p-table</code> <code>--stack</code> <code>--compact</code> <code>.p-num</code> <code>.p-actions</code> <code>.p-check-cell</code> <code>.is-selected</code> <code>.p-kv</code> <code>--tiles</code> <code>.p-list</code> <code>.p-list__item</code> <code>.is-active</code> <code>.p-panel</code> <code>__head __title __sub __body __foot</code> <code>--flush</code> <code>--solid</code> <code>.p-card</code></p>
+  </section>
+
+  <!-- ========== tabs + menu ========== -->
+  <section class="kit-sec" id="tabs" aria-labelledby="h-tabs">
+    <h2 id="h-tabs">Tabs and menu</h2>
+    <div class="p-grid p-grid--2">
+      <div class="p-panel">
+        <div class="p-panel__body">
+          <div class="p-tabs" role="tablist" aria-label="Inquiry">
+            <button class="p-tab" role="tab" aria-selected="true" aria-controls="k-tp1" id="k-t1" type="button">Details</button>
+            <button class="p-tab" role="tab" aria-selected="false" aria-controls="k-tp2" id="k-t2" type="button" tabindex="-1">Notes <span class="p-badge">2</span></button>
+            <button class="p-tab" role="tab" aria-selected="false" aria-controls="k-tp3" id="k-t3" type="button" tabindex="-1">History</button>
+          </div>
+          <div class="p-tabpanel" role="tabpanel" id="k-tp1" aria-labelledby="k-t1"><p style="margin:1rem 0 0">Budget $2,000 to $5,000. Timeline within 30 days. Twenty staff, guest Wi-Fi separate from staff.</p></div>
+          <div class="p-tabpanel" role="tabpanel" id="k-tp2" aria-labelledby="k-t2" hidden><p style="margin:1rem 0 0">Site visit booked for Dec 20.</p></div>
+          <div class="p-tabpanel" role="tabpanel" id="k-tp3" aria-labelledby="k-t3" hidden><p style="margin:1rem 0 0">Created Dec 16, assigned Dec 16, working Dec 17.</p></div>
+        </div>
+      </div>
+      <div>
+        <div class="kit-menu-host">
+          <button class="p-btn" type="button" aria-haspopup="true" aria-expanded="true">Menu</button>
+          <div class="p-menu" role="menu">
+            <button role="menuitem" type="button">Export PDF</button>
+            <button role="menuitem" type="button">Client status manager</button>
+            <button role="menuitem" type="button">Internal notes</button>
+            <div class="p-menu__sep" role="separator"></div>
+            <button role="menuitem" type="button" class="p-menu__danger">Broadcast</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="kit-code"><code>.p-tabs</code> <code>.p-tab[aria-selected=true]|.is-active</code> <code>.p-tabpanel[hidden]</code> <code>.p-menu</code> <code>--toggle</code> (hidden unless <code>.open|.is-open</code>) <code>.p-menu__sep</code> <code>.p-menu__danger</code></p>
+  </section>
+
+  <!-- ========== overlays ========== -->
+  <section class="kit-sec" id="overlays" aria-labelledby="h-overlays">
+    <h2 id="h-overlays">Modal, sheet, toasts, drawer</h2>
+    <p class="kit-note">Shown in frames here. On phones .p-modal--sheet docks to the bottom. Toasts sit bottom right (full width on phones). The drawer is the phone menu; the page's menu script toggles .open on it and on the scrim.</p>
+    <div class="p-grid p-grid--2">
+      <div class="kit-frame">
+        <div class="p-modal p-modal--sheet" role="dialog" aria-modal="false" aria-labelledby="k-mt">
+          <div class="p-modal__card">
+            <div class="p-modal__head"><h3 class="p-modal__title" id="k-mt">Verify your phone</h3><button class="p-iconbtn" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+            <div class="p-modal__body">
+              <p style="margin:0">A 6-digit code was sent to your phone. Enter it to submit your inquiry.</p>
+              <div class="p-field"><label class="p-label" for="k-otp">Code</label><input class="p-input p-input--code" id="k-otp" inputmode="numeric" maxlength="6" placeholder="000000"></div>
+              <button class="p-link" type="button" style="justify-self:start">Resend code</button>
+            </div>
+            <div class="p-modal__foot"><button class="p-btn p-btn--ghost" type="button">Cancel</button><button class="p-btn p-btn--primary" type="button">Verify and send</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="kit-frame">
+        <div class="p-toasts" aria-live="polite">
+          <div class="p-toast good"><div><strong>Code sent</strong><span>Text sent to (555) 010-0199.</span></div></div>
+          <div class="p-toast p-toast--warn"><div><strong>Reconnecting</strong><span>Live updates paused; messages still send.</span></div></div>
+          <div class="p-toast bad"><div><strong>Missing field</strong><span>Please fill in Business name.</span></div></div>
+        </div>
+      </div>
+      <div class="kit-frame">
+        <div class="p-scrim open"></div>
+        <aside class="p-drawer open" aria-label="Menu">
+          <div class="p-drawer__head"><span class="p-brand__name">Saku Network Solutions</span><button class="p-iconbtn" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+          <nav aria-label="Primary"><a href="#">Home</a><a href="#">Services</a><a href="#" aria-current="page">Client portal</a><a href="#">Contact</a></nav>
+          <div class="p-drawer__actions"><button class="p-btn p-btn--block" type="button">Log out</button></div>
+        </aside>
+      </div>
+      <div class="kit-frame" style="display:grid;place-items:center;padding:1rem">
+        <div class="p-row">
+          <button class="p-btn p-btn--primary" type="button" data-kit-open="modal">Open modal</button>
+          <button class="p-btn" type="button" data-kit-open="toast">Show toast</button>
+        </div>
+      </div>
+    </div>
+    <p class="kit-code"><code>.p-modal</code> <code>--toggle</code> <code>--sheet</code> <code>.p-modal__card</code> <code>--wide</code> <code>__head __title __body __foot</code> <code>.p-toasts</code> <code>.p-toast</code> <code>--ok|.good</code> <code>--bad|.bad</code> <code>--warn|.warn</code> <code>.out</code> <code>.p-drawer.open</code> <code>.p-scrim.open</code></p>
+  </section>
+
+  <!-- ========== chat ========== -->
+  <section class="kit-sec" id="chat" aria-labelledby="h-chat">
+    <h2 id="h-chat">Chat</h2>
+    <p class="kit-note">Thread list, conversation, client and admin bubbles (each also named in its meta line), a reply quote, a deleted message, an attachment in a message, the typing line, the reply bar, the composer and attachment chips. Below 900px only one column shows (.p-chat.is-convo for the conversation).</p>
+    <div class="p-panel kit-chat" style="overflow:hidden">
+      <div class="p-chat">
+        <div class="p-threads">
+          <div class="p-threads__head">
+            <input class="p-input p-search" type="search" placeholder="Search name, business, email" aria-label="Search clients">
+          </div>
+          <div class="p-threads__list">
+            <button class="p-thread is-active" type="button"><span class="p-thread__name">Lee Dental</span><span class="p-thread__time">10:42</span><span class="p-thread__preview">Thanks, Thursday works.</span><span class="p-badge"></span></button>
+            <button class="p-thread is-unread" type="button"><span class="p-thread__name">Ortiz Freight</span><span class="p-thread__time">Yesterday</span><span class="p-thread__preview">The printer dropped off again.</span><span class="p-badge">2</span></button>
+            <button class="p-thread" type="button"><span class="p-thread__name">Park Studio</span><span class="p-thread__time">Dec 12</span><span class="p-thread__preview">Invoice received.</span><span class="p-badge"></span></button>
+            <div class="p-thread" aria-hidden="true"><span class="p-skel p-skel--line" style="width:60%"></span><span></span><span class="p-skel p-skel--line-sm"></span></div>
+          </div>
+        </div>
+        <div class="p-convo">
+          <div class="p-convo__head">
+            <div><h3 class="p-convo__title">Lee Dental</h3><p class="p-convo__sub"><span class="p-presence is-online">Online</span></p></div>
+            <div class="p-row"><button class="p-btn p-btn--sm" type="button">Export PDF</button><button class="p-iconbtn" type="button" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg></button></div>
+          </div>
+          <div class="p-msgs">
+            <div class="p-daysep">Tuesday, Dec 16</div>
+            <div class="p-msg p-msg--client"><div class="p-msg__bubble">Hi, the guest Wi-Fi in the waiting room keeps asking people to sign in again every few minutes.</div><div class="p-msg__meta"><span class="p-msg__who">Jordan Lee</span><span>9:58</span></div></div>
+            <div class="p-msg p-msg--admin p-msg--mine"><div class="p-msg__bubble">That is the session timeout on the guest network. I can raise it to 8 hours. Is Thursday morning fine for a short visit?</div><div class="p-msg__meta"><span class="p-msg__who">You</span><span>10:05</span><span>Read</span></div><div class="p-msg__actions"><button type="button">Reply</button><button type="button">Edit</button><button type="button">Delete</button></div></div>
+            <div class="p-msg p-msg--client"><div class="p-msg__bubble"><span class="p-msg__reply">Is Thursday morning fine for a short visit?</span>Thanks, Thursday works. Floor plan attached.<a class="p-att" href="#"><span class="p-att__name">floor-plan-suite-200.pdf</span><span class="p-att__size">1.2 MB</span></a></div><div class="p-msg__meta"><span class="p-msg__who">Jordan Lee</span><span>10:42</span><span>Edited</span></div></div>
+            <div class="p-msg p-msg--admin p-msg--mine is-deleted"><div class="p-msg__bubble">Message deleted</div><div class="p-msg__meta"><span class="p-msg__who">You</span><span>10:44</span></div></div>
+          </div>
+          <div class="p-typing"><i></i><i></i><i></i> Jordan is typing</div>
+          <div class="p-replybar"><span class="p-replybar__text"><strong>Replying to Jordan Lee:</strong> Thanks, Thursday works.</span><button class="p-iconbtn p-iconbtn--sm" type="button" aria-label="Cancel reply"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+          <div class="p-composer">
+            <button class="p-btn" type="button">Attach</button>
+            <textarea class="p-textarea" rows="1" placeholder="Type a message" aria-label="Message"></textarea>
+            <button class="p-btn p-btn--primary" type="button">Send</button>
+          </div>
+          <div class="p-attachments">
+            <span class="p-attach"><span class="p-attach__name">rack-photo.jpg</span><span class="p-attach__size">2.4 MB</span><button class="p-attach__x" type="button" aria-label="Remove rack-photo.jpg">&times;</button></span>
+            <span class="p-attach"><span class="p-attach__name">quote-WO-0142-revised-final.pdf</span><span class="p-attach__size">88 KB</span><button class="p-attach__x" type="button" aria-label="Remove quote-WO-0142-revised-final.pdf">&times;</button></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="kit-code"><code>.p-chat</code> <code>--single</code> <code>.is-convo</code> <code>.p-threads</code> <code>__head __list</code> <code>.p-thread</code> <code>__name __time __preview</code> <code>.is-active .is-unread</code> <code>.p-convo</code> <code>__head __title __sub</code> <code>.p-msgs</code> <code>.p-msg</code> <code>--client --admin --mine</code> <code>.is-deleted .is-highlight</code> <code>__bubble __meta __who __reply __actions</code> <code>.p-att</code> <code>.p-att-img</code> <code>.p-daysep</code> <code>.p-typing</code> <code>.p-jump</code> <code>.p-replybar</code> <code>.p-composer</code> <code>.p-attachments</code> <code>.p-attach</code> <code>__name __size __x</code> <code>.p-drop</code> <code>.p-hit</code></p>
+  </section>
+
+  <!-- ========== loading / empty / auth ========== -->
+  <section class="kit-sec" id="states" aria-labelledby="h-states">
+    <h2 id="h-states">Loading, empty, sign-in</h2>
+    <div class="p-grid p-grid--3">
+      <div class="p-panel">
+        <div class="p-panel__head"><h3 class="p-panel__title">Loading</h3></div>
+        <div class="p-loading" role="status"><span class="p-spin" aria-hidden="true"></span> Loading inquiries</div>
+        <div class="p-panel__body" aria-hidden="true">
+          <span class="p-skel p-skel--title"></span>
+          <span class="p-skel p-skel--line"></span>
+          <span class="p-skel p-skel--line"></span>
+          <span class="p-skel p-skel--line-sm"></span>
+          <span class="p-skel p-skel--box" style="margin-top:.8rem"></span>
+        </div>
+      </div>
+      <div class="p-panel">
+        <div class="p-panel__head"><h3 class="p-panel__title">Inquiry history</h3></div>
+        <div class="p-empty">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="9" width="28" height="22" rx="2"/><path d="M6 23h8l2 3h8l2-3h8"/></svg>
+          <p class="p-empty__title">No inquiries yet</p>
+          <p class="p-empty__text">Inquiries you send from the website appear here with their status.</p>
+          <a class="p-btn p-btn--primary" href="#">Start an inquiry</a>
+        </div>
+      </div>
+      <div class="p-auth__card">
+        <div class="p-auth__head"><h3 class="p-auth__title">Client login</h3><p class="p-auth__sub">Sign in to see your inquiries, subscription and messages.</p></div>
+        <div class="p-auth__body">
+          <div class="p-alert p-alert--error"><span class="p-alert__title">Sign-in failed.</span> Check the email and password.</div>
+          <div class="p-field"><label class="p-label" for="k-le">Email</label><input class="p-input" id="k-le" type="email" autocomplete="email" placeholder="you@company.com"></div>
+          <div class="p-field"><label class="p-label" for="k-lp">Password</label><input class="p-input" id="k-lp" type="password" autocomplete="current-password"></div>
+          <div class="p-captcha" aria-hidden="true" style="border:1px dashed var(--p-line);display:grid;place-items:center;font-size:.85rem;color:var(--ink-2)">Turnstile widget</div>
+          <div class="p-auth__foot"><a href="#" class="p-small">Have an invite?</a><button class="p-btn p-btn--primary" type="button">Log in</button></div>
+        </div>
+      </div>
+    </div>
+    <p class="kit-code"><code>.p-loading</code> <code>.p-spin</code> <code>.p-skel</code> <code>--line --line-sm --title --box --avatar</code> <code>.p-empty</code> <code>__title __text</code> <code>.p-auth</code> <code>.p-auth__card</code> <code>__head __title __sub __body __foot</code> <code>.p-captcha</code></p>
+  </section>
+</main>
+
+<footer class="p-foot">
+  <span>&copy; 2026 Saku Network Solutions</span>
+  <a href="/resources/policies/">Policies</a>
+  <a href="/resources/#terms">Client terms</a>
+  <a href="/contact/">Contact</a>
+</footer>
+
+<div class="p-modal p-modal--toggle p-modal--sheet" id="kitModal" role="dialog" aria-modal="true" aria-labelledby="kitModalT">
+  <div class="p-modal__card">
+    <div class="p-modal__head"><h2 class="p-modal__title" id="kitModalT">Delete note</h2><button class="p-iconbtn" type="button" aria-label="Close" data-kit-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="p-modal__body"><p style="margin:0">This note will be deleted. This cannot be undone.</p></div>
+    <div class="p-modal__foot"><button class="p-btn p-btn--ghost" type="button" data-kit-close>Cancel</button><button class="p-btn p-btn--danger" type="button" data-kit-close>Delete</button></div>
+  </div>
+</div>
+<div class="p-toasts" id="kitToasts" aria-live="polite"></div>
+<div class="p-scrim" id="kitScrim"></div>
+<aside class="p-drawer" id="kitDrawer" aria-label="Menu" aria-hidden="true">
+  <div class="p-drawer__head"><span class="p-brand__name">Saku Network Solutions</span><button class="p-iconbtn" type="button" aria-label="Close menu" data-kit-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <nav aria-label="Admin"><a href="#" aria-current="page">Inquiries</a><a href="#">Clients</a><a href="#">Chat</a></nav>
+  <div class="p-drawer__actions"><button class="p-btn p-btn--block" type="button">Log out</button></div>
+</aside>
+
+<script>
+(function(){
+  var modal=document.getElementById("kitModal"), toasts=document.getElementById("kitToasts"), drawer=document.getElementById("kitDrawer"), scrim=document.getElementById("kitScrim");
+  function closeAll(){ modal.classList.remove("open"); drawer.classList.remove("open"); scrim.classList.remove("open"); drawer.setAttribute("aria-hidden","true"); }
+  document.addEventListener("click", function(e){
+    var o=e.target.closest("[data-kit-open]");
+    if(o){
+      var w=o.getAttribute("data-kit-open");
+      if(w==="modal"){ modal.classList.add("open"); modal.querySelector("button").focus(); }
+      if(w==="drawer"){ drawer.classList.add("open"); scrim.classList.add("open"); drawer.setAttribute("aria-hidden","false"); }
+      if(w==="toast"){
+        var t=document.createElement("div"); t.className="p-toast good"; t.innerHTML="<div><strong>Saved</strong><span>Your changes were saved.</span></div>";
+        toasts.appendChild(t); setTimeout(function(){ t.classList.add("out"); setTimeout(function(){ t.remove(); }, 200); }, 2600);
+      }
+      return;
+    }
+    if(e.target.closest("[data-kit-close]") || e.target===modal || e.target===scrim) closeAll();
+  });
+  document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeAll(); });
+  // tabs
+  var tabs=[].slice.call(document.querySelectorAll('.p-tabs [role="tab"]'));
+  tabs.forEach(function(t,i){
+    t.addEventListener("click", function(){ select(i); });
+    t.addEventListener("keydown", function(e){ if(e.key==="ArrowRight"||e.key==="ArrowLeft"){ var n=(i+(e.key==="ArrowRight"?1:tabs.length-1))%tabs.length; select(n); tabs[n].focus(); } });
+  });
+  function select(i){ tabs.forEach(function(t,k){ t.setAttribute("aria-selected", k===i?"true":"false"); t.tabIndex=k===i?0:-1; document.getElementById(t.getAttribute("aria-controls")).hidden=k!==i; }); }
+})();
+</script>
+<script src="/assets/site/site.js"></script>
+</body>
+</html>

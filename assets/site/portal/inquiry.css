@@ -1,0 +1,123 @@
+/* Saku Network Solutions: inquiry pages (/sns-inquiry/, /sns-inquiry-success/), desktop and phone.
+   Loaded after /assets/site/site.css and /assets/site/portal.css; only page layout and the classes
+   the inquiry scripts write themselves (toasts, inline messages, the code dialog) live here. */
+
+/* ---------- page layout ---------- */
+.iq{ padding-block:clamp(2rem, 5vw, 4.5rem) clamp(3rem, 7vw, 6rem); }
+/* desktop: title + lede, then "what happens next", beside the form card; under 980px the form comes right after the title */
+.iq-grid{ display:grid; grid-template-columns:minmax(0, .8fr) minmax(0, 1.4fr); grid-template-rows:auto 1fr;
+  grid-template-areas:"intro card" "more card"; column-gap:clamp(2rem, 5vw, 4.5rem); align-items:start; }
+.iq-intro{ grid-area:intro; }
+.iq-more{ grid-area:more; }
+.iq-grid > .iq-card{ grid-area:card; }
+@media (max-width:980px){
+  .iq-grid{ grid-template-columns:1fr; grid-template-rows:none; grid-template-areas:"intro" "card" "more"; row-gap:var(--s4); }
+  .iq-intro,.iq-more{ max-width:44rem; }
+  .iq-more{ margin-top:var(--s3); }
+}
+
+.iq-title{ margin:0 0 var(--s3); font-size:clamp(2.3rem, 4.4vw, 3.6rem); letter-spacing:-.028em; line-height:.98; }
+.iq-intro .lede{ margin-bottom:var(--s4); }
+@media (max-width:980px){ .iq-intro .lede{ margin-bottom:0; } }
+
+/* what happens after sending */
+.iq-next-h{ font-size:.92rem; margin:0 0 var(--s2); }
+.iq-next{ list-style:none; margin:0 0 var(--s3); padding:0; border-top:1px solid var(--rule); }
+.iq-next li{ display:grid; grid-template-columns:2.4rem minmax(0, 1fr); gap:.75rem; padding:.95rem 0; border-bottom:1px solid var(--rule); }
+.iq-next__n{ padding-top:.08rem; font-weight:800; font-size:.95rem; color:#f08a4b; font-variant-numeric:tabular-nums; }   /* lighter run orange: 5.5:1 on the board */
+.iq-next strong{ display:block; font-weight:800; line-height:1.3; }
+.iq-next p{ margin:.2rem 0 0; font-size:.95rem; line-height:1.5; color:var(--ink-2); }
+:is(.iq-more,.iq-m-next) .fine a{ font-weight:700; }
+
+/* ---------- the form card ---------- */
+.iq-card{ scroll-margin-top:calc(4.25rem + 1rem); }
+.iq-card__head{ padding-block:1.05rem; }
+.iq-card__head .p-steps{ width:100%; margin:0; }
+/* one inset for the whole card, so the stepper, fields, hints and buttons share the same edges */
+.iq-card{ --iq-pad:clamp(1.25rem, 2.6vw, 2rem); }
+.iq-body{ display:grid; gap:1.5rem; padding:var(--iq-pad); }
+.iq-card > .p-panel__head,.iq-card .p-panel__foot{ padding-inline:var(--iq-pad); }
+.iq-step-n{ margin:0 0 .4rem; font-size:.8rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-2); }
+.iq-step-title{ margin:0; font-size:clamp(1.45rem, 2.2vw, 1.85rem); letter-spacing:-.02em; line-height:1.1; scroll-margin-top:6rem; }
+.iq-step-head .p-sub{ margin-top:.4rem; }
+.p-wizard-panel.active{ animation:iq-in .2s var(--ease) both; }
+@keyframes iq-in{ from{ opacity:0; transform:translateY(4px); } }
+
+.iq-buttons{ display:flex; flex-wrap:wrap; gap:.6rem; margin-left:auto; }
+.iq-submit-foot{ align-items:flex-end; }
+.iq-consent{ flex:1 1 30ch; }
+.iq-consent a{ color:inherit; font-weight:700; }
+
+/* step 2 left empty: the group says so in words as well as colour */
+.iq-choices.is-invalid .p-choice__ui{ border-color:var(--p-red); }
+.iq-choices.is-invalid::after{ content:"Error: pick at least one option to continue."; display:block; margin-top:.75rem; font-size:.875rem; font-weight:700; color:var(--p-red); }
+
+.iq-captcha{ margin-top:-.25rem; }
+
+/* send / verify in flight: these two buttons are only disabled while a request runs, so show progress, not refusal */
+#submitBtn:disabled,#otpVerify:disabled{ opacity:.8; cursor:progress; }
+#submitBtn:disabled::after,#otpVerify:disabled::after{ content:""; width:.9em; height:.9em; border-radius:50%; border:2px solid currentColor; border-right-color:transparent; animation:p-spin .7s linear infinite; }
+
+/* ---------- inline messages written by the inquiry scripts (desktop: .msg error|success; phone: .inline-msg bad|good; dialog: .otp-msg bad|good).
+   Hidden until the script sets style.display. ---------- */
+.msg,.inline-msg,.otp-msg{
+  display:none; padding:.75rem .95rem; border-radius:3px; border:1px solid #e0a095; border-left:5px solid var(--p-red);
+  background:#fae3de; color:var(--paper-ink); font-size:.95rem; font-weight:600; line-height:1.45;
+}
+.msg.success,.inline-msg.good,.otp-msg.good{ background:#e3f1e7; border-color:#86bf98; border-left-color:var(--green); }
+
+/* ---------- toasts: the scripts build div.toast.good|bad (site.css hides a bare .toast for the contact page) ---------- */
+.p-toasts > .toast{
+  position:relative; right:auto; bottom:auto; z-index:auto; max-width:none; width:100%;
+  display:flex; gap:.75rem; align-items:flex-start; padding:.85rem 1rem; border-radius:3px; pointer-events:auto;
+  background:var(--black); color:var(--plate); border-top:0; border-left:5px solid var(--cat6);
+  box-shadow:0 18px 34px -12px rgba(0,0,0,.75);
+  transform:none; visibility:visible; animation:p-rise .18s var(--ease) both; transition:opacity .18s, transform .18s;
+}
+.p-toasts > .toast.good{ border-left-color:#4fd17a; }
+.p-toasts > .toast.bad{ border-left-color:#e0482f; }
+.p-toasts > .toast.out,.p-toasts > .toast.fade{ opacity:0; transform:translateY(6px); }
+.p-toasts > .toast :is(.toast-icon,.ic){ flex-shrink:0; padding-top:.12rem; }
+.p-toasts > .toast svg{ width:1.1rem; height:1.1rem; }
+.p-toasts > .toast.good svg path{ stroke:#4fd17a; }   /* the scripts' inline icon colours, matched to the bars */
+.p-toasts > .toast.bad svg path{ stroke:#f0907e; }
+.p-toasts > .toast :is(strong,h4){ display:block; margin:0; font-size:1rem; font-weight:800; line-height:1.3; }
+.p-toasts > .toast :is(span,p){ display:block; margin:.1rem 0 0; font-size:.92rem; line-height:1.4; color:rgba(235,231,222,.84); }
+
+/* ---------- phone verification dialog ---------- */
+.otp-sub{ margin:0; color:var(--ink-2); }
+.otp-code-input::placeholder{ letter-spacing:.35em; }
+.otp-resend-row{ margin:0; font-size:.92rem; color:var(--ink-2); }
+.otp-resend{ padding:.7rem .15rem; margin:-.7rem 0; }   /* 44px tall hit area without moving the line */
+.otp-resend[disabled]{ opacity:.5; cursor:progress; }
+
+/* ---------- phone page (mobile.html): one form, three labelled groups ---------- */
+.iq--m{ padding-block:1.5rem 2.5rem; }
+.iq-m-head{ margin-bottom:1.5rem; }
+.iq-m-head .iq-title{ font-size:clamp(2rem, 9vw, 2.6rem); margin-bottom:.75rem; }
+.iq-m-head .lede{ margin:0; font-size:1.05rem; }
+.iq-sec{ grid-column:1 / -1; margin:0; padding-top:1.25rem; border-top:1px solid var(--rule); font-size:1.08rem; font-weight:800; line-height:1.2; }
+.iq-sec:first-child{ padding-top:0; border-top:0; }
+.iq-actions{ display:grid; gap:1rem; }
+.iq-actions .p-hint{ font-size:.88rem; }
+.iq-actions .p-hint a{ color:inherit; font-weight:700; }
+.iq-m-next{ margin-top:1.75rem; }
+
+/* ---------- success page ---------- */
+.iq-done{ display:grid; place-items:center; min-height:min(70vh, 40rem); padding-block:clamp(2.5rem, 7vw, 5rem); }
+.iq-done-card{ width:min(36rem, 100%); margin-inline:auto; border-top:5px solid var(--green); }
+.iq-done-card .p-panel__body{ display:grid; gap:1rem; padding:clamp(1.4rem, 4vw, 2.25rem); }
+.iq-done-card h1{ margin:0; font-size:clamp(1.7rem, 4vw, 2.2rem); letter-spacing:-.02em; line-height:1.08; }
+.iq-done-card p{ margin:0; color:var(--ink-2); }
+.iq-done-card .iq-buttons{ margin:.5rem 0 0; }
+@media (max-width:640px){ .iq-done-card .iq-buttons .p-btn{ flex:1 1 100%; } }
+
+/* ---------- touch screens: 44px hit areas for the shared header and footer links (the look stays the same) ---------- */
+@media (pointer:coarse){
+  .top .brand{ min-height:2.75rem; }
+  .top .nav{ padding-top:11px; padding-bottom:11px; margin-block:-11px; }   /* room inside the scrolling row for the taller hit areas */
+  .top .nav a{ position:relative; }
+  .top .nav a::after{ content:""; position:absolute; left:-.2rem; right:-.2rem; top:-11px; bottom:-11px; }
+  .foot nav{ row-gap:0; }
+  .foot nav a{ display:inline-flex; align-items:center; min-height:2.75rem; }
+}

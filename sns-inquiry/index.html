@@ -1,1058 +1,376 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="p-portal">
 <head>
-  <meta charset="UTF-8" />
-  <title>SNS · Start Your Network Project</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self' https://fonts.gstatic.com; frame-src https://js.stripe.com https://challenges.cloudflare.com;" />
-  <script src="/assets/js/redirect.js" data-mobile-path="/sns-inquiry/mobile.html" data-breakpoint="820"></script>
-  <!-- Cloudflare Turnstile CAPTCHA -->
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-
-  <style>
-    /* ===== Tokens ===== */
-    :root {
-      --bg-deep: #030014;
-      --bg-mid: #0a0628;
-      --surface: rgba(12, 8, 38, 0.65);
-      --surface-hover: rgba(18, 12, 52, 0.80);
-      --surface-active: rgba(24, 16, 62, 0.90);
-      --glass: rgba(14, 10, 42, 0.55);
-      --border: rgba(140, 120, 255, 0.14);
-      --border-hover: rgba(160, 140, 255, 0.32);
-      --border-active: rgba(168, 85, 247, 0.55);
-      --border-input: rgba(140, 120, 255, 0.22);
-      --text: #f0ecff;
-      --text-dim: rgba(240, 236, 255, 0.65);
-      --text-faint: rgba(240, 236, 255, 0.42);
-      --accent: #a855f7;
-      --accent-soft: rgba(168, 85, 247, 0.14);
-      --accent-glow: rgba(168, 85, 247, 0.35);
-      --success: #34d399;
-      --error: #f87171;
-      --r: 20px;
-      --r-lg: 28px;
-      --r-pill: 999px;
-      --font-display: 'Outfit', sans-serif;
-      --font-body: 'DM Sans', sans-serif;
-      --ease: cubic-bezier(0.22, 1, 0.36, 1);
-      --ease-out: cubic-bezier(0, 0, 0.2, 1);
-    }
-
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    html { height: 100%; }
-
-    body {
-      min-height: 100vh;
-      background: var(--bg-deep);
-      color: var(--text);
-      font-family: var(--font-body);
-      font-size: 15px;
-      line-height: 1.6;
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    /* ===== Ambient Background ===== */
-    .ambient {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      overflow: hidden;
-    }
-    .ambient::before {
-      content: "";
-      position: absolute;
-      width: 140%;
-      height: 140%;
-      top: -20%;
-      left: -20%;
-      background:
-        radial-gradient(ellipse 800px 600px at 25% 15%, rgba(168, 85, 247, 0.18), transparent 60%),
-        radial-gradient(ellipse 600px 500px at 75% 25%, rgba(99, 102, 241, 0.12), transparent 55%),
-        radial-gradient(ellipse 700px 500px at 50% 80%, rgba(139, 92, 246, 0.10), transparent 60%);
-      animation: ambientDrift 22s ease-in-out infinite;
-    }
-    .ambient::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background:
-        radial-gradient(ellipse 50% 40% at 50% 0%, rgba(168, 85, 247, 0.06), transparent),
-        linear-gradient(180deg, transparent 40%, var(--bg-deep) 100%);
-    }
-    @keyframes ambientDrift {
-      0%, 100% { transform: translate(0, 0) scale(1); }
-      33% { transform: translate(1.5%, -1%) scale(1.02); }
-      66% { transform: translate(-1%, 1.5%) scale(1.01); }
-    }
-
-    /* ===== Noise Overlay ===== */
-    .noise {
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
-      opacity: 0.025;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-      background-repeat: repeat;
-      background-size: 200px;
-    }
-
-    /* ===== Page Shell ===== */
-    .page {
-      position: relative;
-      z-index: 2;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 2.5rem 1.25rem 3rem;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 720px;
-    }
-
-    /* ===== Top Bar ===== */
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 2.5rem;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      text-decoration: none;
-      color: var(--text);
-    }
-    .brand-mark {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-    }
-    .brand-mark img {
-      width: 22px;
-      height: 22px;
-      object-fit: contain;
-    }
-    .brand-text {
-      font-family: var(--font-display);
-      font-size: 0.82rem;
-      font-weight: 600;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      opacity: 0.9;
-    }
-    .back-link {
-      font-family: var(--font-display);
-      font-size: 0.72rem;
-      font-weight: 500;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      text-decoration: none;
-      color: var(--text-dim);
-      padding: 0.5rem 0.85rem;
-      border-radius: var(--r-pill);
-      border: 1px solid var(--border);
-      background: var(--surface);
-      transition: all 0.2s var(--ease);
-    }
-    .back-link:hover {
-      color: var(--text);
-      border-color: var(--border-hover);
-      transform: translateY(-1px);
-    }
-
-    /* ===== Progress Bar ===== */
-    .progress {
-      display: flex;
-      align-items: center;
-      gap: 0;
-      margin-bottom: 2rem;
-      padding: 0 0.5rem;
-    }
-    .progress-step {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      cursor: default;
-    }
-    .progress-dot {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      border: 2px solid var(--border);
-      background: transparent;
-      display: grid;
-      place-items: center;
-      font-family: var(--font-display);
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--text-faint);
-      transition: all 0.4s var(--ease);
-      position: relative;
-    }
-    .progress-dot svg {
-      width: 14px;
-      height: 14px;
-      opacity: 0;
-      position: absolute;
-      transition: opacity 0.3s ease;
-    }
-    .progress-dot .num {
-      transition: opacity 0.3s ease;
-    }
-    .progress-label {
-      font-family: var(--font-display);
-      font-size: 0.72rem;
-      font-weight: 500;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--text-faint);
-      transition: color 0.4s var(--ease);
-    }
-    .progress-line {
-      flex: 1;
-      height: 1px;
-      background: var(--border);
-      margin: 0 1rem;
-      position: relative;
-      overflow: hidden;
-    }
-    .progress-line::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: var(--accent);
-      transform: scaleX(0);
-      transform-origin: left;
-      transition: transform 0.5s var(--ease);
-    }
-
-    /* Progress states */
-    .progress-step.active .progress-dot {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent);
-      box-shadow: 0 0 0 4px var(--accent-soft);
-    }
-    .progress-step.active .progress-label {
-      color: var(--text);
-    }
-    .progress-step.done .progress-dot {
-      border-color: var(--success);
-      background: rgba(52, 211, 153, 0.12);
-      color: transparent;
-    }
-    .progress-step.done .progress-dot .num { opacity: 0; }
-    .progress-step.done .progress-dot svg { opacity: 1; }
-    .progress-step.done .progress-label {
-      color: var(--text-dim);
-    }
-    .progress-line.filled::after {
-      transform: scaleX(1);
-    }
-
-    /* ===== Card Shell ===== */
-    .form-card {
-      background: var(--glass);
-      border: 1px solid var(--border);
-      border-radius: var(--r-lg);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-      overflow: hidden;
-      position: relative;
-    }
-    .form-card::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(168, 85, 247, 0.25), transparent);
-    }
-
-    .card-body {
-      padding: 2rem 2rem 1.75rem;
-    }
-
-    /* ===== Step Panels ===== */
-    .step-panel {
-      display: none;
-      animation: stepIn 0.45s var(--ease) both;
-    }
-    .step-panel.active {
-      display: block;
-    }
-    @keyframes stepIn {
-      from { opacity: 0; transform: translateY(12px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* ===== Step Header ===== */
-    .step-header {
-      margin-bottom: 1.75rem;
-    }
-    .step-title {
-      font-family: var(--font-display);
-      font-size: clamp(1.4rem, 3vw, 1.85rem);
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      line-height: 1.15;
-    }
-    .step-sub {
-      margin-top: 0.5rem;
-      color: var(--text-dim);
-      font-size: 0.95rem;
-      max-width: 50ch;
-    }
-
-    /* ===== Form Grid ===== */
-    .fields {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1.25rem;
-    }
-    .fields .full { grid-column: 1 / -1; }
-
-    @media (max-width: 600px) {
-      .fields { grid-template-columns: 1fr; }
-      .fields .full { grid-column: 1; }
-    }
-
-    /* ===== Field ===== */
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-    }
-    .field-label {
-      font-family: var(--font-display);
-      font-size: 0.72rem;
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--text-dim);
-    }
-    .field-hint {
-      font-size: 0.78rem;
-      color: var(--text-faint);
-      margin-top: 0.15rem;
-    }
-
-    /* Inputs */
-    input[type="text"],
-    input[type="email"],
-    input[type="tel"],
-    select,
-    textarea {
-      width: 100%;
-      font-family: var(--font-body);
-      font-size: 0.95rem;
-      color: var(--text);
-      background: rgba(8, 5, 28, 0.7);
-      border: 1px solid var(--border-input);
-      border-radius: 14px;
-      padding: 0.78rem 1rem;
-      outline: none;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-      -webkit-appearance: none;
-      appearance: none;
-    }
-    input:focus, select:focus, textarea:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-soft);
-      background: rgba(12, 8, 38, 0.9);
-    }
-    input::placeholder, textarea::placeholder {
-      color: var(--text-faint);
-    }
-    select {
-      cursor: pointer;
-      background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='rgba(240,236,255,0.4)' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 1rem center;
-      padding-right: 2.5rem;
-    }
-    select option {
-      background: #0a0628;
-      color: var(--text);
-    }
-    textarea {
-      border-radius: 16px;
-      min-height: 100px;
-      resize: vertical;
-      line-height: 1.5;
-    }
-
-    /* ===== Service Cards (Step 2) ===== */
-    .services-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-      gap: 0.75rem;
-    }
-    .svc-card {
-      position: relative;
-      cursor: pointer;
-      user-select: none;
-    }
-    .svc-card input {
-      position: absolute;
-      opacity: 0;
-      pointer-events: none;
-    }
-    .svc-ui {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      padding: 1rem 1rem;
-      border-radius: 16px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      transition: all 0.25s var(--ease);
-      position: relative;
-      overflow: hidden;
-    }
-    .svc-ui::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(ellipse 300px 150px at 30% 0%, rgba(168, 85, 247, 0.15), transparent 70%);
-      opacity: 0;
-      transition: opacity 0.3s ease;
-    }
-    .svc-name {
-      font-family: var(--font-display);
-      font-weight: 600;
-      font-size: 0.92rem;
-      color: var(--text);
-      position: relative;
-      z-index: 1;
-    }
-    .svc-desc {
-      font-size: 0.8rem;
-      color: var(--text-faint);
-      line-height: 1.35;
-      position: relative;
-      z-index: 1;
-    }
-    .svc-check {
-      position: absolute;
-      top: 0.75rem;
-      right: 0.75rem;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      border: 1.5px solid var(--border);
-      display: grid;
-      place-items: center;
-      transition: all 0.25s var(--ease);
-      z-index: 1;
-    }
-    .svc-check svg {
-      width: 11px;
-      height: 11px;
-      opacity: 0;
-      transform: scale(0.5);
-      transition: all 0.25s var(--ease);
-    }
-
-    /* Hover */
-    .svc-card:hover .svc-ui {
-      border-color: var(--border-hover);
-      transform: translateY(-2px);
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
-    }
-
-    /* Selected */
-    .svc-card input:checked + .svc-ui {
-      border-color: var(--border-active);
-      background: var(--surface-active);
-    }
-    .svc-card input:checked + .svc-ui::before {
-      opacity: 1;
-    }
-    .svc-card input:checked + .svc-ui .svc-check {
-      border-color: var(--accent);
-      background: var(--accent);
-    }
-    .svc-card input:checked + .svc-ui .svc-check svg {
-      opacity: 1;
-      transform: scale(1);
-    }
-
-    /* ===== Navigation Footer ===== */
-    .nav-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 1.25rem 2rem;
-      border-top: 1px solid var(--border);
-    }
-    .nav-hint {
-      font-size: 0.8rem;
-      color: var(--text-faint);
-      max-width: 40ch;
-    }
-    .nav-buttons {
-      display: flex;
-      gap: 0.65rem;
-    }
-
-    /* Buttons */
-    .btn-ghost {
-      font-family: var(--font-display);
-      font-size: 0.78rem;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      padding: 0.72rem 1.25rem;
-      border-radius: var(--r-pill);
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text-dim);
-      cursor: pointer;
-      transition: all 0.2s var(--ease);
-    }
-    .btn-ghost:hover {
-      color: var(--text);
-      border-color: var(--border-hover);
-      background: var(--surface);
-    }
-
-    .btn-primary {
-      font-family: var(--font-display);
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      padding: 0.72rem 1.5rem;
-      border-radius: var(--r-pill);
-      border: none;
-      background: linear-gradient(135deg, #a855f7, #7c3aed);
-      color: white;
-      cursor: pointer;
-      box-shadow: 0 4px 20px rgba(168, 85, 247, 0.3);
-      transition: all 0.2s var(--ease);
-      position: relative;
-      overflow: hidden;
-    }
-    .btn-primary::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, rgba(255,255,255,0.12), transparent 50%);
-      opacity: 0;
-      transition: opacity 0.2s ease;
-    }
-    .btn-primary:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 8px 30px rgba(168, 85, 247, 0.4);
-    }
-    .btn-primary:hover::after { opacity: 1; }
-    .btn-primary:active {
-      transform: translateY(0);
-      box-shadow: 0 4px 20px rgba(168, 85, 247, 0.3);
-    }
-    .btn-primary:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      transform: none !important;
-      box-shadow: 0 4px 20px rgba(168, 85, 247, 0.15);
-    }
-
-    /* ===== Inline Message ===== */
-    .msg {
-      display: none;
-      margin-top: 1rem;
-      padding: 0.75rem 1rem;
-      border-radius: 14px;
-      font-size: 0.88rem;
-      line-height: 1.4;
-      border: 1px solid var(--border);
-      background: var(--surface);
-    }
-    .msg.error {
-      color: var(--error);
-      border-color: rgba(248, 113, 113, 0.3);
-    }
-    .msg.success {
-      color: var(--success);
-      border-color: rgba(52, 211, 153, 0.3);
-    }
-
-    /* ===== Toast ===== */
-    .toasts {
-      position: fixed;
-      bottom: 1.25rem;
-      right: 1.25rem;
-      z-index: 3000;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      pointer-events: none;
-    }
-    .toast {
-      width: min(400px, calc(100vw - 2.5rem));
-      padding: 0.85rem 1rem;
-      border-radius: 16px;
-      border: 1px solid var(--border);
-      background: rgba(8, 5, 28, 0.92);
-      backdrop-filter: blur(16px);
-      box-shadow: 0 16px 50px rgba(0, 0, 0, 0.5);
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      animation: toastIn 0.3s var(--ease) both;
-    }
-    .toast.out { animation: toastOut 0.25s ease forwards; }
-    @keyframes toastIn {
-      from { opacity: 0; transform: translateY(8px) scale(0.97); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    @keyframes toastOut {
-      to { opacity: 0; transform: translateY(6px) scale(0.97); }
-    }
-    .toast-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-    .toast.good .toast-icon { background: rgba(52, 211, 153, 0.12); }
-    .toast.bad .toast-icon { background: rgba(248, 113, 113, 0.12); }
-    .toast-text strong {
-      display: block;
-      font-family: var(--font-display);
-      font-size: 0.85rem;
-      font-weight: 600;
-    }
-    .toast-text span {
-      font-size: 0.8rem;
-      color: var(--text-dim);
-    }
-
-    /* ===== OTP Modal ===== */
-    .otp-overlay {
-      position: fixed;
-      inset: 0;
-      display: none;
-      place-items: center;
-      background: rgba(3, 0, 20, 0.7);
-      backdrop-filter: blur(12px);
-      z-index: 2000;
-      padding: 1rem;
-    }
-    .otp-overlay.open { display: grid; }
-    .otp-card {
-      width: min(460px, 100%);
-      background: rgba(12, 8, 38, 0.95);
-      border: 1px solid var(--border);
-      border-radius: var(--r-lg);
-      box-shadow: 0 32px 100px rgba(0, 0, 0, 0.6);
-      padding: 2rem;
-      animation: otpEnter 0.3s var(--ease) both;
-    }
-    @keyframes otpEnter {
-      from { opacity: 0; transform: translateY(10px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .otp-title {
-      font-family: var(--font-display);
-      font-size: 1.2rem;
-      font-weight: 700;
-      margin-bottom: 0.35rem;
-    }
-    .otp-sub {
-      color: var(--text-dim);
-      font-size: 0.9rem;
-      margin-bottom: 1.25rem;
-      line-height: 1.5;
-    }
-    .otp-msg {
-      display: none;
-      padding: 0.65rem 0.85rem;
-      border-radius: 12px;
-      font-size: 0.85rem;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      margin-bottom: 0.75rem;
-    }
-    .otp-msg.bad { color: var(--error); border-color: rgba(248, 113, 113, 0.3); }
-    .otp-msg.good { color: var(--success); border-color: rgba(52, 211, 153, 0.3); }
-    .otp-code-input {
-      text-align: center;
-      font-size: 1.35rem;
-      letter-spacing: 0.25em;
-      font-family: var(--font-display);
-      font-weight: 600;
-    }
-    .otp-actions {
-      display: flex;
-      gap: 0.65rem;
-      justify-content: flex-end;
-      margin-top: 1.25rem;
-    }
-    .otp-resend {
-      display: block;
-      margin-top: 1rem;
-      text-align: right;
-      background: none;
-      border: none;
-      color: var(--text-dim);
-      font-size: 0.82rem;
-      cursor: pointer;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      transition: color 0.15s ease;
-    }
-    .otp-resend:hover { color: var(--text); }
-
-    /* ===== Footer ===== */
-    .page-foot {
-      margin-top: 2rem;
-      text-align: center;
-      color: var(--text-faint);
-      font-size: 0.78rem;
-    }
-
-    /* ===== Page entrance ===== */
-    .container {
-      animation: pageEnter 0.6s var(--ease) both;
-    }
-    @keyframes pageEnter {
-      from { opacity: 0; transform: translateY(16px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* ===== Responsive ===== */
-    @media (max-width: 600px) {
-      .page { padding: 1.75rem 1rem 2.5rem; }
-      .card-body { padding: 1.5rem 1.25rem 1.25rem; }
-      .nav-footer { padding: 1rem 1.25rem; flex-direction: column-reverse; gap: 0.75rem; }
-      .nav-hint { text-align: center; max-width: none; }
-      .nav-buttons { width: 100%; justify-content: stretch; }
-      .nav-buttons .btn-ghost, .nav-buttons .btn-primary { flex: 1; text-align: center; justify-content: center; display: flex; }
-      .services-grid { grid-template-columns: 1fr; }
-      .progress-label { display: none; }
-      .progress-line { margin: 0 0.5rem; }
-      .topbar { margin-bottom: 1.75rem; }
-      .brand-text { font-size: 0.7rem; }
-    }
-
-    /* ===== Reduced Motion ===== */
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        transition-duration: 0.01ms !important;
-      }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start an inquiry | Saku Network Solutions</title>
+<meta name="description" content="Request a quote from Saku Network Solutions: your contact details, what you need, budget and timeline.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com https://challenges.cloudflare.com;" />
+<link rel="canonical" href="https://kxsaku.com/sns-inquiry/">
+<meta name="theme-color" content="#1b1c1d">
+<meta name="color-scheme" content="light only">
+<meta name="darkreader-lock">
+<script src="/assets/js/redirect.js" data-mobile-path="/sns-inquiry/mobile.html" data-breakpoint="820"></script>
+<!-- Cloudflare Turnstile CAPTCHA -->
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+<!-- no unstyled flash: the body stays hidden until site.css shows it; if site.css never arrives it shows after 3 s
+     (the page CSP blocks the onerror fallback the public pages use) -->
+<style>html{background:#1c1e1f}body{visibility:hidden;animation:nocss 0s 3s forwards}@keyframes nocss{to{visibility:visible}}</style>
+<link rel="stylesheet" href="/assets/site/site.css">
+<link rel="stylesheet" href="/assets/site/portal.css">
+<link rel="stylesheet" href="/assets/site/portal/inquiry.css">
 </head>
-
 <body>
-  <div class="ambient" aria-hidden="true"></div>
-  <div class="noise" aria-hidden="true"></div>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="/home/" aria-label="Saku Network Solutions, home">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+  <rect x="2.5" y="2.5" width="35" height="35" rx="5"/>
+  <path d="M20 20 23.5 11.5M20 20l-7-4.5M20 20l8 3M20 20l-6 7.5M20 20l5.5 7"/>
+  <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
+  <circle cx="24.5" cy="9.5" r="2.4"/><circle cx="11" cy="15" r="2.4"/><circle cx="30" cy="23.5" r="2.4"/>
+  <circle cx="12.5" cy="29.5" r="2.4"/><circle cx="27" cy="29" r="2.4"/>
+</svg>
+      <span class="brand-name">Saku Network Solutions<small>Business network setup and support</small></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a class="tape" href="/home/">Home</a>
+      <a class="tape" href="/sns/">Services</a>
+      <a class="tape" href="/credibility/">Credibility</a>
+      <a class="tape" href="/resources/">Resources</a>
+      <a class="tape" href="/contact/">Contact</a>
+      <a class="tape login" href="/sns-login/">Client login</a>
+    </nav>
+  </div>
+</header>
 
-  <div class="page">
-    <div class="container">
+<main id="main" class="iq">
+  <div class="wrap iq-grid">
 
-      <!-- Top Bar -->
-      <nav class="topbar">
-        <a class="brand" href="/home/">
-          <div class="brand-mark">
-            <img src="/assets/sns-logo-purple.png" alt="" />
+    <div class="iq-intro">
+      <h1 class="iq-title">Start an inquiry</h1>
+      <p class="lede">Tell me what&#8217;s happening with your network. I&#8217;ll reply with what I&#8217;d do first.</p>
+    </div>
+
+    <div class="iq-more">
+      <h2 class="tape tape--ink iq-next-h">What happens next</h2>
+      <ol class="iq-next">
+        <li><span class="iq-next__n">01</span><div><strong>Send the form</strong><p>Contact details, what you need, budget and timeline.</p></div></li>
+        <li><span class="iq-next__n">02</span><div><strong>Confirm your phone</strong><p>A text with a 6-digit code arrives. Entering it sends the inquiry.</p></div></li>
+        <li><span class="iq-next__n">03</span><div><strong>Get a reply</strong><p>Replies come by email within 1&#8211;3 business days.</p></div></li>
+      </ol>
+      <p class="fine">Rather write an email? Use the <a href="/contact/">contact page</a>.</p>
+    </div>
+
+    <!-- Form Card -->
+    <div class="form-card p-panel iq-card">
+      <div class="p-panel__head iq-card__head">
+        <ol class="progress p-steps" aria-label="Form progress">
+          <li class="progress-step p-step active" data-step="1" aria-current="step">
+            <span class="progress-dot p-step__n">
+              <span class="num p-step__num">1</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+            </span>
+            <span class="progress-label p-step__label">Contact</span>
+          </li>
+          <li class="progress-line p-steps__line" data-line="1" aria-hidden="true"></li>
+          <li class="progress-step p-step" data-step="2">
+            <span class="progress-dot p-step__n">
+              <span class="num p-step__num">2</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+            </span>
+            <span class="progress-label p-step__label">Scope</span>
+          </li>
+          <li class="progress-line p-steps__line" data-line="2" aria-hidden="true"></li>
+          <li class="progress-step p-step" data-step="3">
+            <span class="progress-dot p-step__n">
+              <span class="num p-step__num">3</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+            </span>
+            <span class="progress-label p-step__label">Details</span>
+          </li>
+        </ol>
+      </div>
+
+      <form id="sns-inquiry-form" novalidate>
+        <div style="display:none" aria-hidden="true">
+          <label for="website">Website</label>
+          <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+        </div>
+
+        <!-- STEP 1: Contact -->
+        <section class="step-panel p-wizard-panel active" data-panel="1" aria-labelledby="step1Title">
+          <div class="p-panel__body iq-body">
+            <div class="iq-step-head">
+              <p class="iq-step-n">Step 1 of 3</p>
+              <h2 class="iq-step-title" id="step1Title" tabindex="-1" data-step-title>Who are you?</h2>
+              <p class="p-sub">The basics so I can reach you and scope correctly.</p>
+            </div>
+
+            <div class="p-fields">
+              <div class="p-field">
+                <label class="p-label" for="contactName">Full name</label>
+                <input class="p-input" id="contactName" name="contactName" type="text" required autocomplete="name" />
+              </div>
+
+              <div class="p-field">
+                <label class="p-label" for="businessName">Business name</label>
+                <input class="p-input" id="businessName" name="businessName" type="text" required autocomplete="organization" />
+              </div>
+
+              <div class="p-field">
+                <label class="p-label" for="email">Email</label>
+                <input class="p-input" id="email" name="email" type="email" required autocomplete="email" placeholder="you@company.com" />
+              </div>
+
+              <div class="p-field">
+                <label class="p-label" for="phone">Phone</label>
+                <input class="p-input" id="phone" name="phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="(555) 555-5555" aria-describedby="phoneHint" />
+                <span class="p-hint" id="phoneHint">For verification only &#8212; never shared.</span>
+              </div>
+
+              <div class="p-field">
+                <label class="p-label" for="location">Location</label>
+                <input class="p-input" id="location" name="location" type="text" required autocomplete="address-level2" placeholder="City, State" />
+              </div>
+
+              <div class="p-field">
+                <label class="p-label" for="companySize">Team size</label>
+                <select class="p-select" id="companySize" name="companySize" required>
+                  <option value="">Select</option>
+                  <option value="1-10">1 &#8211; 10</option>
+                  <option value="11-25">11 &#8211; 25</option>
+                  <option value="26-50">26 &#8211; 50</option>
+                  <option value="51-100">51 &#8211; 100</option>
+                  <option value="100+">100+</option>
+                </select>
+              </div>
+            </div>
           </div>
-          <span class="brand-text">Saku Network Solutions</span>
-        </a>
-        <a class="back-link" href="/sns/">&larr; Services</a>
+
+          <div class="p-panel__foot p-wizard-foot">
+            <p class="p-hint">All fields required unless noted.</p>
+            <div class="iq-buttons">
+              <button type="button" class="p-btn p-btn--primary" data-go="2">Continue</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- STEP 2: Scope -->
+        <section class="step-panel p-wizard-panel" data-panel="2" aria-labelledby="step2Title">
+          <div class="p-panel__body iq-body">
+            <div class="iq-step-head">
+              <p class="iq-step-n">Step 2 of 3</p>
+              <h2 class="iq-step-title" id="step2Title" tabindex="-1" data-step-title>What do you need?</h2>
+              <p class="p-sub">Select everything that applies.</p>
+            </div>
+
+            <fieldset class="p-fieldset iq-choices" id="helpWith">
+              <legend class="p-sr">Services</legend>
+              <div class="p-choices">
+                <label class="p-choice">
+                  <input class="p-choice__input" type="checkbox" name="help_with" value="new_office_network">
+                  <span class="p-choice__ui">
+                    <span class="p-choice__box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span>
+                    <span class="p-choice__name">New office network</span>
+                    <span class="p-choice__desc">Design + install from scratch</span>
+                  </span>
+                </label>
+
+                <label class="p-choice">
+                  <input class="p-choice__input" type="checkbox" name="help_with" value="upgrade_existing_network">
+                  <span class="p-choice__ui">
+                    <span class="p-choice__box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span>
+                    <span class="p-choice__name">Upgrade existing</span>
+                    <span class="p-choice__desc">Stability, speed, segmentation</span>
+                  </span>
+                </label>
+
+                <label class="p-choice">
+                  <input class="p-choice__input" type="checkbox" name="help_with" value="wifi_aps">
+                  <span class="p-choice__ui">
+                    <span class="p-choice__box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span>
+                    <span class="p-choice__name">Wi-Fi / APs</span>
+                    <span class="p-choice__desc">Coverage, roaming, tuning</span>
+                  </span>
+                </label>
+
+                <label class="p-choice">
+                  <input class="p-choice__input" type="checkbox" name="help_with" value="nas_file_server">
+                  <span class="p-choice__ui">
+                    <span class="p-choice__box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span>
+                    <span class="p-choice__name">NAS / File server</span>
+                    <span class="p-choice__desc">Storage, shares, backups</span>
+                  </span>
+                </label>
+
+                <label class="p-choice">
+                  <input class="p-choice__input" type="checkbox" name="help_with" value="firewall_security">
+                  <span class="p-choice__ui">
+                    <span class="p-choice__box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span>
+                    <span class="p-choice__name">Firewall / Security</span>
+                    <span class="p-choice__desc">Rules, VPN, hardening</span>
+                  </span>
+                </label>
+
+                <label class="p-choice">
+                  <input class="p-choice__input" type="checkbox" name="help_with" value="ongoing_support">
+                  <span class="p-choice__ui">
+                    <span class="p-choice__box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span>
+                    <span class="p-choice__name">Ongoing support</span>
+                    <span class="p-choice__desc">Continued admin + membership</span>
+                  </span>
+                </label>
+
+                <label class="p-choice">
+                  <input class="p-choice__input" type="checkbox" name="help_with" value="other">
+                  <span class="p-choice__ui">
+                    <span class="p-choice__box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span>
+                    <span class="p-choice__name">Other</span>
+                    <span class="p-choice__desc">Describe in step 3</span>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+          </div>
+
+          <div class="p-panel__foot p-wizard-foot">
+            <p class="p-hint">Pick at least one to continue.</p>
+            <div class="iq-buttons">
+              <button type="button" class="p-btn" data-go="1">Back</button>
+              <button type="button" class="p-btn p-btn--primary" data-go="3">Continue</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- STEP 3: Details -->
+        <section class="step-panel p-wizard-panel" data-panel="3" aria-labelledby="step3Title">
+          <div class="p-panel__body iq-body">
+            <div class="iq-step-head">
+              <p class="iq-step-n">Step 3 of 3</p>
+              <h2 class="iq-step-title" id="step3Title" tabindex="-1" data-step-title>Tell me more</h2>
+              <p class="p-sub">Budget, timeline, and anything else that helps me scope this.</p>
+            </div>
+
+            <div class="p-fields">
+              <div class="p-field p-field--full">
+                <label class="p-label" for="goals">What should your network do?</label>
+                <textarea class="p-textarea" id="goals" name="goals" required placeholder='Example: "Support 20 staff, separate guest Wi-Fi, file storage with backups, room to grow."'></textarea>
+              </div>
+
+              <div class="p-field">
+                <label class="p-label" for="budget">Budget range (USD)</label>
+                <select class="p-select" id="budget" name="budget" required>
+                  <option value="">Select</option>
+                  <option value="under-2000">Under $2,000</option>
+                  <option value="2000-5000">$2,000 &#8211; $5,000</option>
+                  <option value="5000-10000">$5,000 &#8211; $10,000</option>
+                  <option value="10000+">$10,000+</option>
+                  <option value="unsure">Not sure yet</option>
+                </select>
+              </div>
+
+              <div class="p-field">
+                <label class="p-label" for="timeline">Timeline</label>
+                <select class="p-select" id="timeline" name="timeline" required>
+                  <option value="">Select</option>
+                  <option value="asap">ASAP</option>
+                  <option value="30-days">Within 30 days</option>
+                  <option value="60-90-days">60 &#8211; 90 days</option>
+                  <option value="planning">Still exploring</option>
+                </select>
+              </div>
+
+              <div class="p-field p-field--full">
+                <label class="p-label" for="currentSetup">Current setup <span class="p-opt">(optional)</span></label>
+                <textarea class="p-textarea" id="currentSetup" name="currentSetup" placeholder="Existing gear, cabling, racks, ISP equipment, known pain points..."></textarea>
+              </div>
+
+              <div class="p-field p-field--full">
+                <label class="p-label" for="extraNotes">Anything else <span class="p-opt">(optional)</span></label>
+                <textarea class="p-textarea" id="extraNotes" name="extraNotes" placeholder="Access restrictions, building requirements, existing quotes..."></textarea>
+              </div>
+            </div>
+
+            <!-- Cloudflare Turnstile CAPTCHA -->
+            <div class="p-captcha iq-captcha">
+              <div class="cf-turnstile" data-sitekey="0x4AAAAAAC1o4UuVJmbO1jR2" data-theme="light" data-callback="onTurnstileSuccess" data-expired-callback="onTurnstileExpired"></div>
+            </div>
+
+            <div id="sns-message" class="msg error" role="alert"></div>
+          </div>
+
+          <div class="p-panel__foot p-wizard-foot iq-submit-foot">
+            <p class="p-hint iq-consent">By submitting, you agree to be contacted by email about this inquiry and to receive a text message with a one-time verification code (message and data rates may apply). See the <a href="/resources/policies/#collect">privacy policy</a>.</p>
+            <div class="iq-buttons">
+              <button type="button" class="p-btn" data-go="2">Back</button>
+              <button id="submitBtn" type="submit" class="p-btn p-btn--primary">Send inquiry</button>
+            </div>
+          </div>
+        </section>
+
+      </form>
+    </div>
+
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <strong>Saku Network Solutions</strong>
+      <nav aria-label="Footer">
+        <a href="/sns-inquiry/" aria-current="page">Start an inquiry</a>
+        <a href="/sns/">Services</a>
+        <a href="/credibility/">Credibility</a>
+        <a href="/resources/">Terms</a>
+        <a href="/resources/policies/">Policies</a>
+        <a href="/contact/">Contact</a>
+        <a href="/sns-login/">Client login</a>
+        <a class="admin" href="/sns-admin/">Admin login</a>
       </nav>
-
-      <!-- Progress -->
-      <div class="progress" role="navigation" aria-label="Form progress">
-        <div class="progress-step active" data-step="1">
-          <div class="progress-dot">
-            <span class="num">1</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-          </div>
-          <span class="progress-label">Contact</span>
-        </div>
-        <div class="progress-line" data-line="1"></div>
-        <div class="progress-step" data-step="2">
-          <div class="progress-dot">
-            <span class="num">2</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-          </div>
-          <span class="progress-label">Scope</span>
-        </div>
-        <div class="progress-line" data-line="2"></div>
-        <div class="progress-step" data-step="3">
-          <div class="progress-dot">
-            <span class="num">3</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-          </div>
-          <span class="progress-label">Details</span>
-        </div>
-      </div>
-
-      <!-- Form Card -->
-      <div class="form-card">
-        <form id="sns-inquiry-form" novalidate>
-          <div style="display:none" aria-hidden="true">
-            <label for="website">Website</label>
-            <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
-          </div>
-
-          <!-- STEP 1: Contact -->
-          <div class="step-panel active" data-panel="1">
-            <div class="card-body">
-              <div class="step-header">
-                <h2 class="step-title">Who are you?</h2>
-                <p class="step-sub">The basics so I can reach you and scope correctly.</p>
-              </div>
-
-              <div class="fields">
-                <div class="field">
-                  <label class="field-label" for="contactName">Full name</label>
-                  <input id="contactName" name="contactName" type="text" required placeholder="Brandon Saku" />
-                </div>
-
-                <div class="field">
-                  <label class="field-label" for="businessName">Business name</label>
-                  <input id="businessName" name="businessName" type="text" required placeholder="Acme Corp" />
-                </div>
-
-                <div class="field">
-                  <label class="field-label" for="email">Email</label>
-                  <input id="email" name="email" type="email" required placeholder="you@company.com" />
-                </div>
-
-                <div class="field">
-                  <label class="field-label" for="phone">Phone</label>
-                  <input id="phone" name="phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="(555) 555-5555" />
-                  <span class="field-hint">For verification only — never shared.</span>
-                </div>
-
-                <div class="field">
-                  <label class="field-label" for="location">Location</label>
-                  <input id="location" name="location" type="text" required placeholder="City, State" />
-                </div>
-
-                <div class="field">
-                  <label class="field-label" for="companySize">Team size</label>
-                  <select id="companySize" name="companySize" required>
-                    <option value="">Select</option>
-                    <option value="1-10">1 – 10</option>
-                    <option value="11-25">11 – 25</option>
-                    <option value="26-50">26 – 50</option>
-                    <option value="51-100">51 – 100</option>
-                    <option value="100+">100+</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <div class="nav-footer">
-              <p class="nav-hint">All fields required unless noted.</p>
-              <div class="nav-buttons">
-                <button type="button" class="btn-primary" onclick="goStep(2)">Continue</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- STEP 2: Scope -->
-          <div class="step-panel" data-panel="2">
-            <div class="card-body">
-              <div class="step-header">
-                <h2 class="step-title">What do you need?</h2>
-                <p class="step-sub">Select everything that applies.</p>
-              </div>
-
-              <div class="services-grid">
-                <label class="svc-card">
-                  <input type="checkbox" name="help_with" value="new_office_network">
-                  <div class="svc-ui">
-                    <span class="svc-check"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
-                    <span class="svc-name">New office network</span>
-                    <span class="svc-desc">Design + install from scratch</span>
-                  </div>
-                </label>
-
-                <label class="svc-card">
-                  <input type="checkbox" name="help_with" value="upgrade_existing_network">
-                  <div class="svc-ui">
-                    <span class="svc-check"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
-                    <span class="svc-name">Upgrade existing</span>
-                    <span class="svc-desc">Stability, speed, segmentation</span>
-                  </div>
-                </label>
-
-                <label class="svc-card">
-                  <input type="checkbox" name="help_with" value="wifi_aps">
-                  <div class="svc-ui">
-                    <span class="svc-check"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
-                    <span class="svc-name">Wi-Fi / APs</span>
-                    <span class="svc-desc">Coverage, roaming, tuning</span>
-                  </div>
-                </label>
-
-                <label class="svc-card">
-                  <input type="checkbox" name="help_with" value="nas_file_server">
-                  <div class="svc-ui">
-                    <span class="svc-check"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
-                    <span class="svc-name">NAS / File server</span>
-                    <span class="svc-desc">Storage, shares, backups</span>
-                  </div>
-                </label>
-
-                <label class="svc-card">
-                  <input type="checkbox" name="help_with" value="firewall_security">
-                  <div class="svc-ui">
-                    <span class="svc-check"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
-                    <span class="svc-name">Firewall / Security</span>
-                    <span class="svc-desc">Rules, VPN, hardening</span>
-                  </div>
-                </label>
-
-                <label class="svc-card">
-                  <input type="checkbox" name="help_with" value="ongoing_support">
-                  <div class="svc-ui">
-                    <span class="svc-check"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
-                    <span class="svc-name">Ongoing support</span>
-                    <span class="svc-desc">Continued admin + membership</span>
-                  </div>
-                </label>
-
-                <label class="svc-card">
-                  <input type="checkbox" name="help_with" value="other">
-                  <div class="svc-ui">
-                    <span class="svc-check"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
-                    <span class="svc-name">Other</span>
-                    <span class="svc-desc">Describe in step 3</span>
-                  </div>
-                </label>
-              </div>
-            </div>
-
-            <div class="nav-footer">
-              <p class="nav-hint">Pick at least one to continue.</p>
-              <div class="nav-buttons">
-                <button type="button" class="btn-ghost" onclick="goStep(1)">Back</button>
-                <button type="button" class="btn-primary" onclick="goStep(3)">Continue</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- STEP 3: Details -->
-          <div class="step-panel" data-panel="3">
-            <div class="card-body">
-              <div class="step-header">
-                <h2 class="step-title">Tell me more</h2>
-                <p class="step-sub">Budget, timeline, and anything else that helps me scope this.</p>
-              </div>
-
-              <div class="fields">
-                <div class="field full">
-                  <label class="field-label" for="goals">What should your network do?</label>
-                  <textarea id="goals" name="goals" required placeholder='Example: "Support 20 staff, separate guest Wi-Fi, file storage with backups, room to grow."'></textarea>
-                </div>
-
-                <div class="field">
-                  <label class="field-label" for="budget">Budget range (USD)</label>
-                  <select id="budget" name="budget" required>
-                    <option value="">Select</option>
-                    <option value="under-2000">Under $2,000</option>
-                    <option value="2000-5000">$2,000 – $5,000</option>
-                    <option value="5000-10000">$5,000 – $10,000</option>
-                    <option value="10000+">$10,000+</option>
-                    <option value="unsure">Not sure yet</option>
-                  </select>
-                </div>
-
-                <div class="field">
-                  <label class="field-label" for="timeline">Timeline</label>
-                  <select id="timeline" name="timeline" required>
-                    <option value="">Select</option>
-                    <option value="asap">ASAP</option>
-                    <option value="30-days">Within 30 days</option>
-                    <option value="60-90-days">60 – 90 days</option>
-                    <option value="planning">Still exploring</option>
-                  </select>
-                </div>
-
-                <div class="field full">
-                  <label class="field-label" for="currentSetup">Current setup <span style="color:var(--text-faint); text-transform:none; letter-spacing:0; font-weight:400;">(optional)</span></label>
-                  <textarea id="currentSetup" name="currentSetup" placeholder="Existing gear, cabling, racks, ISP equipment, known pain points..."></textarea>
-                </div>
-
-                <div class="field full">
-                  <label class="field-label" for="extraNotes">Anything else <span style="color:var(--text-faint); text-transform:none; letter-spacing:0; font-weight:400;">(optional)</span></label>
-                  <textarea id="extraNotes" name="extraNotes" placeholder="Access restrictions, building requirements, existing quotes..."></textarea>
-                </div>
-              </div>
-
-              <!-- Cloudflare Turnstile CAPTCHA — TEST KEY, replace with real site key from Cloudflare Dashboard -->
-              <div class="cf-turnstile" data-sitekey="0x4AAAAAAC1o4UuVJmbO1jR2" data-theme="dark" data-callback="onTurnstileSuccess" data-expired-callback="onTurnstileExpired" style="margin-top:1rem;"></div>
-
-              <div id="sns-message" class="msg error"></div>
-            </div>
-
-            <div class="nav-footer">
-              <p class="nav-hint">By submitting, you agree to be contacted by email about this inquiry and to receive a text message with a one-time verification code (message and data rates may apply). See the <a href="/resources/policies/#collect" style="color:inherit;text-decoration:underline">privacy policy</a>.</p>
-              <div class="nav-buttons">
-                <button type="button" class="btn-ghost" onclick="goStep(2)">Back</button>
-                <button id="submitBtn" type="submit" class="btn-primary">Send inquiry</button>
-              </div>
-            </div>
-          </div>
-
-        </form>
-      </div>
-
-      <p class="page-foot">&copy; 2026 Saku Network Solutions</p>
     </div>
+    <table class="rev" aria-label="Page revision">
+      <tr><th scope="row">Sheet</th><td>Inquiry</td></tr>
+      <tr><th scope="row">Revised</th><td>2026-12-18</td></tr>
+      <tr><th scope="row">&copy;</th><td>2026 Saku Network Solutions</td></tr>
+    </table>
   </div>
+  <div class="wordmark" aria-hidden="true"><span>Saku</span></div>
+</footer>
 
-  <!-- Toasts -->
-  <div class="toasts" id="toasts" aria-live="polite"></div>
+<!-- Toasts -->
+<div class="toasts p-toasts" id="toasts" aria-live="polite"></div>
 
-  <!-- OTP Modal -->
-  <div id="otpModal" class="otp-overlay" aria-hidden="true">
-    <div class="otp-card" role="dialog" aria-modal="true" aria-labelledby="otpTitle">
-      <h2 id="otpTitle" class="otp-title">Verify your phone</h2>
-      <p class="otp-sub">A 6-digit code was sent to your phone. Enter it below to submit your inquiry.</p>
+<!-- OTP Modal -->
+<div id="otpModal" class="otp-overlay p-modal p-modal--toggle p-modal--sheet" aria-hidden="true">
+  <div class="otp-card p-modal__card" role="dialog" aria-modal="true" aria-labelledby="otpTitle" aria-describedby="otpSub">
+    <div class="p-modal__head">
+      <h2 id="otpTitle" class="p-modal__title">Verify your phone</h2>
+    </div>
+    <div class="p-modal__body">
+      <p id="otpSub" class="otp-sub">A 6-digit code was sent to your phone. Enter it below to submit your inquiry.</p>
       <div id="otpMsg" class="otp-msg"></div>
-      <input id="otpCode" class="otp-code-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" placeholder="000000" aria-label="Verification code" style="width:100%; font-family:var(--font-display); background:rgba(8,5,28,0.7); border:1px solid var(--border-input); border-radius:14px; padding:0.85rem 1rem; color:var(--text); outline:none;" />
-      <div class="otp-actions">
-        <button id="otpCancel" type="button" class="btn-ghost">Cancel</button>
-        <button id="otpVerify" type="button" class="btn-primary">Verify &amp; send</button>
+      <div class="p-field">
+        <label class="p-label" for="otpCode">Verification code</label>
+        <input id="otpCode" class="p-input p-input--code otp-code-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" placeholder="000000" />
       </div>
-      <button id="otpResend" type="button" class="otp-resend">Resend code</button>
+      <p class="otp-resend-row">No text yet? <button id="otpResend" type="button" class="p-link otp-resend">Resend code</button></p>
+    </div>
+    <div class="p-modal__foot">
+      <button id="otpCancel" type="button" class="p-btn">Cancel</button>
+      <button id="otpVerify" type="button" class="p-btn p-btn--primary">Verify &amp; send</button>
     </div>
   </div>
+</div>
 
-  <script src="/assets/js/sns-inquiry-steps.js"></script>
+<script src="/assets/js/sns-inquiry-steps.js"></script>
 
-  <script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
-  <script type="module" src="/assets/js/sns-inquiry-app.js"></script>
+<script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
+<script type="module" src="/assets/js/sns-inquiry-app.js"></script>
+<script src="/assets/site/site.js"></script>
 </body>
 </html>

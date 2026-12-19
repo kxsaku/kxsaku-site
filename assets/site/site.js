@@ -5,7 +5,9 @@
   var doc = document.documentElement;
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var fine = window.matchMedia("(pointer: fine)").matches;
-  doc.classList.add("motion");
+  // portal and admin pages (html.p-portal) only take the ground: no reveals, run, smooth scroll or page glide
+  var portal = doc.classList.contains("p-portal");
+  if (!portal) doc.classList.add("motion");
 
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
@@ -115,7 +117,7 @@
     function size() {
       var w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
       // a soft field: about one shader pixel per 1.5 screen pixels is plenty; the grain sits on top at full resolution
-      var k = Math.min(1, Math.sqrt(900000 / (w * h)));
+      var k = Math.min(1, Math.sqrt((portal ? 420000 : 900000) / (w * h)));   // the portal stays open for long: lighter
       var cw = Math.max(2, Math.round(w * k)), ch = Math.max(2, Math.round(h * k));
       if (cv.width !== cw) cv.width = cw;
       if (cv.height !== ch) cv.height = ch;
@@ -195,12 +197,14 @@
     var lastF = 0;
     (function tick(ts) {
       requestAnimationFrame(tick);
-      if (document.hidden || ts - lastF < 31) return;
+      if (document.hidden || ts - lastF < (portal ? 62 : 31)) return;
       lastF = ts;
       var t = flowTime();
       flows.forEach(function (fl) { if (fl.live()) fl.draw(t); });
     })(0);
   }
+
+  if (portal) return;
 
   /* ---------------- smooth wheel scrolling ---------------- */
   var lenis = null;

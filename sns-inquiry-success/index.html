@@ -1,78 +1,84 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="p-portal">
 <head>
-  <meta charset="UTF-8" />
-  <title>SNS · Inquiry Sent</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <script src="/assets/js/redirect.js" data-mobile-path="/sns-inquiry-success/mobile.html" data-breakpoint="820"></script>
-
-  <link rel="stylesheet" href="/styles.css" />
-  <style>
-    /* Page-specific: Success page layout */
-    .page-shell {
-      min-height: 100vh;
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 2rem 1rem;
-    }
-
-    /* Page-specific: Success card styling */
-    .sns-success-card {
-      max-width: 520px;
-      width: 100%;
-      background: var(--color-surface-card);
-      border-radius: 30px;
-      border: 1px solid var(--color-border-card);
-      padding: 2.25rem 2rem 2.4rem;
-      text-align: center;
-      box-shadow: var(--shadow-xl);
-    }
-    .sns-success-card h1 {
-      font-size: 1.7rem;
-      margin-bottom: 0.5rem;
-      color: var(--color-text-primary);
-    }
-    .sns-success-card p {
-      font-size: 0.95rem;
-      color: var(--color-text-sub);
-      margin-bottom: 1.5rem;
-    }
-    .sns-success-card a {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: var(--radius-pill);
-      padding: 0.75rem 1.6rem;
-      font-size: 0.85rem;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      text-decoration: none;
-      background-image: linear-gradient(135deg, #b659ff, #6a7bff);
-      color: #fff;
-      box-shadow: var(--shadow-md);
-      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
-    }
-    .sns-success-card a:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-lg);
-      filter: brightness(1.05);
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inquiry sent | Saku Network Solutions</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b1c1d">
+<meta name="color-scheme" content="light only">
+<meta name="darkreader-lock">
+<script src="/assets/js/redirect.js" data-mobile-path="/sns-inquiry-success/mobile.html" data-breakpoint="820"></script>
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>html{background:#1c1e1f}body{visibility:hidden}html.nocss body{visibility:visible}</style>
+<link rel="stylesheet" href="/assets/site/site.css" onerror="document.documentElement.classList.add('nocss')">
+<link rel="stylesheet" href="/assets/site/portal.css">
+<link rel="stylesheet" href="/assets/site/portal/inquiry.css">
 </head>
 <body>
-  <div class="page-shell">
-    <div class="sns-success-card">
-      <h1>Inquiry successfully sent</h1>
-      <p>
-        Thank you for reaching out to Saku Network Solutions. I have received
-        your details and will review your inquiry as soon as possible.
-      </p>
-      <a href="/sns/index.html">Back to Saku Network Solutions</a>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="/home/" aria-label="Saku Network Solutions, home">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+  <rect x="2.5" y="2.5" width="35" height="35" rx="5"/>
+  <path d="M20 20 23.5 11.5M20 20l-7-4.5M20 20l8 3M20 20l-6 7.5M20 20l5.5 7"/>
+  <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
+  <circle cx="24.5" cy="9.5" r="2.4"/><circle cx="11" cy="15" r="2.4"/><circle cx="30" cy="23.5" r="2.4"/>
+  <circle cx="12.5" cy="29.5" r="2.4"/><circle cx="27" cy="29" r="2.4"/>
+</svg>
+      <span class="brand-name">Saku Network Solutions<small>Business network setup and support</small></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a class="tape" href="/home/">Home</a>
+      <a class="tape" href="/sns/">Services</a>
+      <a class="tape" href="/credibility/">Credibility</a>
+      <a class="tape" href="/resources/">Resources</a>
+      <a class="tape" href="/contact/">Contact</a>
+      <a class="tape login" href="/sns-login/">Client login</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="iq-done">
+  <div class="wrap">
+    <div class="p-panel iq-done-card" role="status" aria-live="polite">
+      <div class="p-panel__body">
+        <h1>Inquiry successfully sent</h1>
+        <p>Thank you for reaching out to Saku Network Solutions. I have received your details and will review your inquiry as soon as possible.</p>
+        <p>Replies come within 1&#8211;3 business days, by email.</p>
+        <div class="iq-buttons">
+          <a class="p-btn p-btn--primary" href="/sns/index.html">Back to Saku Network Solutions</a>
+        </div>
+      </div>
     </div>
   </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <strong>Saku Network Solutions</strong>
+      <nav aria-label="Footer">
+        <a href="/sns-inquiry/">Start an inquiry</a>
+        <a href="/sns/">Services</a>
+        <a href="/credibility/">Credibility</a>
+        <a href="/resources/">Terms</a>
+        <a href="/resources/policies/">Policies</a>
+        <a href="/contact/">Contact</a>
+        <a href="/sns-login/">Client login</a>
+        <a class="admin" href="/sns-admin/">Admin login</a>
+      </nav>
+    </div>
+    <table class="rev" aria-label="Page revision">
+      <tr><th scope="row">Sheet</th><td>Inquiry sent</td></tr>
+      <tr><th scope="row">Revised</th><td>2026-12-18</td></tr>
+      <tr><th scope="row">&copy;</th><td>2026 Saku Network Solutions</td></tr>
+    </table>
+  </div>
+  <div class="wordmark" aria-hidden="true"><span>Saku</span></div>
+</footer>
+<script src="/assets/site/site.js"></script>
 </body>
 </html>
-

@@ -1,6 +1,6 @@
 /* Saku Network Solutions: public site system (Dec 2026).
-   Used only by /home/, /sns/, /credibility/, /resources/, /contact/.
-   The portal pages keep /styles.css. */
+   Used by the public pages (/home/, /sns/, /credibility/, /resources/, /contact/) and, with
+   /assets/site/portal.css loaded after it, by the client portal and admin pages. */
 
 @font-face{
   font-family:"Overpass";
@@ -37,6 +37,10 @@
   --ink:#e9e4da;
   --ink-2:#b5ad9f;
   --rule:rgba(233,228,218,.14);
+  /* the same three on paper (light surfaces); the "paper" block at the end and portal.css use these */
+  --paper-ink:#17130e;
+  --paper-ink-2:#3d3326;
+  --paper-rule:rgba(23,19,14,.16);
 
   /* cable: each colour has one job */
   --cat6:#1f5bd0;           /* action */
@@ -1036,7 +1040,7 @@ html.motion:not(.returning) .shot img{ animation:shot-in 1.8s var(--glide) both;
 
 /* ---------- paper: anything printed or taped onto the board reads dark-on-light ---------- */
 .tape,.btn--plain,.plate,.creds,.panel,.prices,.faq details,.photo,.sheet-meta,.doc,.rev,.stp-art,.tier:not(.tier--main),.in-short,.aside-plate,.standards,.terms .doc,.cmp{
-  --ink:#17130e; --ink-2:#3d3326; --rule:rgba(23,19,14,.16); color:var(--ink);
+  --ink:var(--paper-ink); --ink-2:var(--paper-ink-2); --rule:var(--paper-rule); color:var(--ink);
 }
 .tape--ink{ background:var(--black); color:var(--plate); box-shadow:0 0 0 1px rgba(233,228,218,.16), 0 3px 6px -2px rgba(0,0,0,.5); }
 .nav .login{ --ink:#e9e4da; color:var(--ink); box-shadow:inset 0 0 0 2px rgba(233,228,218,.7); }
