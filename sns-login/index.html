@@ -1,120 +1,113 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="p-portal">
 <head>
-  <meta charset="UTF-8" />
-  <title>SNS · Client Login</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com https://challenges.cloudflare.com;" />
-  <link rel="stylesheet" href="/styles.css" />
-  <!-- Cloudflare Turnstile CAPTCHA -->
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-  <script src="/assets/js/redirect.js" data-mobile-path="/sns-login/mobile.html" data-breakpoint="820"></script>
-
-  <style>
-    /* Page-specific layout */
-    .wrap{ max-width: 980px; padding: 2.5rem 1rem 4rem; }
-    .topbar{ display:flex; justify-content:space-between; align-items:center; gap:1rem; }
-    .brand{ display:flex; align-items:center; gap:.75rem; text-decoration:none; color:var(--color-text-primary); }
-    .brand strong{ letter-spacing:.18em; text-transform:uppercase; font-size: .95rem; }
-
-    /* Login card structure */
-    .login-card{
-      margin-top: 2rem;
-      background: rgba(10, 6, 24, .55);
-      border: 1px solid rgba(180,150,255,.22);
-      border-radius: 18px;
-      box-shadow: 0 18px 70px rgba(0,0,0,.55);
-      overflow:hidden;
-      width: 100%;
-      max-width: 100%;
-      padding: 0;
-    }
-    .card-h{
-      padding: 1.4rem 1.4rem 1rem;
-      border-bottom: 1px solid rgba(180,150,255,.12);
-    }
-    .card-h h1{ margin:0; font-size: 1.05rem; letter-spacing:.18em; text-transform:uppercase; }
-    .card-h p{ margin:.55rem 0 0; color: var(--color-text-muted); }
-    .card-b{ padding: 1.4rem; display:grid; gap: .9rem; }
-
-    /* Form fields */
-    label{ font-size:.78rem; letter-spacing:.16em; text-transform:uppercase; color: rgba(244,240,255,.75); }
-    input{
-      width:100%;
-      max-width: 100%;
-      padding: .9rem 1rem;
-      border-radius: 14px;
-      border: 1px solid var(--color-border-input);
-      background: var(--color-surface-input);
-      color: var(--color-text-primary);
-      outline:none;
-    }
-    input:focus{ border-color: rgba(200,170,255,.6); }
-    .form-row{ display:grid; grid-template-columns: 1fr; gap:.4rem; }
-    .form-row > * { min-width: 0; }
-    .actions{ display:flex; gap:.8rem; align-items:center; justify-content:flex-end; margin-top:.4rem; flex-wrap:wrap; }
-
-    /* Message box */
-    .msg{
-      display:none;
-      padding:.9rem 1rem;
-      border-radius: 14px;
-      border: 1px solid rgba(255,120,170,.35);
-      background: rgba(60,0,30,.25);
-      color:#ffd6e6;
-    }
-
-    /* Muted link */
-    .muted-link{
-      color: rgba(200,170,255,.85);
-      text-decoration:none;
-      font-weight:700;
-      letter-spacing:.10em;
-      text-transform:uppercase;
-      font-size:.75rem;
-    }
-    .muted-link:hover{ text-decoration:underline; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Client login | Saku Network Solutions</title>
+<meta name="description" content="Client login for Saku Network Solutions: your dashboard and subscription.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com https://challenges.cloudflare.com;" />
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b1c1d">
+<meta name="color-scheme" content="light only">
+<meta name="darkreader-lock">
+<script src="/assets/js/redirect.js" data-mobile-path="/sns-login/mobile.html" data-breakpoint="820"></script>
+<!-- Cloudflare Turnstile CAPTCHA -->
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+<!-- no unstyled flash: the body stays hidden until site.css shows it; if site.css never arrives it shows after 3 s
+     (the page CSP blocks the onerror fallback the public pages use) -->
+<style>html{background:#1c1e1f}body{visibility:hidden;animation:nocss 0s 3s forwards}@keyframes nocss{to{visibility:visible}}</style>
+<link rel="stylesheet" href="/assets/site/site.css">
+<link rel="stylesheet" href="/assets/site/portal.css">
+<link rel="stylesheet" href="/assets/site/portal/auth.css">
 </head>
 <body>
-  <div class="wrap">
-    <div class="topbar">
-      <a class="brand" href="/sns/">
-        <strong>Saku Network Solutions</strong>
-      </a>
-      <a class="btn" href="/sns/">Back</a>
-    </div>
-
-    <div class="login-card">
-      <div class="card-h">
-        <h1>Client Login</h1>
-        <p>Log in to view your dashboard and subscription.</p>
-      </div>
-      <div class="card-b">
-        <div id="msg" class="msg"></div>
-
-        <div class="form-row">
-          <label for="email">Email</label>
-          <input id="email" type="email" autocomplete="email" placeholder="you@domain.com" />
-        </div>
-
-        <div class="form-row">
-          <label for="password">Password</label>
-          <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" />
-        </div>
-
-        <!-- Cloudflare Turnstile CAPTCHA — TEST KEY, replace with real site key from Cloudflare Dashboard -->
-        <div class="cf-turnstile" data-sitekey="0x4AAAAAAC1o4UuVJmbO1jR2" data-theme="dark" data-callback="onTurnstileSuccess" data-expired-callback="onTurnstileExpired"></div>
-
-        <div class="actions">
-          <a class="muted-link" href="/sns-portal-invite/">Have an invite?</a>
-          <button id="loginBtn" class="btn btn-primary">Login</button>
-        </div>
-      </div>
-    </div>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="/home/" aria-label="Saku Network Solutions, home">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+  <rect x="2.5" y="2.5" width="35" height="35" rx="5"/>
+  <path d="M20 20 23.5 11.5M20 20l-7-4.5M20 20l8 3M20 20l-6 7.5M20 20l5.5 7"/>
+  <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
+  <circle cx="24.5" cy="9.5" r="2.4"/><circle cx="11" cy="15" r="2.4"/><circle cx="30" cy="23.5" r="2.4"/>
+  <circle cx="12.5" cy="29.5" r="2.4"/><circle cx="27" cy="29" r="2.4"/>
+</svg>
+      <span class="brand-name">Saku Network Solutions<small>Business network setup and support</small></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a class="tape" href="/home/">Home</a>
+      <a class="tape" href="/sns/">Services</a>
+      <a class="tape" href="/credibility/">Credibility</a>
+      <a class="tape" href="/resources/">Resources</a>
+      <a class="tape" href="/contact/">Contact</a>
+      <a class="tape login" href="/sns-login/" aria-current="page">Client login</a>
+    </nav>
   </div>
+</header>
 
-  <script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
-  <script type="module" src="/assets/js/sns-login-app.js"></script>
+<main id="main" class="p-auth au-auth">
+  <div class="au-auth__inner">
+    <div class="p-auth__card au-card">
+      <div class="p-auth__head">
+        <h1 class="p-auth__title">Client login</h1>
+        <p class="p-auth__sub">Log in to see your dashboard and subscription.</p>
+      </div>
+      <div class="p-auth__body">
+        <div id="msg" class="msg" role="alert"></div>
+
+        <div class="p-field">
+          <label class="p-label" for="email">Email</label>
+          <input class="p-input" id="email" type="email" autocomplete="email" placeholder="you@company.com" />
+        </div>
+
+        <div class="p-field">
+          <label class="p-label" for="password">Password</label>
+          <input class="p-input" id="password" type="password" autocomplete="current-password" />
+        </div>
+
+        <!-- Cloudflare Turnstile CAPTCHA -->
+        <div class="p-captcha au-captcha">
+          <div class="cf-turnstile" data-sitekey="0x4AAAAAAC1o4UuVJmbO1jR2" data-theme="light" data-callback="onTurnstileSuccess" data-expired-callback="onTurnstileExpired"></div>
+        </div>
+
+        <div class="p-auth__foot au-foot">
+          <a class="au-link" href="/sns-portal-invite/">Have an invite?</a>
+          <button id="loginBtn" class="p-btn p-btn--primary p-btn--async" type="button">Log in</button>
+        </div>
+      </div>
+    </div>
+    <p class="au-after">Not a client yet? <a href="/sns-inquiry/">Start an inquiry</a>.</p>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <strong>Saku Network Solutions</strong>
+      <nav aria-label="Footer">
+        <a href="/sns-inquiry/">Start an inquiry</a>
+        <a href="/sns/">Services</a>
+        <a href="/credibility/">Credibility</a>
+        <a href="/resources/">Terms</a>
+        <a href="/resources/policies/">Policies</a>
+        <a href="/contact/">Contact</a>
+        <a href="/sns-login/" aria-current="page">Client login</a>
+        <a class="admin" href="/sns-admin/">Admin login</a>
+      </nav>
+    </div>
+    <table class="rev" aria-label="Page revision">
+      <tr><th scope="row">Sheet</th><td>Client login</td></tr>
+      <tr><th scope="row">Revised</th><td>2026-12-19</td></tr>
+      <tr><th scope="row">&copy;</th><td>2026 Saku Network Solutions</td></tr>
+    </table>
+  </div>
+  <div class="wordmark" aria-hidden="true"><span>Saku</span></div>
+</footer>
+
+<script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
+<script type="module" src="/assets/js/sns-login-app.js"></script>
+<script src="/assets/site/site.js"></script>
 </body>
 </html>

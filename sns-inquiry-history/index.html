@@ -1,187 +1,99 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="p-portal">
 <head>
-  <meta charset="UTF-8" />
-  <title>SNS · Inquiry History</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com;" />
-  <script src="/assets/js/redirect.js" data-mobile-path="/sns-inquiry-history/mobile.html" data-breakpoint="820"></script>
-
-  <link rel="stylesheet" href="/styles.css" />
-  <style>
-    /* Page-specific: wrap override for narrower max-width */
-    .wrap { max-width: 1100px; padding: 3rem 1rem 4rem; min-height: 100vh; }
-
-    /* Page-specific: enhanced background */
-    body {
-      background:
-        radial-gradient(1100px 420px at 50% -120px, rgba(120,95,255,.35), transparent 60%),
-        radial-gradient(900px 520px at 20% 10%, rgba(70,35,160,.30), transparent 55%),
-        var(--color-bg-gradient);
-    }
-
-    /* Page-specific: button row layout */
-    .btnrow { display: flex; gap: .7rem; align-items: center; }
-
-    /* Page-specific: banner section */
-    .banner { padding: 1rem 1.25rem; border-bottom: 1px solid var(--color-border-subtle); }
-
-    /* Page-specific: warning message */
-    .warn {
-      margin: 1rem 1.25rem;
-      padding: .9rem 1rem;
-      border-radius: var(--radius-sm);
-      border: 1px solid rgba(255, 80, 160, .35);
-      background: rgba(255, 70, 140, .10);
-      color: #ffd7ea;
-      display: none;
-    }
-
-    /* Page-specific: table wrapper */
-    .tablewrap { padding: 1.1rem 1.25rem 1.25rem; }
-
-    /* Page-specific: table styling with row separation */
-    table { border-collapse: separate; border-spacing: 0 10px; }
-    td {
-      padding: .9rem .8rem;
-      background: rgba(255,255,255,.05);
-      border-top: 1px solid rgba(255,255,255,.10);
-      border-bottom: 1px solid rgba(255,255,255,.10);
-    }
-    tr td:first-child {
-      border-left: 1px solid rgba(255,255,255,.10);
-      border-top-left-radius: var(--radius-sm);
-      border-bottom-left-radius: var(--radius-sm);
-    }
-    tr td:last-child {
-      border-right: 1px solid rgba(255,255,255,.10);
-      border-top-right-radius: var(--radius-sm);
-      border-bottom-right-radius: var(--radius-sm);
-    }
-
-    /* Page-specific: empty state */
-    .empty { padding: 2rem 1.25rem; opacity: .85; display: none; }
-
-    /* Page-specific: entrance animations */
-    @keyframes snsFadeUp {
-      from { opacity: 0; transform: translateY(10px); filter: blur(2px); }
-      to   { opacity: 1; transform: translateY(0);   filter: blur(0); }
-    }
-    @keyframes snsSheen {
-      0%   { transform: translateX(-35%) rotate(12deg); opacity: 0; }
-      20%  { opacity: .10; }
-      60%  { opacity: .08; }
-      100% { transform: translateX(140%) rotate(12deg); opacity: 0; }
-    }
-    .sns-anim-1 { animation: snsFadeUp .55s ease-out both; }
-    .sns-anim-2 { animation: snsFadeUp .65s ease-out both; animation-delay: .06s; }
-
-    /* Page-specific: enhanced card with glow and sheen */
-    .sns-card {
-      position: relative;
-      background: linear-gradient(180deg, rgba(12,8,36,.70), rgba(8,5,28,.50));
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-lg);
-      backdrop-filter: blur(16px);
-      overflow: hidden;
-    }
-    .sns-card::before {
-      content: "";
-      position: absolute;
-      inset: -2px;
-      background: radial-gradient(520px 220px at 18% 0%, var(--glow-accent), transparent 55%);
-      pointer-events: none;
-      opacity: .9;
-    }
-    .sns-card::after {
-      content: "";
-      position: absolute;
-      top: -30%;
-      left: -60%;
-      width: 50%;
-      height: 160%;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,.10), transparent);
-      transform: rotate(12deg);
-      animation: snsSheen 7.5s ease-in-out infinite;
-      pointer-events: none;
-      opacity: .08;
-    }
-    .sns-card > * { position: relative; z-index: 1; }
-
-    /* Page-specific: row hover effect */
-    .sns-row {
-      transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease, background .12s ease;
-      border-radius: var(--radius-sm);
-    }
-    .sns-row:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 14px 34px rgba(0,0,0,.28);
-    }
-
-    /* Page-specific: dashboard-style buttons */
-    .sns-btn {
-      padding: 12px 14px;
-      border-radius: var(--radius-sm);
-      border: 1px solid rgba(160,150,255,.32);
-      background: linear-gradient(180deg, rgba(140,125,255,.22), rgba(110,95,255,.10));
-      color: var(--color-text-primary);
-      cursor: pointer;
-      font-weight: 700;
-      letter-spacing: .10em;
-      text-transform: uppercase;
-      font-size: 12px;
-      transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
-      box-shadow: var(--shadow-sm);
-    }
-    .sns-btn:hover {
-      transform: translateY(-1px);
-      border-color: rgba(190,180,255,.45);
-      box-shadow: 0 14px 34px rgba(0,0,0,.28);
-    }
-    .sns-btn:active { transform: translateY(0); }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inquiry history | Saku Network Solutions</title>
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com;" />
+<meta name="theme-color" content="#1b1c1d">
+<meta name="color-scheme" content="light only">
+<meta name="darkreader-lock">
+<script src="/assets/js/redirect.js" data-mobile-path="/sns-inquiry-history/mobile.html" data-breakpoint="820"></script>
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+<!-- no unstyled flash: the body stays hidden until site.css shows it; if site.css never arrives it shows after 3 s
+     (the page CSP blocks the onerror fallback the public pages use) -->
+<style>html{background:#1c1e1f}body{visibility:hidden;animation:nocss 0s 3s forwards}@keyframes nocss{to{visibility:visible}}</style>
+<link rel="stylesheet" href="/assets/site/site.css">
+<link rel="stylesheet" href="/assets/site/portal.css">
+<link rel="stylesheet" href="/assets/site/portal/inquiry-history.css">
 </head>
-
 <body>
-  <div class="wrap">
-    <div class="toprow sns-anim-1">
-      <div>
-        <h1>INQUIRY HISTORY</h1>
-        <div id="who" class="sub">Loading…</div>
-      </div>
-      <div class="btnrow">
-        <button id="backBtn" class="btn sns-btn">Back to Dashboard</button>
-        <button id="logoutBtn" class="btn sns-btn">Logout</button>
-      </div>
+<a class="skip" href="#main">Skip to content</a>
+<header class="p-top p-top--nav-keep">
+  <div class="p-top__row">
+    <a class="p-brand" href="/home/" aria-label="Saku Network Solutions, home">
+      <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+        <rect x="2.5" y="2.5" width="35" height="35" rx="5"/>
+        <path d="M20 20 23.5 11.5M20 20l-7-4.5M20 20l8 3M20 20l-6 7.5M20 20l5.5 7"/>
+        <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
+        <circle cx="24.5" cy="9.5" r="2.4"/><circle cx="11" cy="15" r="2.4"/><circle cx="30" cy="23.5" r="2.4"/>
+        <circle cx="12.5" cy="29.5" r="2.4"/><circle cx="27" cy="29" r="2.4"/>
+      </svg>
+      <span class="p-brand__name">Saku Network Solutions<small>Client portal</small></span>
+    </a>
+    <nav class="p-top__nav" aria-label="Client portal">
+      <a href="/sns-dashboard/">Dashboard</a>
+      <a href="/sns-inquiry-history/" aria-current="page">Inquiry history</a>
+    </nav>
+    <div class="p-top__actions">
+      <span id="who" class="p-who">Loading&#8230;</span>
+      <button id="logoutBtn" class="p-btn p-btn--sm" type="button">Log out</button>
     </div>
+  </div>
+</header>
 
-    <div class="card sns-card sns-anim-2">
-      <div class="banner">
-        <div class="sub">All inquiries created under your account email. Newest first.</div>
-      </div>
-
-      <div id="warn" class="warn"></div>
-
-      <div class="tablewrap">
-        <table>
-          <thead>
-            <tr>
-              <th style="width:170px;">Date</th>
-              <th style="width:150px;">Work Order</th>
-              <th>Services</th>
-              <th style="width:160px;">Status</th>
-            </tr>
-          </thead>
-          <tbody id="rows"></tbody>
-        </table>
-
-        <div id="empty" class="empty" style="display:none;">No inquiries found for your email yet.</div>
-      </div>
+<main id="main" class="p-shell hist">
+  <div class="p-head">
+    <div>
+      <h1 class="p-title">Inquiry history</h1>
+      <p class="p-sub">Every inquiry sent with your account email, newest first.</p>
+    </div>
+    <div class="p-head__actions">
+      <button id="backBtn" class="p-btn" type="button">Back to dashboard</button>
     </div>
   </div>
 
-  <script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
-  <script type="module" src="/assets/js/sns-inquiry-history-app.js"></script>
+  <section class="p-panel hist-panel" aria-labelledby="histTitle">
+    <h2 class="p-sr" id="histTitle">Your inquiries</h2>
+
+    <div id="warn" class="warn p-alert p-alert--error hist-warn" role="alert" style="display:none;"></div>
+
+    <div class="p-loading hist-loading" role="status"><span class="p-spin" aria-hidden="true"></span> Loading your inquiries</div>
+
+    <div class="p-table-wrap">
+      <table class="p-table p-table--stack">
+        <thead>
+          <tr>
+            <th scope="col" class="hist-col-date">Date</th>
+            <th scope="col" class="hist-col-wo">Work order</th>
+            <th scope="col">Services</th>
+            <th scope="col" class="hist-col-status">Status</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <div id="empty" class="empty p-empty" style="display:none;">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="9" width="28" height="22" rx="2"/><path d="M6 23h8l2 3h8l2-3h8"/></svg>
+      <p class="p-empty__title">No inquiries yet</p>
+      <p class="p-empty__text">Inquiries sent from the website with your account email show up here, with their work order number and status.</p>
+      <a class="p-btn p-btn--primary" href="/sns-inquiry/">Start an inquiry</a>
+    </div>
+  </section>
+</main>
+
+<footer class="p-foot">
+  <span>&copy; 2026 Saku Network Solutions</span>
+  <a href="/resources/policies/">Policies</a>
+  <a href="/resources/">Terms</a>
+  <a href="/contact/">Contact</a>
+</footer>
+
+<script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
+<script type="module" src="/assets/js/sns-inquiry-history-app.js"></script>
+<script src="/assets/site/site.js"></script>
 </body>
 </html>

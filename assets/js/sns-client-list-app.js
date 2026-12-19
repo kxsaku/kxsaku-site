@@ -83,12 +83,21 @@
       return "never";
     }
 
+    function catLabel(cat){
+      if (cat === "active") return "Active";
+      if (cat === "trialing") return "Trialing";
+      if (cat === "inactive") return "Inactive";
+      if (cat === "never") return "Never purchased";
+      const t = normalize(cat);
+      return t ? t.charAt(0).toUpperCase() + t.slice(1) : "Unknown";
+    }
+
     function statusTag(client){
       const cat = getCategory(client);
-      if (cat === "active")   return `<span class="tag"><span class="dot dot-green"></span>Active</span>`;
-      if (cat === "trialing") return `<span class="tag"><span class="dot dot-yellow"></span>Trialing</span>`;
-      if (cat === "inactive") return `<span class="tag"><span class="dot dot-red"></span>Inactive</span>`;
-      return `<span class="tag"><span class="dot dot-gray"></span>Never Purchased</span>`;
+      if (cat === "active")   return `<span class="p-chip p-chip--ok">Active</span>`;
+      if (cat === "trialing") return `<span class="p-chip p-chip--info">Trialing</span>`;
+      if (cat === "inactive") return `<span class="p-chip p-chip--warn">Inactive</span>`;
+      return `<span class="p-chip p-chip--muted">Never purchased</span>`;
     }
 
     async function callEdge(fnName, payload = {}){
@@ -140,7 +149,19 @@
         });
       }
 
-      rowsEl.innerHTML = list.map(c => {
+      if (!list.length){
+        rowsEl.innerHTML = allClients.length
+          ? `<tr class="adm-empty-row"><td colspan="5"><div class="p-empty">
+              <p class="p-empty__title">No clients match</p>
+              <p class="p-empty__text">Nobody fits this subscription filter${q ? " and search" : ""}. Choose All${q ? " or clear the search box" : ""}.</p>
+            </div></td></tr>`
+          : `<tr class="adm-empty-row"><td colspan="5"><div class="p-empty">
+              <p class="p-empty__title">No client accounts yet</p>
+              <p class="p-empty__text">Clients appear here once they accept an invite. Send invites from the Inquiries page.</p>
+            </div></td></tr>`;
+      }
+
+      if (list.length) rowsEl.innerHTML = list.map(c => {
         const p = c.profile || c;
         const id = p.user_id || c.user_id || "";
         const name = normalize(p.full_name) || normalize(p.name) || "—";
@@ -149,29 +170,29 @@
 
         return `
           <tr>
-            <td>${statusTag(c)}</td>
-            <td>${escapeHtml(name)}</td>
-            <td>${escapeHtml(biz)}</td>
-            <td>${escapeHtml(phone)}</td>
-            <td style="text-align:right;">
-              <button class="btn btn-primary" data-view="${escapeAttr(id)}">View</button>
+            <td data-label="Subscription">${statusTag(c)}</td>
+            <td data-label="Name" class="p-table__primary">${escapeHtml(name)}</td>
+            <td data-label="Business">${escapeHtml(biz)}</td>
+            <td data-label="Phone" class="p-nowrap">${escapeHtml(phone)}</td>
+            <td class="p-actions">
+              <button class="p-btn p-btn--sm" type="button" data-view="${escapeAttr(id)}">View details</button>
             </td>
           </tr>
         `;
       }).join("");
 
       summaryPill.textContent = `${list.length} client${list.length === 1 ? "" : "s"}`;
-      metaEl.textContent = allClients.length ? `Loaded ${allClients.length} total. Filter: ${currentFilter.toUpperCase()}` : "";
+      metaEl.textContent = allClients.length ? `${allClients.length} client${allClients.length === 1 ? "" : "s"} in total. Filter: ${currentFilter === "all" ? "All" : catLabel(currentFilter)}.` : "";
     }
 
     function openModal(client){
       selectedClientForCopy = client;
       const p = client.profile || client;
-      const cat = getCategory(client).toUpperCase();
-      const st = normalize(client?.subscription?.status).toUpperCase() || cat;
+      const cat = catLabel(getCategory(client));
+      const st = normalize(client?.subscription?.status) || cat;
 
       detailsTitle.textContent = "Client details";
-      detailsSub.textContent = `${normalize(p.full_name) || "Client"} · ${cat} (${st})`;
+      detailsSub.textContent = `${normalize(p.full_name) || "Client"} – ${cat}${normalize(client?.subscription?.status) ? ` (Stripe: ${st})` : ""}`;
 
       const sub = client.subscription || {};
       const fields = [
@@ -179,7 +200,7 @@
         ["Stripe status", normalize(sub.status) || "—"],
         ["Subscription started", fmtDate(sub.created_ts)],
         ["Next payment due", fmtDate(sub.current_period_end_ts)],
-        ["Total paid (lifetime)", fmtMoney(sub.total_paid_cents, sub.currency)],
+        ["Lifetime paid", fmtMoney(sub.total_paid_cents, sub.currency)],
         ["Subscription age", fmtAge(sub.created_ts)],
 
         ["Full name", normalize(p.full_name) || "—"],
@@ -194,14 +215,14 @@
         ["ZIP", normalize(p.zip) || "—"],
 
         ["User ID", normalize(p.user_id || client.user_id) || "—"],
-        ["Stripe customer id", normalize(sub.stripe_customer_id) || "—"],
-        ["Stripe subscription id", normalize(sub.stripe_subscription_id) || "—"],
+        ["Stripe customer ID", normalize(sub.stripe_customer_id) || "—"],
+        ["Stripe subscription ID", normalize(sub.stripe_subscription_id) || "—"],
       ];
 
       detailsGrid.innerHTML = fields.map(([k,v]) => `
-        <div class="kv">
-          <div class="k">${escapeHtml(k)}</div>
-          <div class="v">${escapeHtml(v)}</div>
+        <div>
+          <dt>${escapeHtml(k)}</dt>
+          <dd>${escapeHtml(v)}</dd>
         </div>
       `).join("");
 
@@ -238,7 +259,11 @@
     });
 
     document.querySelectorAll("[data-filter]").forEach(b => {
-      b.addEventListener("click", () => { currentFilter = b.getAttribute("data-filter"); render(); });
+      b.addEventListener("click", () => {
+        currentFilter = b.getAttribute("data-filter");
+        document.querySelectorAll("[data-filter]").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+        render();
+      });
     });
 
     searchBox.addEventListener("input", render);
@@ -257,7 +282,7 @@
         metaEl.textContent = `Last sync: ${new Date().toLocaleString()}`;
       }catch(e){
         metaEl.textContent = "";
-        showErr((e?.message || String(e)) + " — This page requires the Edge Function: admin-client-list.");
+        showErr("Could not load the client list (" + (e?.message || String(e)) + "). Use Refresh to try again.");
       }
     }
 

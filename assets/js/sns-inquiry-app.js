@@ -289,7 +289,7 @@ form.addEventListener("submit", async (e) => {
 
   } catch (err) {
     console.error("Submit failed:", err);
-    showMsg(`Failed: ${err?.message || "Unknown error"}`);
+    showMsg(`Not sent. ${err?.message || "Something went wrong; please try again."}`);
     toast("Not sent", err?.message || "Something went wrong.", "bad", 3500);
   } finally {
     isSubmitting = false;

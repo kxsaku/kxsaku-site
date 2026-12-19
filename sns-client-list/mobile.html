@@ -1,338 +1,172 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="p-portal">
 <head>
-  <meta charset="UTF-8" />
-  <title>SNS · Client List (Mobile)</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com;" />
-  <link rel="stylesheet" href="/styles.css" />
-
-  <style>
-    /* Page-specific variables */
-    :root {
-      --bg0: #03010b;
-      --bg1: #060214;
-      --ink: #f4f0ff;
-      --accent: #b37cff;
-      --ok: #6cffb0;
-      --warn: #ffd45a;
-      --bad: #ff6262;
-      --info: #7bb8ff;
-      --r-xl: 26px;
-      --shadow: 0 18px 50px rgba(0,0,0,.38);
-      --shadow2: 0 25px 90px rgba(0,0,0,.60);
-      --max: 720px;
-    }
-
-    /* Page-specific: custom background */
-    body {
-      background: radial-gradient(1200px 800px at 25% 20%, rgba(179,124,255,.18), transparent 60%),
-                  radial-gradient(900px 650px at 85% 10%, rgba(94,234,212,.10), transparent 55%),
-                  radial-gradient(1100px 900px at 70% 80%, rgba(249,115,226,.12), transparent 55%),
-                  linear-gradient(180deg, var(--bg1), var(--bg0));
-      overflow-x: hidden;
-    }
-
-    /* Page-specific: animated background layers */
-    .bg { position: fixed; inset: 0; z-index: -2; pointer-events: none; overflow: hidden; }
-    .bg .glow {
-      position: absolute;
-      inset: -25%;
-      background:
-        radial-gradient(circle at 20% 25%, rgba(179,124,255,.22), transparent 55%),
-        radial-gradient(circle at 85% 15%, rgba(94,234,212,.12), transparent 55%),
-        radial-gradient(circle at 60% 80%, rgba(249,115,226,.14), transparent 55%);
-      filter: blur(10px);
-      opacity: .9;
-      animation: glowFloat 16s ease-in-out infinite alternate;
-    }
-    @keyframes glowFloat { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(-18px, 12px, 0) scale(1.03); } }
-
-    .bg .lines {
-      position: absolute;
-      inset: 0;
-      background: repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0px, rgba(255,255,255,.05) 1px, transparent 1px, transparent 90px);
-      opacity: .14;
-      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
-      mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
-      animation: lineDrift 22s linear infinite;
-    }
-    @keyframes lineDrift { from { transform: translate3d(0,0,0); } to { transform: translate3d(-140px, 140px, 0); } }
-
-    /* Page-specific: wrap override for mobile */
-    .wrap { width: min(var(--max), calc(100% - 26px)); padding: 22px 0 80px; }
-
-    /* Page-specific: top header with animation */
-    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-    .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 12px 2px 8px; animation: fadeUp .55s ease both; }
-    .title { margin: 0; letter-spacing: .18em; text-transform: uppercase; font-size: 18px; line-height: 1.1; }
-    .subtitle { margin: .45rem 0 0; color: rgba(244,240,255,.72); font-size: 13px; }
-
-    /* Page-specific: pill size tweak */
-    .pill { padding: .52rem .82rem; font-size: .78rem; white-space: nowrap; }
-
-    /* Page-specific: card with animation */
-    .card {
-      position: relative;
-      margin-top: 10px;
-      background: rgba(9, 6, 34, 0.88);
-      border: 1px solid rgba(130, 106, 255, 0.28);
-      border-radius: var(--r-xl);
-      box-shadow: var(--shadow);
-      backdrop-filter: blur(16px);
-      padding: 14px 14px 12px;
-      opacity: 0;
-      animation: cardIn .65s cubic-bezier(.2,.9,.2,1) both;
-      animation-delay: .10s;
-      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
-    }
-    @keyframes cardIn { from { opacity: 0; transform: translateY(14px) scale(.985); filter: blur(6px); } to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); } }
-    .card:hover { transform: translateY(-2px); border-color: rgba(190,180,255,.32); box-shadow: var(--shadow2); }
-
-    /* Page-specific: section titles */
-    .section-title { margin: 0 0 8px; color: rgba(244,240,255,.78); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; }
-
-    /* Page-specific: filter chips */
-    .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; -webkit-overflow-scrolling: touch; }
-    .chips::-webkit-scrollbar { height: 8px; }
-    .chips::-webkit-scrollbar-thumb { background: rgba(196,181,253,.20); border-radius: 999px; }
-
-    .chip {
-      flex: 0 0 auto;
-      border-radius: 999px;
-      border: 1px solid rgba(129,118,255,.30);
-      background: rgba(15, 10, 55, 0.45);
-      color: rgba(244,240,255,.88);
-      padding: 9px 12px;
-      font-size: 12px;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      cursor: pointer;
-      user-select: none;
-      transition: transform .10s ease, border-color .12s ease, filter .12s ease;
-      white-space: nowrap;
-    }
-    .chip:hover { transform: translateY(-1px); border-color: rgba(179,124,255,.55); filter: brightness(1.06); }
-    .chip.active { border-color: rgba(179,124,255,.85); box-shadow: 0 0 0 1px rgba(179,124,255,.22); background: rgba(179,124,255,.16); }
-
-    /* Page-specific: meta row */
-    .meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(129,118,255,.14); }
-
-    /* Page-specific: message overrides */
-    .err, .ok { margin-top: 10px; font-size: 13px; line-height: 1.35; }
-
-    /* Page-specific: client list */
-    .list { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
-
-    .client {
-      border-radius: var(--r-xl);
-      border: 1px solid rgba(129,118,255,.18);
-      background: rgba(15, 10, 55, 0.40);
-      padding: 12px 12px 10px;
-      transition: transform .16s ease, border-color .16s ease, filter .16s ease;
-    }
-    .client:hover { transform: translateY(-1px); border-color: rgba(179,124,255,.30); filter: brightness(1.02); }
-
-    .client-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .name { font-weight: 650; letter-spacing: .02em; font-size: 14px; line-height: 1.25; }
-    .biz { color: rgba(244,240,255,.68); font-size: 12.5px; margin-top: 2px; line-height: 1.25; }
-    .phone { color: rgba(244,240,255,.68); font-size: 12.5px; margin-top: 6px; }
-
-    /* Page-specific: tag overrides */
-    .tag {
-      padding: .40rem .66rem;
-      border: 1px solid rgba(129,118,255,.28);
-      background: rgba(9,6,34,.55);
-      font-size: 11px;
-      letter-spacing: .10em;
-      text-transform: uppercase;
-      color: rgba(244,240,255,.92);
-      white-space: nowrap;
-    }
-
-    /* Page-specific: additional dot colors */
-    .dot-blue { background: var(--info); }
-    .dot-gray { background: rgba(255,255,255,.18); }
-
-    .client-actions { display: flex; gap: 8px; margin-top: 10px; }
-
-    /* Page-specific: bottom sheet modal */
-    .sheet { position: fixed; inset: 0; background: rgba(0,0,0,.55); backdrop-filter: blur(10px); display: none; z-index: 9999; }
-    .sheet.open { display: block; }
-
-    .sheet-card {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      border-radius: 26px 26px 0 0;
-      border: 1px solid rgba(130, 106, 255, 0.35);
-      background: rgba(9, 6, 34, 0.96);
-      box-shadow: 0 -30px 90px rgba(0,0,0,.70);
-      padding: 12px 14px 14px;
-      transform: translateY(16px);
-      opacity: 0;
-      animation: sheetIn .16s ease-out forwards;
-      max-height: 86vh;
-      overflow: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    @keyframes sheetIn { to { transform: translateY(0); opacity: 1; } }
-
-    .handle { width: 46px; height: 5px; border-radius: 999px; background: rgba(196,181,253,.28); margin: 6px auto 10px; }
-    .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-    .sheet-title { margin: 0; letter-spacing: .14em; text-transform: uppercase; font-size: 13px; }
-    .sheet-sub { margin: .5rem 0 0; color: rgba(244,240,255,.72); font-size: 12.5px; line-height: 1.35; }
-
-    /* Page-specific: close button */
-    .close {
-      width: 38px;
-      height: 38px;
-      border-radius: 999px;
-      border: 1px solid rgba(129,118,255,.28);
-      background: rgba(15, 10, 55, 0.55);
-      color: var(--ink);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: transform .10s ease, border-color .12s ease, filter .12s ease;
-      flex: 0 0 auto;
-    }
-    .close:hover { transform: translateY(-1px); border-color: rgba(179,124,255,.55); filter: brightness(1.08); }
-    .close:active { transform: translateY(1px); }
-    .close svg { width: 16px; height: 16px; opacity: .9; }
-
-    /* Page-specific: key-value grid */
-    .kvgrid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
-    .kv { border-radius: 18px; border: 1px solid rgba(129,118,255,.18); background: rgba(15, 10, 55, 0.40); padding: 10px 12px; }
-    .k { color: rgba(244,240,255,.72); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 4px; }
-    .v { color: var(--ink); font-size: 13.5px; word-break: break-word; line-height: 1.25; }
-
-    /* Page-specific: login card overrides */
-    .login-card { padding: 18px 16px 16px; }
-    .login-title { font-size: 15px; }
-    .login-sub { margin: .6rem 0 1rem; color: rgba(244,240,255,.72); font-size: 13px; }
-    .login-err { margin-top: 10px; color: #ff9494; font-size: 13px; display: none; line-height: 1.35; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clients | Admin | Saku Network Solutions</title>
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com;" />
+<meta name="theme-color" content="#1b1c1d">
+<meta name="color-scheme" content="light only">
+<meta name="darkreader-lock">
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+<!-- no unstyled flash: the body stays hidden until site.css shows it; if site.css never arrives it shows after 3 s
+     (the page CSP blocks the onerror fallback the public pages use) -->
+<style>html{background:#1c1e1f}body{visibility:hidden;animation:nocss 0s 3s forwards}@keyframes nocss{to{visibility:visible}}</style>
+<link rel="stylesheet" href="/assets/site/site.css">
+<link rel="stylesheet" href="/assets/site/portal.css">
+<link rel="stylesheet" href="/assets/site/portal/admin.css">
 </head>
-
 <body>
-  <div class="bg" aria-hidden="true">
-    <div class="glow"></div>
-    <div class="lines"></div>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="p-scrim" id="scrim" aria-hidden="true"></div>
+<aside class="p-drawer adm-drawer" id="menu" aria-label="Menu" aria-hidden="true">
+  <div class="p-drawer__head">
+    <span class="p-brand__name">Saku Network Solutions<small>Admin</small></span>
+    <button class="p-iconbtn" id="closeMenu" type="button" aria-label="Close menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <nav aria-label="Admin">
+    <a href="/sns-admin/">Inquiries</a>
+    <a href="/sns-client-list/" aria-current="page">Clients</a>
+    <a href="/sns-client-chat/">Chat</a>
+  </nav>
+  <p class="p-drawer__label">Public site</p>
+  <nav aria-label="Public site">
+    <a href="/home/">Home</a>
+    <a href="/sns/">Services</a>
+    <a href="/credibility/">Credibility</a>
+    <a href="/resources/">Resources</a>
+    <a href="/contact/">Contact</a>
+  </nav>
+</aside>
+
+<header class="p-top p-top--ctx-keep">
+  <div class="p-top__row">
+    <a class="p-brand" href="/home/" aria-label="Saku Network Solutions, home">
+      <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+        <rect x="2.5" y="2.5" width="35" height="35" rx="5"/>
+        <path d="M20 20 23.5 11.5M20 20l-7-4.5M20 20l8 3M20 20l-6 7.5M20 20l5.5 7"/>
+        <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
+        <circle cx="24.5" cy="9.5" r="2.4"/><circle cx="11" cy="15" r="2.4"/><circle cx="30" cy="23.5" r="2.4"/>
+        <circle cx="12.5" cy="29.5" r="2.4"/><circle cx="27" cy="29" r="2.4"/>
+      </svg>
+      <span class="p-brand__name">Saku Network Solutions<small>Client portal</small></span>
+    </a>
+    <span class="p-top__ctx">Admin</span>
+    <button class="p-iconbtn p-top__menu" id="openMenu" type="button" aria-label="Open menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main" class="p-shell adm adm--m cl cl--m">
+  <div class="p-head">
+    <div>
+      <h1 class="p-title">Clients</h1>
+      <p class="p-sub adm-who" id="whoami">Not signed in</p>
+    </div>
+    <div class="p-head__actions">
+      <button class="p-btn p-btn--sm" id="logoutBtn" type="button">Log out</button>
+    </div>
   </div>
 
-  <div class="wrap">
-    <div class="top">
+  <div class="p-panel" id="mainCard">
+    <div class="p-toolbar">
+      <div class="p-toolgroup" role="group" aria-labelledby="tgSub">
+        <span class="p-toolgroup__label" id="tgSub">Subscription</span>
+        <div class="cl-chips cl-filters" id="chips">
+          <button class="chip p-btn p-btn--sm active" data-filter="all" type="button" aria-pressed="true">All</button>
+          <button class="chip p-btn p-btn--sm" data-filter="active" type="button" aria-pressed="false">Active</button>
+          <button class="chip p-btn p-btn--sm" data-filter="trialing" type="button" aria-pressed="false">Trialing</button>
+          <button class="chip p-btn p-btn--sm" data-filter="inactive" type="button" aria-pressed="false">Inactive</button>
+          <button class="chip p-btn p-btn--sm" data-filter="never" type="button" aria-pressed="false">Never purchased</button>
+        </div>
+      </div>
+
+      <div class="p-toolgroup p-toolbar__grow">
+        <label class="p-toolgroup__label" for="searchBox">Search</label>
+        <input class="p-input p-search" id="searchBox" type="search" placeholder="Name, business, email or phone" autocomplete="off" />
+      </div>
+    </div>
+
+    <div class="cl-meta-row">
+      <span class="cl-summary" id="summaryPill" aria-live="polite">0 clients</span>
+      <button class="p-btn p-btn--sm p-btn--primary" id="refreshBtn" type="button">Refresh</button>
+    </div>
+
+    <div class="p-alert p-alert--error adm-err" id="errBox" role="alert"></div>
+    <div class="p-alert p-alert--ok adm-ok" id="okBox" role="status"></div>
+
+    <div class="cl-list" id="list"></div>
+  </div>
+</main>
+
+<footer class="p-foot">
+  <span>&copy; 2026 Saku Network Solutions</span>
+  <a href="/resources/policies/">Policies</a>
+  <a href="/resources/">Terms</a>
+  <a href="/contact/">Contact</a>
+</footer>
+
+<!-- Client details sheet (the page script toggles .open) -->
+<div class="p-modal p-modal--toggle p-modal--sheet cl" id="sheet">
+  <div class="p-modal__card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="p-modal__head cl-modal-head">
       <div>
-        <h1 class="title">SNS CLIENT LIST</h1>
-        <div class="subtitle">Admin-only client registry</div>
+        <h2 class="p-modal__title" id="sheetTitle">Client details</h2>
+        <div class="cl-sheet-sub" id="sheetSub">&#8212;</div>
       </div>
-
-      <div class="top-actions">
-        <span class="pill" id="whoami">Signed in: —</span>
-
-        <a class="icon-btn" href="/sns-admin/" title="Back to Admin">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M15 18l-6-6 6-6"/>
-          </svg>
-        </a>
-
-        <button class="btn btn-soft" id="logoutBtn" type="button">Logout</button>
-      </div>
-    </div>
-
-    <div class="card" id="mainCard">
-      <div class="section-title">Subscription</div>
-      <div class="chips" id="chips">
-        <button class="chip active" data-filter="all" type="button">All</button>
-        <button class="chip" data-filter="active" type="button">Active</button>
-        <button class="chip" data-filter="trialing" type="button">Trialing</button>
-        <button class="chip" data-filter="inactive" type="button">Inactive</button>
-        <button class="chip" data-filter="never" type="button">Never Purchased</button>
-      </div>
-
-      <div class="section-title" style="margin-top:6px;">Search</div>
-      <input class="input" id="searchBox" placeholder="Search name, business, email, phone..." />
-
-      <div class="meta">
-        <div>
-          <div class="section-title" style="margin:0 0 4px;">Summary</div>
-          <span class="pill" id="summaryPill">0 clients</span>
-        </div>
-        <button class="btn btn-primary" id="refreshBtn" type="button">Refresh</button>
-      </div>
-
-      <div class="err" id="errBox"></div>
-      <div class="ok" id="okBox"></div>
-
-      <div class="list" id="list"></div>
-
-      <div style="margin-top:12px; color: rgba(244,240,255,.50); font-size: 12px;">
-        © 2025 kxsaku · Built from the homelab.
-      </div>
-    </div>
-  </div>
-
-  <!-- Bottom sheet: details -->
-  <div class="sheet" id="sheet">
-    <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-      <div class="handle"></div>
-
-      <div class="sheet-head">
-        <div>
-          <h2 class="sheet-title" id="sheetTitle">Client Details</h2>
-          <div class="sheet-sub" id="sheetSub">—</div>
-        </div>
-        <button class="close" id="sheetClose" type="button" aria-label="Close">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M18 6L6 18M6 6l12 12"/>
-          </svg>
-        </button>
-      </div>
-
-      <div class="kvgrid" id="sheetGrid"></div>
-
-      <div style="margin-top:12px; display:flex; gap:10px; justify-content:flex-end;">
-        <button class="btn btn-soft" id="copyJsonBtn" type="button">Copy JSON</button>
-        <button class="btn btn-primary" id="closeBtn2" type="button">Done</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Login overlay -->
-  <div class="overlay" id="loginOverlay" style="display:none;">
-    <div class="login-card">
-      <button class="login-close" id="loginCloseBtn" type="button" title="Close">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M18 6L6 18M6 6l12 12"/>
-        </svg>
+      <button class="p-iconbtn" id="sheetClose" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
-
-      <h2 class="login-title">Admin Login</h2>
-      <div class="login-sub">Sign in with your admin account to access the client list.</div>
-
-      <div class="field">
-        <label>Email</label>
-        <input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com" />
-      </div>
-
-      <div class="field">
-        <label>Password</label>
-        <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••" />
-      </div>
-
-      <div class="login-actions">
-        <button class="btn btn-primary" id="loginBtn" type="button">Sign in</button>
-        <span class="pill" id="loginHint">Admin-only</span>
-      </div>
-
-      <div class="login-err" id="loginErr"></div>
+    </div>
+    <div class="p-modal__body">
+      <dl class="p-kv cl-kv-rows" id="sheetGrid"></dl>
+    </div>
+    <div class="p-modal__foot">
+      <button class="p-btn p-btn--ghost" id="copyJsonBtn" type="button">Copy JSON</button>
+      <button class="p-btn" id="closeBtn2" type="button">Done</button>
     </div>
   </div>
+</div>
 
-  <script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
-  <script src="/assets/js/sns-client-list-mobile-app.js"></script>
+<!-- Sign-in (shown by the page script when there is no admin session) -->
+<div class="p-modal p-signin adm-login" id="loginOverlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <div class="p-auth__card adm-login__card">
+    <div class="p-auth__head adm-login__head">
+      <div>
+        <h2 class="p-auth__title" id="loginTitle">Admin sign-in</h2>
+        <p class="p-auth__sub">Sign in to view client accounts.</p>
+      </div>
+      <button class="p-iconbtn" id="loginCloseBtn" type="button" aria-label="Close and go to the public site">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="p-auth__body">
+      <div class="p-field">
+        <label class="p-label" for="loginEmail">Email</label>
+        <input class="p-input" id="loginEmail" type="email" autocomplete="email" />
+      </div>
+      <div class="p-field">
+        <label class="p-label" for="loginPass">Password</label>
+        <input class="p-input" id="loginPass" type="password" autocomplete="current-password" />
+      </div>
+      <div class="p-alert p-alert--error adm-err" id="loginErr" role="alert" style="display:none;"></div>
+      <div class="p-auth__foot">
+        <span class="p-hint" id="loginHint"></span>
+        <button class="p-btn p-btn--primary" id="loginBtn" type="button">Sign in</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
+<script src="/assets/js/sns-client-list-mobile-app.js"></script>
+<script src="/assets/js/mobile-nav.js"></script>
+<script src="/assets/site/site.js"></script>
 </body>
 </html>

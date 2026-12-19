@@ -66,13 +66,30 @@ const typingLine = document.getElementById("typingLine");
     const origCurrent = document.getElementById("origCurrent");
     const origOriginal = document.getElementById("origOriginal");
 
+    // Dialog focus (presentation only): focus moves into a dialog when it opens and goes back when it closes.
+    let dialogReturn = null;
+    function dialogOpened(modal, target){
+      dialogReturn = document.activeElement;
+      const el = target || modal.querySelector(".p-modal__head .p-btn, .p-btn, .p-input");
+      if (el) setTimeout(() => el.focus(), 0);
+    }
+    function dialogClosed(){
+      const r = dialogReturn;
+      dialogReturn = null;
+      if (r && r.isConnected && r.offsetParent !== null && !menu.contains(r)) r.focus();
+      else if (menuBtn && menuBtn.offsetParent !== null) menuBtn.focus();
+    }
+
     function openOrigModal(){
       origModal.classList.add("on");
       origModal.setAttribute("aria-hidden","false");
+      dialogOpened(origModal);
     }
     function closeOrigModal(){
+      const was = origModal.classList.contains("on");
       origModal.classList.remove("on");
       origModal.setAttribute("aria-hidden","true");
+      if (was) dialogClosed();
     }
     origClose.addEventListener("click", closeOrigModal);
     origModal.addEventListener("click", (e) => {
@@ -443,11 +460,11 @@ async function downloadOneForMessage(m){
 
       // Toggle header title/sub
       if (mode === "home"){
-        chatTitle.textContent = "Client Chat";
-        chatSub.textContent = "Search/select a client on the left to open a chat.";
+        chatTitle.textContent = "No conversation open";
+        chatSub.textContent = "";
       } else if (mode === "broadcast"){
         chatTitle.textContent = "Broadcast";
-        chatSub.textContent = "Compose a broadcast message (implementation next).";
+        chatSub.textContent = "Broadcast sending is not built yet.";
       }
       // chat mode title/sub are set in setActiveClient()
 
@@ -561,9 +578,9 @@ async function goHome(){
 
       if (!hits.length){
         chatSearchPanel.innerHTML = `
-          <div class="sr-row" style="cursor:default;">
+          <div class="sr-row sr-empty">
             <div class="sr-ts">No results</div>
-            <div class="sr-hit">No messages matched “${sanitize(q)}”.</div>
+            <div class="sr-hit">No messages match “${sanitize(q)}”. Try fewer or different words.</div>
           </div>
         `;
         chatSearchPanel.classList.add("on");
@@ -575,12 +592,12 @@ async function goHome(){
         const prevText = h.prev ? (h.prev.body || "") : "";
         const nextText = h.next ? (h.next.body || "") : "";
         return `
-          <div class="sr-row" data-mid="${sanitize(h.m.id)}">
-            <div class="sr-ts">${sanitize(ts)}</div>
-            <div class="sr-ghost">${highlightHit(prevText, q)}</div>
-            <div class="sr-hit">${highlightHit(h.m.body || "", q)}</div>
-            <div class="sr-ghost">${highlightHit(nextText, q)}</div>
-          </div>
+          <button type="button" class="sr-row" data-mid="${sanitize(h.m.id)}">
+            <span class="sr-ts">${sanitize(ts)}</span>
+            <span class="sr-ghost">${highlightHit(prevText, q)}</span>
+            <span class="sr-hit">${highlightHit(h.m.body || "", q)}</span>
+            <span class="sr-ghost">${highlightHit(nextText, q)}</span>
+          </button>
         `;
       }).join("");
 
@@ -601,11 +618,11 @@ async function goHome(){
       setAttachTrayVisible(true);
 
       chatAttachTray.innerHTML = `
-        <div style="display:flex; gap:.55rem; flex-wrap:wrap;">
+        <div class="p-attachments cc-tray__list">
           ${chatPendingFiles.map((f, idx) => `
-            <span class="tag" style="gap:.55rem;">
-              ${sanitize(f.original_name)}
-              <button class="mini-btn" type="button" data-rm-att="${idx}">X</button>
+            <span class="tag p-attach">
+              <span class="p-attach__name">${sanitize(f.original_name)}</span>
+              <button class="mini-btn p-attach__x" type="button" data-rm-att="${idx}" aria-label="Remove ${sanitize(f.original_name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
             </span>
           `).join("")}
         </div>
@@ -703,8 +720,9 @@ async function goHome(){
         loginOverlay.style.display = "flex";
         loginErr.style.display = "none";
         loginErr.textContent = "";
-        loginHint.textContent = hintMsg || "Admin-only";
+        loginHint.textContent = hintMsg || "";
         document.querySelector(".card").style.display = "none";
+        setTimeout(() => loginEmail.focus(), 0);
       } else {
         loginOverlay.style.display = "none";
         document.querySelector(".card").style.display = "block";
@@ -796,15 +814,10 @@ async function goHome(){
     function renderClientsSkeleton(){
       clientList.innerHTML = `
         ${Array.from({length: 8}).map(() => `
-          <div class="client skel skel-box" style="cursor:default;">
-            <div class="skel-stack">
-              <div class="skel skel-line" style="width: 70%;"></div>
-              <div class="skel skel-line sm" style="width: 55%;"></div>
-              <div class="skel-row">
-                <div class="skel skel-line sm" style="width: 38%;"></div>
-                <div class="skel skel-line sm" style="width: 42%;"></div>
-              </div>
-            </div>
+          <div class="cc-skelrow" aria-hidden="true">
+            <span class="p-skel p-skel--line" style="width: 62%;"></span>
+            <span class="p-skel p-skel--line-sm" style="width: 45%;"></span>
+            <span class="p-skel p-skel--line-sm" style="width: 70%;"></span>
           </div>
         `).join("")}
       `;
@@ -812,15 +825,13 @@ async function goHome(){
 
     function renderMessagesSkeleton(){
       messagesEl.innerHTML = `
-        <div class="home" style="width:min(900px,100%);">
-          <div class="home-card">
-            <div class="skel skel-line" style="width: 45%; height: 14px;"></div>
-            <div style="height:10px;"></div>
-            <div class="skel skel-line sm" style="width: 78%;"></div>
-            <div style="height:12px;"></div>
-            <div class="skel skel-line" style="width: 100%; height: 44px; border-radius: 999px;"></div>
-          </div>
+        <div class="cc-skelmsgs" aria-hidden="true">
+          <span class="p-skel cc-skelbubble" style="width: 46%;"></span>
+          <span class="p-skel cc-skelbubble cc-skelbubble--mine" style="width: 38%;"></span>
+          <span class="p-skel cc-skelbubble" style="width: 58%;"></span>
+          <span class="p-skel cc-skelbubble cc-skelbubble--mine" style="width: 30%;"></span>
         </div>
+        <p class="p-sr" role="status">Loading messages</p>
       `;
     }
 
@@ -989,13 +1000,13 @@ async function goHome(){
       const view = filterClients(clients);
 
       clientCount.textContent = String(view.length);
-      clientsSub.textContent = `${view.length} client${view.length === 1 ? "" : "s"} · sorted by newest message`;
+      clientsSub.textContent = `${view.length} client${view.length === 1 ? "" : "s"}, newest message first`;
 
       if (!view.length){
         clientList.innerHTML = `
-          <div class="client" style="cursor:default;">
-            <div class="name">No clients found</div>
-            <div class="biz">Try a different search.</div>
+          <div class="p-empty cc-empty">
+            <p class="p-empty__title">No clients found</p>
+            <p class="p-empty__text">${homeQuery ? "Nothing matches that search. Try a name, business, email or phone number." : "Clients appear here once they have an account."}</p>
           </div>
         `;
         return;
@@ -1007,22 +1018,15 @@ async function goHome(){
         const onlineDot = c.is_online ? "dot-online" : "dot-offline";
         const onlineLabel = c.is_online ? "Online" : (c.last_seen ? `Last seen: ${fmt(c.last_seen)}` : "Offline");
         return `
-          <div class="client ${isActive ? "active" : ""} ${hasNew ? "has-new" : ""}" data-user="${sanitize(c.user_id)}">
-            <div class="newglow"></div>
-            <div class="row">
-              <div style="min-width:0;">
-                <div class="name">${sanitize(c.full_name || c.email || "—")}</div>
-                <div class="biz">${sanitize(c.business_name || "—")}</div>
-                <div class="meta">
-                  <span class="tag"><span class="dot ${onlineDot}"></span>${sanitize(onlineLabel)}</span>
-                  <span class="tag">Last: ${sanitize(c.last_message_at ? fmt(c.last_message_at) : "No messages")}</span>
-                </div>
-              </div>
-              <div style="display:flex; flex-direction:column; gap:.5rem; align-items:flex-end;">
-                ${hasNew ? `<span class="tag"><span class="dot dot-new"></span>NEW</span>` : ``}
-              </div>
-            </div>
-          </div>
+          <button type="button" class="client p-thread ${isActive ? "active" : ""} ${hasNew ? "has-new" : ""}" data-user="${sanitize(c.user_id)}"${isActive ? ` aria-current="true"` : ``}>
+            <span class="name p-thread__name">${sanitize(c.full_name || c.email || "—")}</span>
+            ${hasNew ? `<span class="cc-new">New</span>` : `<span></span>`}
+            <span class="biz p-thread__preview">${sanitize(c.business_name || "No business name")}</span>
+            <span class="meta">
+              <span class="p-presence ${c.is_online ? "on" : ""} ${onlineDot}">${sanitize(onlineLabel)}</span>
+              <span class="cc-last">Last message: ${sanitize(c.last_message_at ? fmt(c.last_message_at) : "none yet")}</span>
+            </span>
+          </button>
         `;
       }).join("");
     }
@@ -1031,14 +1035,15 @@ async function goHome(){
       setMode('home');
 
       messagesEl.innerHTML = `
-        <div class="home home-center">
-          <div class="home-hero">
-            <div class="home-title">SNS Client Chat</div>
-            <div class="home-sub">Search a client, then jump straight into their conversation.</div>
+        <div class="home home-center cc-home">
+          <div class="home-hero cc-home__inner">
+            <h3 class="home-title cc-home__title">Open a conversation</h3>
+            <p class="home-sub cc-home__sub">Find a client by name, business, email or phone, then pick them in the list. Press Enter to open the first match.</p>
 
-            <div class="home-glass">
-              <button id="homeBroadcast" class="btn btn-primary home-broadcast" type="button">Broadcast</button>
-              <input id="homeSearch" class="home-search" placeholder="Search clients by name, business, email, or phone…" />
+            <div class="home-glass cc-home__row">
+              <label class="p-sr" for="homeSearch">Search clients</label>
+              <input id="homeSearch" class="home-search p-input p-search" type="search" autocomplete="off" placeholder="Search clients" />
+              <button id="homeBroadcast" class="home-broadcast p-btn" type="button">Broadcast</button>
             </div>
           </div>
         </div>
@@ -1053,7 +1058,7 @@ async function goHome(){
       if (hb){
         hb.addEventListener("click", () => {
           // Placeholder only (you said we can implement later)
-          alert("Broadcast: coming next. For now, select a client to chat.");
+          alert("Broadcast is not built yet. Pick a client to chat with them.");
         });
       }
     }
@@ -1066,8 +1071,9 @@ async function goHome(){
 
       if (!messages.length){
         messagesEl.innerHTML = `
-          <div class="msg" style="max-width:100%; opacity:.85;">
-            <div class="text">No messages yet.</div>
+          <div class="p-empty cc-empty">
+            <p class="p-empty__title">No messages yet</p>
+            <p class="p-empty__text">Write the first message below. The client sees it on their dashboard.</p>
           </div>
         `;
         return;
@@ -1076,14 +1082,14 @@ async function goHome(){
       messagesEl.innerHTML = messages.map(m => {
         const isDeleted = !!m.deleted || !!m.deleted_at;
         const cls = isDeleted ? "deleted" : (m.sender_role === "admin" ? "admin" : "client");
-        const body = isDeleted ? "Deleted Message" : (m.body || "");
+        const body = isDeleted ? "Deleted message" : (m.body || "");
         const attsAll = Array.isArray(m.attachments) ? m.attachments : [];
         const imgAtts = attsAll.filter(isImageAtt);
         const imgCount = imgAtts.length;
 
         const r = receiptLabel(m);
         // Replace delivered with read (show one label only)
-        const receiptText = r ? (" · " + r) : "";
+        const receiptText = r ? r : "";   // the template adds its own separator
         const isEdited = !!m.edited || !!m.edited_at;
 
         return `
@@ -1094,16 +1100,16 @@ async function goHome(){
             const replyToId = m.reply_to_message_id;
             const replyMsg = replyToId ? getMessageById(replyToId) : null;
             const replyHtml = replyToId ? `
-              <div class="replyQuote" data-jump="${sanitize(replyToId)}" title="Jump to replied message">
-                <div class="rqMeta">
+              <button type="button" class="replyQuote" data-jump="${sanitize(replyToId)}" title="Jump to replied message">
+                <span class="rqMeta">
                   <span>Reply</span>
                   <span>·</span>
-                  <span>${sanitize(replyMsg?.sender_role === 'admin' ? 'You' : (activeClient?.name || 'Client'))}</span>
+                  <span>${sanitize(replyMsg?.sender_role === 'admin' ? 'You' : (activeClient?.full_name || activeClient?.name || 'Client'))}</span>
                   <span>·</span>
                   <span>${sanitize(replyMsg ? fmt(replyMsg.created_at) : 'message')}</span>
-                </div>
-                <div class="rqText">${sanitize(shortSnippetFromMessage(replyMsg))}</div>
-              </div>
+                </span>
+                <span class="rqText">${sanitize(shortSnippetFromMessage(replyMsg))}</span>
+              </button>
             ` : ``;
 
             if (!atts.length) return `${replyHtml}<div class="text">${safeText}</div>`;
@@ -1154,20 +1160,21 @@ async function goHome(){
 
           <div class="foot">
             <div class="mini">
+              <span class="who">${sanitize(m.sender_role === "admin" ? "You" : (activeClient?.full_name || "Client"))}</span>
               <span>${sanitize(fmt(m.created_at))}</span>
               ${receiptText ? `<span>·</span><span>${sanitize(receiptText)}</span>` : ``}
             </div>
 
             <div class="mini-actions">
               ${m.sender_role === "client" ? `
-                <button class="mini-icon" type="button" data-act="reply" data-id="${sanitize(m.id)}" data-mid="${sanitize(m.id)}" title="Reply">
+                <button class="mini-icon" type="button" data-act="reply" data-id="${sanitize(m.id)}" data-mid="${sanitize(m.id)}" title="Reply" aria-label="Reply">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M10 9V5l-7 7 7 7v-4c7 0 10 2 11 6-1-8-4-12-11-12z"/>
                   </svg>
                 </button>
               ` : ``}
 ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
-                ${imgCount > 1 ? `<button class="mini-icon" type="button" data-act="dlall" data-id="${sanitize(m.id)}" title="Download all">
+                ${imgCount > 1 ? `<button class="mini-icon" type="button" data-act="dlall" data-id="${sanitize(m.id)}" title="Download all" aria-label="Download all images">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M12 3v8"/>
                     <path d="M7 8l5 5 5-5"/>
@@ -1179,7 +1186,7 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
               ` : ``}
 
               ${(isEdited || isDeleted) ? `
-                <button class="mini-btn" type="button" data-act="orig" data-id="${sanitize(m.id)}">View Original</button>
+                <button class="mini-btn" type="button" data-act="orig" data-id="${sanitize(m.id)}">View original</button>
               ` : ``}
             </div>
           </div>        </div>
@@ -1212,7 +1219,7 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
         activeThreadId = null;
         activeClient = c;
 
-        chatTitle.textContent = `Chat · ${c.full_name || c.email || "Client"}`;
+        chatTitle.textContent = `${c.full_name || c.email || "Client"}`;
         chatSub.textContent = c.business_name ? c.business_name : (c.phone ? `Phone: ${c.phone}` : "—");
 
         clearChatErr();
@@ -1344,6 +1351,8 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
       e.stopPropagation();
       menu.classList.toggle("on");
     });
+    new MutationObserver(() => menuBtn.setAttribute("aria-expanded", menu.classList.contains("on") ? "true" : "false"))
+      .observe(menu, { attributes: true, attributeFilter: ["class"] });
 
     document.addEventListener("click", (e) => {
       if (!menu.contains(e.target) && e.target !== menuBtn) menu.classList.remove("on");
@@ -1425,7 +1434,7 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
           replySnippet.textContent = shortSnippetFromMessage(m);
           replyBar.style.display = "";
           // focus composer
-          chatInput?.focus?.();
+          composer.focus();   // was chatInput?.focus?.(): chatInput is never declared, so it threw and showed an error
           return;
         }
 
@@ -1505,8 +1514,9 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
       clearChatErr();
 
       messagesEl.innerHTML = `
-        <div class="msg" style="max-width:100%; opacity:.85;">
-          <div class="text">Broadcast composer ready. (We’ll wire delivery logic next.)</div>
+        <div class="p-empty cc-empty">
+          <p class="p-empty__title">Broadcast is not built yet</p>
+          <p class="p-empty__text">Nothing typed here reaches clients. Pick a client on the left to message them.</p>
         </div>
       `;
 
@@ -1555,19 +1565,30 @@ composer.addEventListener("keydown", (e) => {
       return res;
     }
 
+    // Display text only; the mode value itself is untouched.
+    function statusLabel(s){
+      const m = String(s?.mode || "unknown");
+      return m.charAt(0).toUpperCase() + m.slice(1) + (s?.updated_at ? `, since ${new Date(s.updated_at).toLocaleString()}` : "");
+    }
+
     function openStatusModal(){
       if (!statusModal) return;
       statusModal.classList.add("on");
       statusModal.style.display = "flex";
+      statusModal.setAttribute("aria-hidden","false");
+      dialogOpened(statusModal);
       getSystemStatus().then(s => {
-        if (statusCurrent) statusCurrent.textContent = `${String(s?.mode || "unknown").toUpperCase()}${s?.updated_at ? ` · ${new Date(s.updated_at).toLocaleString()}` : ""}`;
+        if (statusCurrent) statusCurrent.textContent = statusLabel(s);
         if (statusMessage && typeof s?.message === "string") statusMessage.value = s.message;
       });
     }
     function closeStatusModal(){
       if (!statusModal) return;
+      const was = statusModal.classList.contains("on");
       statusModal.classList.remove("on");
       statusModal.style.display = "none";
+      statusModal.setAttribute("aria-hidden","true");
+      if (was) dialogClosed();
     }
 
     if (statusBtn){
@@ -1579,18 +1600,18 @@ composer.addEventListener("keydown", (e) => {
     if (statusNormal) statusNormal.addEventListener("click", async () => {
       await setSystemStatus("normal");
       const s = await getSystemStatus();
-      if (statusCurrent) statusCurrent.textContent = `${String(s?.mode || "unknown").toUpperCase()}${s?.updated_at ? ` · ${new Date(s.updated_at).toLocaleString()}` : ""}`;
+      if (statusCurrent) statusCurrent.textContent = statusLabel(s);
     });
     if (statusMaintenance) statusMaintenance.addEventListener("click", async () => {
       await setSystemStatus("maintenance");
       const s = await getSystemStatus();
-      if (statusCurrent) statusCurrent.textContent = `${String(s?.mode || "unknown").toUpperCase()}${s?.updated_at ? ` · ${new Date(s.updated_at).toLocaleString()}` : ""}`;
+      if (statusCurrent) statusCurrent.textContent = statusLabel(s);
     });
     if (statusEmergency) statusEmergency.addEventListener("click", async () => {
       if (!confirm("Emergency Mode will BLOCK the client chat page from loading. Continue?")) return;
       await setSystemStatus("emergency");
       const s = await getSystemStatus();
-      if (statusCurrent) statusCurrent.textContent = `${String(s?.mode || "unknown").toUpperCase()}${s?.updated_at ? ` · ${new Date(s.updated_at).toLocaleString()}` : ""}`;
+      if (statusCurrent) statusCurrent.textContent = statusLabel(s);
     });
 
     // --------------------
@@ -1627,12 +1648,15 @@ composer.addEventListener("keydown", (e) => {
       noteDeleteModal.classList.add("on");
       noteDeleteModal.style.display = "flex";
       noteDeleteModal.setAttribute("aria-hidden","false");
+      dialogOpened(noteDeleteModal);
     }
     function closeNoteDeleteModal(){
       if (!noteDeleteModal) return;
+      const was = noteDeleteModal.classList.contains("on");
       noteDeleteModal.classList.remove("on");
       noteDeleteModal.style.display = "none";
       noteDeleteModal.setAttribute("aria-hidden","true");
+      if (was) dialogClosed();
     }
 
     if (noteDeleteClose) noteDeleteClose.addEventListener("click", closeNoteDeleteModal);
@@ -1671,10 +1695,9 @@ composer.addEventListener("keydown", (e) => {
       // left list skeleton
       if (notesListEl){
         notesListEl.innerHTML = Array.from({length: 10}).map(() => `
-          <div class="noteItem skel" style="padding: 10px 12px;">
-            <div class="skel skel-line" style="width: 70%;"></div>
-            <div style="height:8px;"></div>
-            <div class="skel skel-line sm" style="width: 52%;"></div>
+          <div class="noteItem cc-skelrow" aria-hidden="true">
+            <span class="p-skel p-skel--line" style="width: 70%;"></span>
+            <span class="p-skel p-skel--line-sm" style="width: 52%;"></span>
           </div>
         `).join("");
       }
@@ -1727,14 +1750,18 @@ composer.addEventListener("keydown", (e) => {
 
     function renderNotesList(){
       if (!notesListEl) return;
+      if (!notes.length){
+        notesListEl.innerHTML = `<p class="cc-pick-empty">${(notesSearch?.value || "").trim() ? "No notes match that search." : "No notes yet. Start one with New note."}</p>`;
+        return;
+      }
       notesListEl.innerHTML = notes.map(n => {
         const title = sanitize(n.title || "Untitled");
         const meta = sanitize(n.client_label || (n.client_email || "") || "");
         const cls = (n.id === activeNoteId) ? "noteItem on" : "noteItem";
-        return `<div class="${cls}" data-note="${sanitize(n.id)}">
-          <div class="noteItemTitle">${title}</div>
-          <div class="noteItemMeta">${meta || "&nbsp;"}</div>
-        </div>`;
+        return `<button type="button" class="${cls}" data-note="${sanitize(n.id)}"${n.id === activeNoteId ? ` aria-current="true"` : ``}>
+          <span class="noteItemTitle">${title}</span>
+          <span class="noteItemMeta">${meta || "No client linked"}</span>
+        </button>`;
       }).join("");
     }
 
@@ -1887,13 +1914,18 @@ if (notesSearch) notesSearch.addEventListener("input", () => { loadNotes().catch
       if (!notesClientPick) return;
       notesClientPick.classList.add("on");
       notesClientPick.style.display = "flex";
+      notesClientPick.setAttribute("aria-hidden","false");
+      dialogOpened(notesClientPick, notesClientSearch);
       if (notesClientSearch) { notesClientSearch.value = ""; notesClientSearch.focus(); }
       renderClientPicker("");
     }
     function closeClientPicker(){
       if (!notesClientPick) return;
+      const was = notesClientPick.classList.contains("on");
       notesClientPick.classList.remove("on");
       notesClientPick.style.display = "none";
+      notesClientPick.setAttribute("aria-hidden","true");
+      if (was) dialogClosed();
     }
 
     function clientLabel(c){
@@ -1911,8 +1943,8 @@ if (notesSearch) notesSearch.addEventListener("input", () => { loadNotes().catch
 
       notesClientList.innerHTML = list.map(c => {
         const label = sanitize(clientLabel(c));
-        return `<div class="pickItem" data-pick="${sanitize(c.user_id)}">${label}</div>`;
-      }).join("") || `<div style="opacity:.75; padding: 10px;">No clients found.</div>`;
+        return `<button type="button" class="pickItem" data-pick="${sanitize(c.user_id)}">${label}</button>`;
+      }).join("") || `<p class="cc-pick-empty">No clients match. Try a name, business, email or phone number.</p>`;
     }
 
     if (noteClientBtn) noteClientBtn.addEventListener("click", openClientPicker);
@@ -1991,6 +2023,16 @@ if (noteClientChip){
       });
     }
 
+
+    // Escape closes whichever dialog is open, else the actions menu (presentation only)
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (noteDeleteModal?.classList.contains("on")) closeNoteDeleteModal();
+      else if (notesClientPick?.classList.contains("on")) closeClientPicker();
+      else if (statusModal?.classList.contains("on")) closeStatusModal();
+      else if (origModal.classList.contains("on")) closeOrigModal();
+      else if (menu.classList.contains("on")){ menu.classList.remove("on"); menuBtn.focus(); }
+    });
 
     logoutBtn.addEventListener("click", logout);
     loginBtn.addEventListener("click", login);

@@ -1,0 +1,287 @@
+/* Saku Network Solutions: admin client chat (/sns-client-chat/), desktop and phone.
+   Loaded after /assets/site/site.css and /assets/site/portal.css. Only page layout and the classes the chat
+   scripts write or toggle themselves live here: .msg .text .foot .mini .atts .att .replyQuote, .client rows,
+   .sr-row results, .noteItem / .pickItem, and the state classes .on .active .has-new .tapped .focus .flash
+   .homeMode .vfade .red .mobile-visible plus body[data-mode].
+   Prefix: cc-. Body classes: .cc (both), .cc--desk (desktop page), .cc--m (phone page). */
+
+.cc{ --cc-h:max(32rem, calc(100dvh - var(--p-top-h) - 14rem)); }
+
+/* ---------- header and drawer: shared parts are in portal.css (.p-top--nav-keep, .p-top--wide, .p-drawer__label) ---------- */
+.cc-drawer__who{ margin:0; font-size:.88rem; color:var(--ink-2); overflow-wrap:anywhere; }
+
+/* ---------- page ---------- */
+.cc-main{ padding-bottom:1.5rem; }
+.cc-head{ margin-bottom:1rem; }
+.cc-card{ overflow:hidden; }
+.cc .panel{ box-shadow:none; }   /* site.css gives the old .panel class a paper shadow; the panel around the chat already has one */
+
+/* the chat grid: client list beside the conversation at every desktop width (portal.css .p-chat--split) */
+.cc .p-chat{ height:var(--cc-h); min-height:0; }
+
+/* ---------- client list ---------- */
+.cc-threads__head{ gap:.7rem; }
+.cc-threads__top{ display:flex; align-items:flex-start; justify-content:space-between; gap:.75rem; }
+.cc-threads__titles{ min-width:0; }
+.cc-threads__title{ display:flex; align-items:center; gap:.5rem; margin:0; font-size:1.05rem; font-weight:800; line-height:1.2; }
+.cc-count{ display:inline-grid; place-items:center; min-width:1.5rem; height:1.35rem; padding:0 .4rem; border-radius:999px; background:var(--p-paper-3);
+  color:var(--paper-ink-2); font-size:.76rem; font-weight:800; line-height:1; }
+.cc-threads__sub{ margin:.2rem 0 0; font-size:.84rem; line-height:1.35; color:var(--ink-2); }
+.cc-list{ scrollbar-width:thin; }
+
+#clientList .client{ align-items:baseline; min-height:3.5rem; row-gap:.1rem; }
+#clientList .client:focus-visible{ outline-offset:-3px; }
+#clientList .client .name{ font-size:.98rem; }
+#clientList .client .biz{ font-size:.86rem; }
+#clientList .client .meta{ grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:.1rem .8rem; margin-top:.15rem; font-size:.78rem; color:var(--ink-2); min-width:0; }
+#clientList .client .p-presence{ font-size:.78rem; }
+#clientList .client .cc-last{ font-variant-numeric:tabular-nums; }
+#clientList .client.has-new .name,#clientList .client.has-new .biz{ font-weight:800; color:var(--ink); }
+#clientList .client.tapped{ background:var(--p-paper-3); }
+.cc-new{ justify-self:end; align-self:center; padding:.2rem .45rem .14rem; border-radius:3px; background:var(--orange); color:var(--black);
+  font-size:.74rem; font-weight:800; line-height:1.1; }
+.cc-skelrow{ display:grid; gap:.1rem; padding:.85rem .9rem; border-bottom:1px solid var(--rule); }
+.cc-skelrow .p-skel{ margin:.2rem 0; }
+.cc-empty{ padding-inline:1.25rem; }
+
+/* ---------- conversation ---------- */
+.cc-convo{ transition:opacity var(--p-fast); }
+#chatPanel.vfade{ opacity:.35; }
+.cc-convo__head{ flex-wrap:wrap; align-items:center; row-gap:.5rem; min-height:4.25rem; }
+.cc-convo__titles{ flex:1 1 12rem; min-width:0; }
+.cc-convo__titles .p-convo__title{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cc-convo__titles .p-convo__sub{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* search in this chat: a full-width row under the conversation title; results open right below it */
+.cc-convo__search{ flex:1 1 100%; min-width:0; }
+body:not([data-mode="chat"]) .cc-convo__search{ display:none; }
+.cc-convo__search .p-input{ width:100%; }
+.cc-convo__actions{ display:flex; align-items:center; gap:.15rem; margin-right:-.4rem; }
+.cc-menuwrap{ position:relative; }
+#menu:not(.on){ display:none; }
+.cc-menu{ min-width:13.5rem; }
+.cc-menu button:disabled{ opacity:.45; cursor:not-allowed; background:transparent; }
+.cc-err{ display:none; flex-basis:100%; margin:0; padding:.55rem .75rem; border:1px solid #e0a095; border-radius:3px; background:#fae3de; color:var(--paper-ink);
+  font-size:.9rem; font-weight:600; line-height:1.4; overflow-wrap:anywhere; }
+.cc-err::before{ content:"Error: "; font-weight:800; color:var(--p-red); }
+
+/* order inside the conversation column: results, messages, typing, reply, attachments, composer */
+.cc-search{ order:1; }
+.cc-msgs{ order:2; }
+.cc-typing{ order:3; }
+.cc-replybar{ order:4; }
+.cc-tray{ order:5; }
+.cc-composer{ order:6; }
+
+/* search in this chat */
+.cc-search:not(.on){ display:none; }
+.cc-search{ max-height:min(22rem, 45%); overflow:auto; overscroll-behavior:contain; flex-shrink:0; background:var(--p-paper-2); border-bottom:1px solid var(--rule);
+  box-shadow:0 10px 18px -14px rgba(23,19,14,.5); }
+.cc-search .sr-row{ display:grid; gap:.15rem; width:100%; padding:.65rem clamp(.9rem, 2vw, 1.2rem); border:0; border-bottom:1px solid var(--rule); background:transparent;
+  font:inherit; color:inherit; text-align:left; cursor:pointer; transition:background-color var(--p-fast); }
+.cc-search .sr-row:focus-visible{ outline-offset:-3px; }
+.cc-search .sr-row:last-child{ border-bottom:0; }
+.cc-search .sr-row:hover{ background:#fff; }
+.cc-search .sr-row.sr-empty{ cursor:default; }
+.cc-search .sr-row.sr-empty:hover{ background:transparent; }
+.cc-search .sr-ts{ font-size:.76rem; font-weight:800; color:var(--ink-2); font-variant-numeric:tabular-nums; }
+.cc-search .sr-ghost{ font-size:.82rem; color:var(--ink-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cc-search .sr-ghost:empty{ display:none; }
+.cc-search .sr-hit{ font-size:.93rem; overflow-wrap:anywhere; }
+.cc-search .sr-mark{ background:var(--yellow); color:var(--black); padding:0 .1em; border-radius:2px; }
+
+/* typing line: shown while the client types */
+.cc-typing:not(.on){ display:none; }
+.cc-typing{ padding-top:.1rem; }
+
+/* jump to newest */
+.cc-jump{ position:absolute; left:50%; bottom:6.25rem; transform:translateX(-50%); z-index:3; }
+.cc-jump:not(.on){ display:none; }
+.cc-jump .p-btn{ box-shadow:0 8px 18px -8px rgba(0,0,0,.55); }
+
+/* home view (no client open) */
+.cc-msgs.homeMode{ justify-content:center; }
+.cc-home{ align-self:center; width:min(34rem, 100%); padding:1rem 0; text-align:center; }
+.cc-home__title{ margin:0; font-size:1.25rem; font-weight:800; letter-spacing:-.01em; }
+.cc-home__sub{ margin:.4rem auto 1.1rem; max-width:44ch; color:var(--ink-2); font-size:.95rem; line-height:1.5; }
+.cc-home__row{ display:flex; gap:.6rem; align-items:stretch; }
+.cc-home__row .p-input{ flex:1; min-width:0; }
+.cc-msgs > .cc-empty{ margin:auto; }
+
+/* messages (the page script writes these) */
+.cc-msgs{ scrollbar-width:thin; }
+.cc-msgs .msg{ --ink:var(--paper-ink); --ink-2:var(--paper-ink-2); --rule:var(--paper-rule);
+  position:relative; display:flex; flex-direction:column; align-self:flex-start; max-width:min(38rem, 80%); min-width:9rem;
+  padding:.6rem .85rem .45rem; border-radius:10px 10px 10px 3px; background:#fff; border:1px solid var(--paper-rule); color:var(--paper-ink); }
+.cc-msgs .msg.admin{ --ink:#e9e4da; --ink-2:#c9c1b2; --rule:rgba(233,228,218,.22); --p-focus:#7ea7f7;
+  align-self:flex-end; border-radius:10px 10px 3px 10px; background:var(--black); border-color:var(--black); color:var(--plate); }
+.cc-msgs .msg.deleted{ background:transparent; border:1px dashed var(--p-line); color:var(--ink-2); }
+.cc-msgs .msg.deleted .text{ font-style:italic; }
+.cc-msgs .msg .text{ white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.5; font-size:.97rem; }
+.cc-msgs .msg .text:empty{ display:none; }
+.cc-msgs .msg.focus,.cc-msgs .msg.flash{ outline:3px solid var(--yellow); outline-offset:2px; }
+
+.cc-msgs .msg .foot{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.2rem .75rem; margin-top:.3rem; padding:0; border:0;
+  font-size:.76rem; line-height:1.3; }
+.cc-msgs .msg .mini{ display:flex; flex-wrap:wrap; gap:.1rem .35rem; color:var(--ink-2); font-variant-numeric:tabular-nums; }
+.cc-msgs .msg .mini .who{ font-weight:800; color:var(--ink); }
+.cc-msgs .msg .mini-actions{ display:flex; align-items:center; gap:.15rem; margin-right:-.35rem; }
+.cc-msgs .msg .mini-actions:empty{ display:none; }
+.cc-msgs .msg .mini-icon{ display:inline-grid; place-items:center; width:2rem; height:2rem; padding:0; border:0; border-radius:3px; background:transparent; color:var(--ink-2); cursor:pointer;
+  transition:background-color var(--p-fast), color var(--p-fast); }
+.cc-msgs .msg .mini-icon svg{ width:1rem; height:1rem; }
+.cc-msgs .msg .mini-btn{ min-height:2rem; padding:.2rem .55rem; border:1px solid color-mix(in srgb, var(--ink) 40%, transparent); border-radius:3px; background:transparent; color:var(--ink);
+  font:inherit; font-size:.78rem; font-weight:700; cursor:pointer; transition:background-color var(--p-fast); }
+@media (hover:hover){
+  .cc-msgs .msg .mini-icon:hover{ background:color-mix(in srgb, var(--ink) 12%, transparent); color:var(--ink); }
+  .cc-msgs .msg .mini-btn:hover{ background:color-mix(in srgb, var(--ink) 10%, transparent); }
+}
+@media (pointer:coarse){
+  .cc-msgs .msg .mini-icon{ width:var(--p-ctl); height:var(--p-ctl); }
+  .cc-msgs .msg .mini-btn{ min-height:var(--p-ctl); padding-inline:.75rem; }
+}
+
+/* reply quote inside a message: tap it to jump to the message it answers */
+.cc-msgs .replyQuote{ display:block; width:100%; margin:0 0 .45rem; padding:.4rem .6rem; border-radius:6px; cursor:pointer; font:inherit; color:inherit; text-align:left;
+  background:color-mix(in srgb, currentColor 7%, transparent); border:1px solid color-mix(in srgb, currentColor 20%, transparent);
+  transition:background-color var(--p-fast); }
+.cc-msgs .replyQuote:hover{ background:color-mix(in srgb, currentColor 12%, transparent); }
+.cc-msgs .rqMeta{ display:flex; flex-wrap:wrap; gap:.3rem; font-size:.74rem; font-weight:700; color:var(--ink-2); }
+.cc-msgs .rqText{ display:block; font-size:.86rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cc-msgs .replyQuote:focus-visible{ outline-offset:2px; }
+.cc-msgs:focus-visible{ outline-offset:-3px; }
+
+/* attachments inside a message */
+.cc-msgs .atts{ display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.45rem; }
+.cc-msgs .atts:empty{ display:none; }
+.cc-msgs .att{ position:relative; display:grid; gap:.3rem; max-width:min(18rem, 100%); padding:.4rem; border-radius:4px; border:1px solid var(--rule); }
+.cc-msgs .att > a:first-child{ display:block; }
+.cc-msgs .attImg{ display:block; max-width:100%; max-height:14rem; border-radius:3px; object-fit:cover; }
+.cc-msgs .attDl{ position:absolute; top:.65rem; right:.65rem; display:grid; place-items:center; width:2.25rem; height:2.25rem; border-radius:3px;
+  background:rgba(23,19,14,.8); color:#fff; }
+.cc-msgs .attDl:hover{ background:var(--black); }
+.cc-msgs .attDl svg{ width:1.05rem; height:1.05rem; }
+.cc-msgs .attMeta{ font-size:.78rem; color:var(--ink-2); overflow-wrap:anywhere; }
+@media (pointer:coarse){ .cc-msgs .attDl{ width:var(--p-ctl); height:var(--p-ctl); } }
+
+/* loading */
+.cc-skelmsgs{ display:flex; flex-direction:column; gap:.8rem; }
+.cc-skelbubble{ height:3.1rem; border-radius:10px 10px 10px 3px; }
+.cc-skelbubble--mine{ align-self:flex-end; border-radius:10px 10px 3px 10px; }
+
+/* reply bar */
+.cc-replybar__text{ flex:1; min-width:0; display:flex; gap:.4rem; align-items:baseline; overflow:hidden; white-space:nowrap; }
+.cc-replybar__label{ flex-shrink:0; font-weight:800; }
+.cc-replybar__snippet{ min-width:0; overflow:hidden; text-overflow:ellipsis; color:var(--ink-2); }
+.cc-replybar .p-iconbtn{ margin-right:-.4rem; flex-shrink:0; }
+
+/* composer (the script sets display:flex / none on it) */
+.cc-composer{ display:flex; align-items:flex-end; gap:.6rem; }
+.cc-composer__box{ flex:1; min-width:0; }
+.cc-composer .p-textarea{ display:block; height:auto; min-height:var(--p-ctl); max-height:10rem; resize:none; field-sizing:content; }
+.cc-composer .p-btn{ flex-shrink:0; }
+.cc-tray{ padding:.65rem clamp(.9rem, 2vw, 1.2rem) 0; border-top:1px solid var(--rule); }
+.cc-tray .p-attachments{ padding:0; }
+.cc-tray .p-attach__x svg{ width:.95rem; height:.95rem; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+.cc-convo:has(#chatAttachTray[style*="block"]) .cc-composer{ border-top:0; }
+
+/* drop zone while dragging files over the page */
+.cc-drop{ position:absolute; inset:.6rem; z-index:6; }
+.cc-drop__inner{ display:flex; align-items:center; justify-content:center; height:100%; border:2px dashed var(--cat6); border-radius:6px;
+  background:rgba(233,239,251,.95); color:#163f93; font-weight:800; font-size:1.05rem; }
+
+/* modes the script sets on body */
+body[data-mode="home"] #composerBar,
+body[data-mode="home"] #chatAttachTray,
+body[data-mode="home"] #chatDrop{ display:none !important; }
+body[data-mode="home"] #clientSearch,
+body[data-mode="broadcast"] #clientSearch{ display:none !important; }
+
+/* ---------- dialogs (the script adds .on, and for most also sets style.display = "flex") ---------- */
+.cc-modal:not(.on){ display:none !important; }
+.cc-modal{ justify-content:center; align-items:center; }
+.cc-modal .p-modal__head .p-btn{ flex-shrink:0; }
+.cc-modal .p-modal__body .origBlock{ margin:0; }
+.cc-status-now{ font-weight:800; font-size:1rem; }
+.cc-modes > div{ grid-template-columns:minmax(6.5rem, 26%) minmax(0, 1fr); }
+.cc-modes dd{ font-variant-numeric:normal; }
+.cc-origtext{ min-height:2.75rem; padding:.65rem .8rem; border:1px solid var(--rule); border-radius:3px; background:#fff; color:var(--paper-ink);
+  white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.5; }
+.cc-origtext:empty::before{ content:"Empty"; color:var(--paper-ink-2); font-style:italic; }
+.cc-origtext.red{ color:var(--p-red); }
+.cc-del-warn{ margin:0; font-weight:700; }
+.cc-picklist{ max-height:min(50vh, 26rem); overflow:auto; border:1px solid var(--rule); border-radius:3px; background:#fff; }
+.cc-picklist .pickItem{ display:block; width:100%; min-height:var(--p-ctl); padding:.65rem .85rem; border:0; border-bottom:1px solid var(--rule); background:transparent;
+  font:inherit; font-size:.95rem; color:var(--paper-ink); text-align:left; cursor:pointer; overflow-wrap:anywhere; transition:background-color var(--p-fast); }
+.cc-picklist .pickItem:last-child{ border-bottom:0; }
+.cc-picklist .pickItem:hover{ background:var(--p-paper-2); }
+.cc-picklist .pickItem:focus-visible{ outline-offset:-3px; }
+.cc-pick-empty{ margin:0; padding:1rem; color:var(--paper-ink-2); }
+.cc-notes__list .cc-pick-empty{ font-size:.92rem; }
+
+/* sign-in overlay (the script shows it with style.display = "flex") */
+body:has(#loginOverlay[style*="flex"]) .p-top__actions{ visibility:hidden; }
+/* (the overlay itself is portal.css .p-signin) */
+.cc-login__err::before{ content:"Error: "; font-weight:800; }   /* in words, as on the other admin sign-ins */
+
+/* ---------- internal notes (swapped in for the chat) ---------- */
+.cc-notes__shell{ position:relative; display:grid; grid-template-columns:minmax(16rem, 21rem) minmax(0, 1fr); height:var(--cc-h); overflow:hidden; }
+.cc-notes__side{ display:flex; flex-direction:column; gap:.75rem; min-height:0; padding:1rem; background:var(--p-paper-2); border-right:1px solid var(--rule); }
+.cc-notes__top{ display:flex; align-items:center; justify-content:space-between; gap:.75rem; }
+.cc-notes__title{ margin:0; font-size:1.08rem; font-weight:800; }
+.cc-notes__search{ display:grid; gap:.5rem; }
+.cc-notes__list{ flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; margin:0 -1rem -1rem; border-top:1px solid var(--rule); }
+.cc-notes__list .noteItem{ display:grid; gap:.1rem; width:100%; padding:.7rem 1rem; border:0; border-bottom:1px solid var(--rule); background:transparent;
+  font:inherit; color:var(--ink); text-align:left; cursor:pointer; transition:background-color var(--p-fast); }
+button.noteItem:hover{ background:#fff; }
+.cc-notes__list .noteItem:focus-visible{ outline-offset:-3px; }
+.cc-notes__list .noteItem.on{ background:#fff; box-shadow:inset 0 0 0 2px var(--orange); }
+.cc-notes__list .noteItemTitle{ font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cc-notes__list .noteItemMeta{ font-size:.82rem; color:var(--ink-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cc-notes__main{ position:relative; display:flex; flex-direction:column; gap:.75rem; min-width:0; min-height:0; padding:1rem 1.25rem 1.25rem; }
+.cc-notes__meta{ display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; }
+.cc-notes__titleinput{ flex:1 1 14rem; font-weight:800; font-size:1.1rem; }
+.cc-notes__chip{ align-self:flex-start; white-space:normal; }
+.cc-notes__body{ flex:1; min-height:12rem; resize:none; line-height:1.6; }
+.cc-notes__saved{ position:absolute; right:1.8rem; bottom:1.75rem; padding:.2rem .5rem; border-radius:3px; background:#dcefe2; color:#1d5e34; font-size:.8rem; font-weight:800;
+  transition:opacity .2s; pointer-events:none; }
+.cc-notes__busy{ position:absolute; inset:0; z-index:4; display:none; align-items:center; justify-content:center; background:rgba(235,231,222,.72); }
+.cc-notes__busy.on{ display:flex; }
+.cc-notes__busycard{ display:flex; align-items:center; gap:.6rem; padding:.7rem 1rem; border-radius:3px; background:#fff; color:var(--paper-ink); font-weight:700; box-shadow:var(--p-shadow); }
+.cc-notes__busycard .p-spin{ color:var(--cat6); }
+
+/* ---------- phone page ---------- */
+.cc--m .cc-main{ width:min(100% - 1rem, 48rem); padding-block:.5rem .75rem; }
+.cc--m{ --cc-h:calc(100dvh - var(--p-top-h) - 1.25rem); }
+.cc-tabs{ display:grid; grid-template-columns:1fr 1fr; gap:0; padding:0 .5rem; background:var(--plate); flex-shrink:0; }
+.cc-tabs .mobile-tab{ justify-content:center; }
+.cc-tabs .mobile-tab.active{ color:var(--ink); border-bottom-color:var(--orange); }
+.cc--m .p-chat{ grid-template-columns:minmax(0, 1fr); height:calc(var(--cc-h) - var(--p-ctl) - 2px); min-height:24rem; }
+.cc--m .p-chat .panel{ display:none; }
+.cc--m .p-chat .panel.mobile-visible{ display:flex; height:auto; min-height:0; }
+.cc--m .p-threads{ border-right:0; }
+.cc--m .cc-convo__head{ min-height:0; padding-block:.6rem; }
+.cc--m .cc-convo__titles .p-convo__sub{ white-space:normal; }
+/* the Clients tab already names the list; the subline gives the count */
+.cc--m .cc-threads__title{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.cc--m .cc-threads__top{ align-items:center; }
+.cc--m .cc-msgs .msg{ max-width:88%; }
+.cc--m .cc-composer{ gap:.45rem; padding-inline:.6rem; }
+.cc--m .cc-composer .p-btn{ padding-inline:.8rem; }
+.cc--m #sendBtn::before{ display:none; }
+.cc--m .cc-jump{ bottom:5.75rem; }
+.cc--m .cc-home__row{ flex-direction:column; }
+.cc--m .cc-home{ text-align:left; }
+.cc--m .cc-home__sub{ margin-inline:0; }
+.cc--m .cc-notes__shell{ grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr); }
+.cc--m .cc-notes__side{ border-right:0; border-bottom:1px solid var(--rule); padding:.75rem; gap:.6rem; }
+.cc--m .cc-notes__list{ flex:none; max-height:24vh; margin:0 -.75rem -.75rem; }
+.cc--m .cc-notes__main{ padding:.75rem; }
+.cc--m .cc-notes__body{ min-height:8rem; }
+.cc--m .cc-notes__titleinput{ flex-basis:100%; }
+.cc--m .cc-notes__meta .p-btn{ flex:1; }
+
+/* nothing to close on the home view */
+body[data-mode="home"] #homeBtn{ display:none !important; }
+@media (max-width:640px){ .cc-modal .p-modal__body .p-row .p-btn{ flex:1 1 100%; } }
+/* phone dialogs dock to the bottom (the script shows them with display:flex, so place-items does not apply) */
+@media (max-width:640px){ .p-modal--sheet.cc-modal{ align-items:flex-end; } }

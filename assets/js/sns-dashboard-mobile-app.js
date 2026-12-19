@@ -56,7 +56,7 @@ function esc(s){
 }
 
 function fmtDate(iso){
-  try { return new Date(iso).toLocaleString(); } catch { return iso || ""; }
+  try { return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }); } catch { return iso || ""; }
 }
 
 async function loadInquiry(email){
@@ -75,26 +75,27 @@ async function loadInquiry(email){
 
   if (!data || !data[0]) {
     inqStatus.textContent = "No inquiries found for your email yet.";
-    inqBox.innerHTML = "";
+    inqBox.innerHTML = `
+      <div class="p-empty dash-empty">
+        <p class="p-empty__text">Inquiries you send from the website appear here with their details.</p>
+        <a class="p-btn p-btn--primary" href="/sns-inquiry/">Start an inquiry</a>
+      </div>
+    `;
     return;
   }
 
   const r = data[0];
-  inqStatus.textContent = "Loaded";
+  inqStatus.textContent = `Submitted ${fmtDate(r.created_at)}`;
   inqBox.innerHTML = `
-    <div class="pillrow" style="margin-top:0;">
-      <div class="pill"><strong>Submitted</strong>: ${fmtDate(r.created_at)}</div>
-    </div>
-
-    <div style="margin-top:12px;" class="inqMeta">
-      <div class="kv"><div class="k">Contact</div><div class="v">${esc(r.contact_name) || "—"}</div></div>
-      <div class="kv"><div class="k">Business</div><div class="v">${esc(r.business_name) || "—"}</div></div>
-      <div class="kv"><div class="k">Location</div><div class="v">${esc(r.location) || "—"}</div></div>
-      <div class="kv"><div class="k">Phone</div><div class="v">${esc(r.phone) || "—"}</div></div>
-      <div class="kv" style="grid-column:1 / -1;"><div class="k">Services</div><div class="v">${esc((r.services || []).join(", ")) || "—"}</div></div>
-      <div class="kv"><div class="k">Timeline</div><div class="v">${esc(r.timeline) || "—"}</div></div>
-      <div class="kv"><div class="k">Budget</div><div class="v">${esc(r.budget) || "—"}</div></div>
-    </div>
+    <dl class="p-kv dash-kv">
+      <div><dt>Contact</dt><dd>${esc(r.contact_name) || "—"}</dd></div>
+      <div><dt>Business</dt><dd>${esc(r.business_name) || "—"}</dd></div>
+      <div><dt>Location</dt><dd>${esc(r.location) || "—"}</dd></div>
+      <div><dt>Phone</dt><dd>${esc(r.phone) || "—"}</dd></div>
+      <div><dt>Services</dt><dd>${esc((r.services || []).join(", ")) || "—"}</dd></div>
+      <div><dt>Timeline</dt><dd>${esc(r.timeline) || "—"}</dd></div>
+      <div><dt>Budget</dt><dd>${esc(r.budget) || "—"}</dd></div>
+    </dl>
   `;
 
   inqBox.classList.remove("fadeIn");
@@ -118,11 +119,11 @@ async function loadSubscription(userId) {
     console.error("get-billing-status failed:", e);
 
     // Safe UI fallback
-    subState.innerHTML = `<div class="muted">Subscription unavailable.</div>`;
-    elSubStatus.textContent = "Status: Unknown";
-    elPayStatus.textContent = "Payment: —";
-    elPaidAmount.textContent = "Paid: —";
-    elPeriodEnd.textContent = "Current Period End: —";
+    subState.innerHTML = `<div>Subscription unavailable.</div>`;
+    elSubStatus.textContent = "Unknown";
+    elPayStatus.textContent = "—";
+    elPaidAmount.textContent = "—";
+    elPeriodEnd.textContent = "—";
     manageBtn.style.display = "none";
     return;
   }
@@ -131,11 +132,11 @@ async function loadSubscription(userId) {
 
   // No subscription record yet
   if (!sub) {
-    subState.innerHTML = `<div class="muted">No subscription record found yet.</div>`;
-    elSubStatus.textContent = "Status: —";
-    elPayStatus.textContent = "Payment: —";
-    elPaidAmount.textContent = "Paid: —";
-    elPeriodEnd.textContent = "Current Period End: —";
+    subState.innerHTML = `<div>No subscription record found yet.</div>`;
+    elSubStatus.textContent = "—";
+    elPayStatus.textContent = "—";
+    elPaidAmount.textContent = "—";
+    elPeriodEnd.textContent = "—";
     manageBtn.style.display = "none";
     return;
   }
@@ -152,21 +153,21 @@ async function loadSubscription(userId) {
     : "—";
 
   const periodEnd = sub.current_period_end
-    ? new Date(sub.current_period_end).toLocaleString()
+    ? new Date(sub.current_period_end).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })
     : "—";
 
-  elSubStatus.textContent = `Status: ${statusPretty}`;
-  elPayStatus.textContent = `Payment: ${paymentPretty}`;
-  elPaidAmount.textContent = `Paid: ${paid}`;
-  elPeriodEnd.textContent = `Current Period End: ${periodEnd}`;
+  elSubStatus.textContent = statusPretty;
+  elPayStatus.textContent = paymentPretty;
+  elPaidAmount.textContent = paid;
+  elPeriodEnd.textContent = periodEnd;
 
   const activeish = ["active", "trialing", "past_due", "unpaid"].includes(statusRaw);
   manageBtn.style.display = activeish ? "inline-flex" : "none";
 
-  subState.innerHTML = `<div class="muted">${
+  subState.innerHTML = `<div>${
     statusRaw === "active" ? "Subscription is active."
     : statusRaw === "trialing" ? "Subscription is active. The setup payment covers your first month."
-    : statusRaw === "past_due" ? "Payment is past due — update billing to restore service."
+    : statusRaw === "past_due" ? "Payment is past due. Update billing in Manage subscription to restore service."
     : "No active subscription."
   }</div>`;
 }
@@ -215,25 +216,6 @@ manageBtn.addEventListener("click", async () => {
   }
 });
 
-const user = await requireUser();
-if (user) {
-  await loadInquiry(user.email);
-
-  try {
-    await loadSubscription();
-  } catch (e) {
-    console.error("loadSubscription failed:", e);
-
-    // Hard-fail UI so it doesn't sit on Loading forever
-    subState.innerHTML = `<div class="muted">Subscription unavailable.</div>`;
-    elSubStatus.textContent = "Status: Unknown";
-    elPayStatus.textContent = "Payment: —";
-    elPaidAmount.textContent = "Paid: —";
-    elPeriodEnd.textContent = "Current Period End: —";
-    manageBtn.style.display = "none";
-  }
-}
-
 // ============================================================
 // Mobile menu (consistent across your mobile pages)
 // ============================================================
@@ -280,3 +262,25 @@ if (user) {
     location.replace("/sns-dashboard/");
   });
 })();
+
+// Drawer "Log out" forwards to the page's Log out button
+document.getElementById("logoutMenu")?.addEventListener("click", () => logoutBtn.click());
+
+const user = await requireUser();
+if (user) {
+  await loadInquiry(user.email);
+
+  try {
+    await loadSubscription();
+  } catch (e) {
+    console.error("loadSubscription failed:", e);
+
+    // Hard-fail UI so it doesn't sit on Loading forever
+    subState.innerHTML = `<div>Subscription unavailable.</div>`;
+    elSubStatus.textContent = "Unknown";
+    elPayStatus.textContent = "—";
+    elPaidAmount.textContent = "—";
+    elPeriodEnd.textContent = "—";
+    manageBtn.style.display = "none";
+  }
+}

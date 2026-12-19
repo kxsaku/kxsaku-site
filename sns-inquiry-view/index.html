@@ -1,293 +1,198 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="p-portal">
 <head>
-  <meta charset="UTF-8" />
-  <title>SNS · View Inquiry</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com;" />
-  <script src="/assets/js/redirect.js" data-mobile-path="/sns-inquiry-view/mobile.html" data-breakpoint="820" data-preserve-search="true"></script>
-
-  <link rel="stylesheet" href="/styles.css" />
-
-  <style>
-    /* Page-specific: wrap max-width override */
-    .wrap { max-width: 1050px; }
-
-    /* Page-specific: toprow alignment */
-    .toprow { align-items: flex-start; }
-
-    /* Page-specific: h1 size override */
-    h1 { font-size: 1.2rem; }
-
-    /* Page-specific: detail grid layout */
-    .detail-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1rem 1.25rem;
-      margin-top: 1rem;
-    }
-
-    /* Page-specific: key-value field display */
-    .kv-field {
-      padding: 0.85rem 0.95rem;
-      border: 1px solid var(--color-border-subtle);
-      border-radius: var(--radius-lg);
-      background: rgba(9, 6, 34, 0.35);
-    }
-    .kv-field .k {
-      display: block;
-      font-size: 0.78rem;
-      color: var(--color-text-label);
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      margin-bottom: 0.35rem;
-    }
-    .kv-field .v {
-      color: var(--color-text-primary);
-      line-height: 1.45;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-    .full { grid-column: 1 / -1; }
-
-    /* Page-specific: login form field variant */
-    .field2 label {
-      display: block;
-      margin: 0.7rem 0 0.35rem;
-      font-size: 0.78rem;
-      color: #d5cffc;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-    }
-    .field2 input {
-      width: 100%;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--color-border-input);
-      background: var(--color-surface-input);
-      color: var(--color-text-primary);
-      padding: 0.75rem 1rem;
-      outline: none;
-    }
-    .field2 input:focus {
-      border-color: #9c88ff;
-      box-shadow: 0 0 0 1px rgba(156, 136, 255, 0.55);
-    }
-
-    /* Page-specific: notes field styling */
-    .fieldbox { margin-top: 14px; }
-    .fieldbox .label {
-      font-size: 0.78rem;
-      color: var(--color-text-label);
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      margin-bottom: 0.5rem;
-    }
-
-    /* Page-specific: ok message */
-    .ok {
-      margin-top: 0.8rem;
-      color: #7af9c4;
-      font-size: 0.9rem;
-      display: none;
-    }
-
-    /* Page-specific: login close button */
-    .login-close {
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      border: 1px solid rgba(129, 118, 255, 0.25);
-      background: var(--color-surface-btn-soft);
-      color: var(--color-text-primary);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: transform 0.08s ease, filter 0.12s ease, border-color 0.12s ease;
-    }
-    .login-close:hover {
-      transform: translateY(-1px);
-      border-color: var(--color-accent);
-      filter: brightness(1.08);
-    }
-    .login-close:active {
-      transform: translateY(1px);
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inquiry | Admin | Saku Network Solutions</title>
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com;" />
+<meta name="theme-color" content="#1b1c1d">
+<meta name="color-scheme" content="light only">
+<meta name="darkreader-lock">
+<script src="/assets/js/redirect.js" data-mobile-path="/sns-inquiry-view/mobile.html" data-breakpoint="820" data-preserve-search="true"></script>
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+<!-- no unstyled flash: the body stays hidden until site.css shows it; if site.css never arrives it shows after 3 s
+     (the page CSP blocks the onerror fallback the public pages use) -->
+<style>html{background:#1c1e1f}body{visibility:hidden;animation:nocss 0s 3s forwards}@keyframes nocss{to{visibility:visible}}</style>
+<link rel="stylesheet" href="/assets/site/site.css">
+<link rel="stylesheet" href="/assets/site/portal.css">
+<link rel="stylesheet" href="/assets/site/portal/admin.css">
 </head>
-
 <body>
-  <div class="wrap">
-    <div class="toprow">
-      <div>
-        <h1>VIEW INQUIRY</h1>
-        <div class="sub">Full details</div>
-      </div>
-      <div style="display:flex; flex-direction:column; gap:.6rem; align-items:flex-end;">
-        <span class="pill" id="whoami">Not signed in</span>
-        <a class="btn" href="/sns-admin/index.html">Back to list</a>
-      </div>
+<a class="skip" href="#main">Skip to content</a>
+<header class="p-top p-top--nav-keep p-top--wide">
+  <div class="p-top__row">
+    <a class="p-brand" href="/home/" aria-label="Saku Network Solutions, home">
+      <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+        <rect x="2.5" y="2.5" width="35" height="35" rx="5"/>
+        <path d="M20 20 23.5 11.5M20 20l-7-4.5M20 20l8 3M20 20l-6 7.5M20 20l5.5 7"/>
+        <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
+        <circle cx="24.5" cy="9.5" r="2.4"/><circle cx="11" cy="15" r="2.4"/><circle cx="30" cy="23.5" r="2.4"/>
+        <circle cx="12.5" cy="29.5" r="2.4"/><circle cx="27" cy="29" r="2.4"/>
+      </svg>
+      <span class="p-brand__name">Saku Network Solutions<small>Client portal</small></span>
+    </a>
+    <span class="p-top__ctx">Admin</span>
+    <nav class="p-top__nav" aria-label="Admin">
+      <a href="/sns-admin/" aria-current="page">Inquiries</a>
+      <a href="/sns-client-list/">Clients</a>
+      <a href="/sns-client-chat/">Chat</a>
+    </nav>
+    <div class="p-top__actions">
+      <span class="p-who" id="whoami">Not signed in</span>
     </div>
+  </div>
+</header>
 
-    <div class="card">
-      <div class="toolbar">
-        <div class="toolbar-left">
-          <button class="btn" id="markWorkingBtn">Mark as Working</button>
-          <button class="btn" id="markCompletedBtn">Mark as Completed</button>
-          <button class="btn" id="resetAssignedBtn">Reset to Assigned</button>
-        </div>
-        <div class="toolbar-right">
-            <button class="btn" id="flagRedBtn">Flag Red</button>
-            <button class="btn" id="flagYellowBtn">Flag Yellow</button>
-            <button class="btn" id="flagGreenBtn">Flag Green</button>
-            <button class="btn" id="flagClearBtn">Reset Priority</button>
-            <button class="btn" id="refreshBtn">Refresh</button>
-            <button class="btn btn-danger" id="deleteBtn">Delete</button>
-        </div>
-      </div>
-
-      <div id="err" class="err" style="display:none;"></div>
-
-      <div id="content" style="display:none;">
-        <div class="detail-grid">
-          <div class="kv-field">
-            <span class="k">Created</span>
-            <div class="v" id="createdAt"></div>
-          </div>
-          <div class="kv-field">
-            <span class="k">Status</span>
-            <div class="v" id="status"></div>
-          </div>
-
-          <div class="kv-field">
-            <span class="k">Priority</span>
-            <div class="v" id="priority"></div>
-          </div>
-          <div class="kv-field">
-            <span class="k">Team size</span>
-            <div class="v" id="companySize"></div>
-          </div>
-
-          <div class="kv-field">
-            <span class="k">Contact name</span>
-            <div class="v" id="contactName"></div>
-          </div>
-          <div class="kv-field">
-            <span class="k">Business</span>
-            <div class="v" id="businessName"></div>
-          </div>
-
-          <div class="kv-field">
-            <span class="k">Email</span>
-            <div class="v" id="email"></div>
-          </div>
-          <div class="kv-field">
-            <span class="k">Phone</span>
-            <div class="v" id="phone"></div>
-          </div>
-
-          <div class="kv-field full">
-            <span class="k">Location</span>
-            <div class="v" id="location"></div>
-          </div>
-
-          <div class="kv-field full">
-            <span class="k">Services requested</span>
-            <div class="v" id="services"></div>
-          </div>
-
-          <div class="kv-field full">
-            <span class="k">Current setup</span>
-            <div class="v" id="currentSetup"></div>
-          </div>
-
-          <div class="kv-field full">
-            <span class="k">Goals</span>
-            <div class="v" id="goals"></div>
-          </div>
-
-          <div class="kv-field">
-            <span class="k">Budget</span>
-            <div class="v" id="budget"></div>
-          </div>
-          <div class="kv-field">
-            <span class="k">Timeline</span>
-            <div class="v" id="timeline"></div>
-          </div>
-
-          <div class="kv-field full">
-            <span class="k">Extra notes</span>
-            <div class="v" id="extraNotes"></div>
-          </div>
-
-          <div class="fieldbox" style="margin-top:14px;">
-  <div class="label">Notes (internal)</div>
-
-  <textarea id="notesBox" placeholder="Write notes for this inquiry..."
-    style="
-      width:100%;
-      min-height:160px;
-      resize:vertical;
-      border-radius:18px;
-      border:1px solid rgba(129,118,255,.35);
-      background: rgba(9,6,34,.95);
-      color:#f4f0ff;
-      padding: .9rem 1rem;
-      outline:none;
-      line-height:1.45;
-    "></textarea>
-
-  <div style="margin-top:.8rem; display:flex; gap:.6rem; justify-content:flex-end; flex-wrap:wrap;">
-    <button class="btn btn-primary" id="saveNotesBtn" type="button">Save Notes</button>
+<main id="main" class="p-shell p-shell--wide adm iv">
+  <a class="adm-backlink" href="/sns-admin/">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    Back to inquiries
+  </a>
+  <div class="p-head">
+    <div>
+      <h1 class="p-title">Inquiry</h1>
+      <p class="p-sub">Everything the client sent through the inquiry form, plus your internal notes.</p>
+    </div>
+    <div class="p-head__actions">
+      <button class="p-btn" id="refreshBtn" type="button">Refresh</button>
+    </div>
   </div>
 
-  <div class="ok" id="okBox" style="display:none; margin-top:.6rem;"></div>
-  <div class="err" id="errBox" style="display:none; margin-top:.6rem;"></div>
+  <div id="err" class="p-alert p-alert--error adm-err iv-pageerr" role="alert" style="display:none;"></div>
+
+  <div id="content" style="display:none;">
+   <div class="iv-grid">
+      <section class="p-panel" aria-labelledby="ivDetails">
+        <div class="p-panel__head">
+          <h2 class="p-panel__title" id="ivDetails">Details</h2>
+        </div>
+        <div class="p-panel__body">
+          <dl class="p-kv p-kv--tiles iv-tiles">
+            <div><dt>Created</dt><dd id="createdAt"></dd></div>
+            <div><dt>Status</dt><dd id="status"></dd></div>
+            <div><dt>Priority</dt><dd id="priority"></dd></div>
+          </dl>
+
+          <div class="iv-sec">
+            <h3 class="iv-sec__title">Contact</h3>
+            <dl class="p-kv">
+              <div><dt>Contact name</dt><dd id="contactName"></dd></div>
+              <div><dt>Business</dt><dd id="businessName"></dd></div>
+              <div><dt>Email</dt><dd id="email"></dd></div>
+              <div><dt>Phone</dt><dd id="phone"></dd></div>
+              <div><dt>Location</dt><dd id="location"></dd></div>
+              <div><dt>Team size</dt><dd id="companySize"></dd></div>
+            </dl>
+          </div>
+
+          <div class="iv-sec">
+            <h3 class="iv-sec__title">Request</h3>
+            <dl class="p-kv iv-prose">
+              <div><dt>Services requested</dt><dd id="services"></dd></div>
+              <div><dt>Budget</dt><dd id="budget"></dd></div>
+              <div><dt>Timeline</dt><dd id="timeline"></dd></div>
+              <div><dt>Current setup</dt><dd id="currentSetup"></dd></div>
+              <div><dt>Goals</dt><dd id="goals"></dd></div>
+              <div><dt>Extra notes</dt><dd id="extraNotes"></dd></div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+    <aside class="iv-side" aria-label="Actions and notes">
+      <section class="p-panel iv-actions" aria-labelledby="ivActions">
+        <div class="p-panel__head">
+          <h2 class="p-panel__title" id="ivActions">Update</h2>
+        </div>
+        <div class="p-toolbar">
+          <div class="p-toolgroup" role="group" aria-labelledby="ivgStatus">
+            <span class="p-toolgroup__label" id="ivgStatus">Set status</span>
+            <div class="p-toolgroup__row">
+              <button class="p-btn p-btn--sm" id="markWorkingBtn" type="button">Working</button>
+              <button class="p-btn p-btn--sm" id="markCompletedBtn" type="button">Completed</button>
+              <button class="p-btn p-btn--sm" id="resetAssignedBtn" type="button">Assigned</button>
+            </div>
+          </div>
+          <div class="p-toolgroup" role="group" aria-labelledby="ivgPriority">
+            <span class="p-toolgroup__label" id="ivgPriority">Set priority</span>
+            <div class="p-toolgroup__row">
+              <button class="p-btn p-btn--sm" id="flagRedBtn" type="button"><span class="p-flag p-flag--red">Red</span></button>
+              <button class="p-btn p-btn--sm" id="flagYellowBtn" type="button"><span class="p-flag p-flag--yellow">Yellow</span></button>
+              <button class="p-btn p-btn--sm" id="flagGreenBtn" type="button"><span class="p-flag p-flag--green">Green</span></button>
+              <button class="p-btn p-btn--sm" id="flagClearBtn" type="button"><span class="p-flag">Clear</span></button>
+            </div>
+          </div>
+          <div class="p-toolgroup" role="group" aria-labelledby="ivgDelete">
+            <span class="p-toolgroup__label" id="ivgDelete">Remove</span>
+            <div class="p-toolgroup__row">
+              <button class="p-btn p-btn--sm p-btn--danger-quiet" id="deleteBtn" type="button">Delete inquiry</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="p-panel iv-notes" aria-labelledby="ivNotes">
+        <div class="p-panel__head">
+          <div>
+            <h2 class="p-panel__title" id="ivNotes">Internal notes</h2>
+            <p class="p-panel__sub">Only admins see these. Saved when you press Save notes.</p>
+          </div>
+        </div>
+        <div class="p-panel__body p-stack">
+          <label class="p-sr" for="notesBox">Internal notes</label>
+          <textarea class="p-textarea" id="notesBox" placeholder="Notes for this inquiry"></textarea>
+          <div class="p-alert p-alert--ok adm-ok" id="okBox" role="status" style="display:none;"></div>
+          <div class="p-alert p-alert--error adm-err" id="errBox" role="alert" style="display:none;"></div>
+          <div class="iv-notes__foot">
+            <button class="p-btn p-btn--primary p-btn--async" id="saveNotesBtn" type="button">Save notes</button>
+          </div>
+        </div>
+      </section>
+    </aside>
+   </div>
+  </div>
+</main>
+
+<footer class="p-foot p-foot--wide">
+  <span>&copy; 2026 Saku Network Solutions</span>
+  <a href="/resources/policies/">Policies</a>
+  <a href="/resources/">Terms</a>
+  <a href="/contact/">Contact</a>
+</footer>
+
+<!-- Sign-in (shown by the page script when there is no admin session) -->
+<div class="p-modal p-signin adm-login" id="loginOverlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <div class="p-auth__card adm-login__card">
+    <div class="p-auth__head adm-login__head">
+      <div>
+        <h2 class="p-auth__title" id="loginTitle">Admin sign-in</h2>
+      </div>
+      <a class="p-iconbtn" id="loginCloseBtn" href="/sns/" aria-label="Close and go to the public site">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </a>
+    </div>
+    <div class="p-auth__body">
+      <div class="p-field">
+        <label class="p-label" for="loginEmail">Email</label>
+        <input class="p-input" id="loginEmail" type="email" autocomplete="username">
+      </div>
+      <div class="p-field">
+        <label class="p-label" for="loginPass">Password</label>
+        <input class="p-input" id="loginPass" type="password" autocomplete="current-password">
+      </div>
+      <div class="p-alert p-alert--error adm-err" id="loginErr" role="alert" style="display:none;"></div>
+      <div class="p-auth__foot">
+        <span class="p-hint" id="loginHint"></span>
+        <button class="p-btn p-btn--primary" id="loginBtn" type="button">Sign in</button>
+      </div>
+    </div>
+  </div>
 </div>
 
-        </div>
-
-        <div class="muted" style="margin-top:1rem;">
-          © 2025 kxsaku · Built from the homelab.
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Login overlay -->
-  <div class="overlay" id="loginOverlay" style="display:none;">
-    <div class="login-card" style="position:relative;">
-        <button class="login-close" id="loginCloseBtn" aria-label="Close">✕</button>
-        <h2 class="login-title">Admin login</h2>
-
-      <p class="login-sub">
-        Sign in to view this inquiry. Data is protected by Supabase policies.
-      </p>
-
-      <div class="field2">
-        <label for="loginEmail">Email</label>
-        <input id="loginEmail" type="email" autocomplete="username" placeholder="admin@example.com">
-      </div>
-
-      <div class="field2">
-        <label for="loginPass">Password</label>
-        <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••">
-      </div>
-
-      <div class="login-actions">
-        <span class="tiny" id="loginHint"></span>
-        <button class="btn" id="loginBtn">Sign in</button>
-      </div>
-
-      <div class="err" id="loginErr" style="display:none;"></div>
-    </div>
-  </div>
-
-  <script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
-
-  <script src="/assets/js/sns-inquiry-view-app.js"></script>
+<script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
+<script src="/assets/js/sns-inquiry-view-app.js"></script>
+<script src="/assets/site/site.js"></script>
 </body>
 </html>

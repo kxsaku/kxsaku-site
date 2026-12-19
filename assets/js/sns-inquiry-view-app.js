@@ -85,7 +85,7 @@
       content.style.display = "none";
 
       if (!inquiryId) {
-        showErr("Missing inquiry id in URL.");
+        showErr("No inquiry selected: this link has no inquiry id. Open an inquiry from the inquiries list.");
         return;
       }
 
@@ -102,7 +102,7 @@
         .single();
 
       if (error || !data) {
-        showErr("Unable to load inquiry.");
+        showErr("This inquiry could not be loaded. It may have been deleted; go back to the inquiries list, or use Refresh to try again.");
         return;
       }
 
@@ -160,7 +160,7 @@
       const { error } = await sb.from("inquiries").delete().eq("id", inquiryId);
       if (error) { showErr(error.message); return; }
 
-      location.href = "sns-admin.html";
+      location.href = "/sns-admin/";
     }
 
     document.getElementById("markWorkingBtn").addEventListener("click", () => updateInquiry({ status: "working" }));

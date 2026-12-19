@@ -1,196 +1,199 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="p-portal">
 <head>
-  <meta charset="UTF-8" />
-  <title>SNS · Admin Inquiries</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com;" />
-  <script src="/assets/js/redirect.js" data-mobile-path="/sns-admin/mobile.html" data-breakpoint="820"></script>
-
-  <link rel="stylesheet" href="/styles.css" />
-
-  <style>
-    /* Page-specific: tooltip title styling */
-    .tooltitle {
-      font-size: 0.75rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--color-text-muted);
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inquiries | Admin | Saku Network Solutions</title>
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com;" />
+<meta name="theme-color" content="#1b1c1d">
+<meta name="color-scheme" content="light only">
+<meta name="darkreader-lock">
+<script src="/assets/js/redirect.js" data-mobile-path="/sns-admin/mobile.html" data-breakpoint="820"></script>
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+<!-- no unstyled flash: the body stays hidden until site.css shows it; if site.css never arrives it shows after 3 s
+     (the page CSP blocks the onerror fallback the public pages use) -->
+<style>html{background:#1c1e1f}body{visibility:hidden;animation:nocss 0s 3s forwards}@keyframes nocss{to{visibility:visible}}</style>
+<link rel="stylesheet" href="/assets/site/site.css">
+<link rel="stylesheet" href="/assets/site/portal.css">
+<link rel="stylesheet" href="/assets/site/portal/admin.css">
 </head>
-
 <body>
-  <div class="wrap">
-    <div class="toprow">
-      <div>
-        <h1>SNS INQUIRIES</h1>
-        <div class="sub">Internal dashboard</div>
-      </div>
-      <div class="top-actions">
-        <span class="pill" id="whoami">Not signed in</span>
+<a class="skip" href="#main">Skip to content</a>
+<header class="p-top p-top--nav-keep p-top--wide">
+  <div class="p-top__row">
+    <a class="p-brand" href="/home/" aria-label="Saku Network Solutions, home">
+      <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+        <rect x="2.5" y="2.5" width="35" height="35" rx="5"/>
+        <path d="M20 20 23.5 11.5M20 20l-7-4.5M20 20l8 3M20 20l-6 7.5M20 20l5.5 7"/>
+        <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
+        <circle cx="24.5" cy="9.5" r="2.4"/><circle cx="11" cy="15" r="2.4"/><circle cx="30" cy="23.5" r="2.4"/>
+        <circle cx="12.5" cy="29.5" r="2.4"/><circle cx="27" cy="29" r="2.4"/>
+      </svg>
+      <span class="p-brand__name">Saku Network Solutions<small>Client portal</small></span>
+    </a>
+    <span class="p-top__ctx">Admin</span>
+    <nav class="p-top__nav" aria-label="Admin">
+      <a href="/sns-admin/" aria-current="page">Inquiries</a>
+      <a href="/sns-client-list/">Clients</a>
+      <a href="/sns-client-chat/">Chat</a>
+    </nav>
+    <div class="p-top__actions">
+      <span class="p-who" id="whoami">Not signed in</span>
+      <button class="p-btn p-btn--sm" id="logoutBtn" type="button" style="display:none;">Log out</button>
+    </div>
+  </div>
+</header>
 
-        <a class="icon-btn" href="/sns/index.html" title="Back to SNS Home" aria-label="Home">
-          <svg viewBox="0 0 24 24" fill="none">
-            <path d="M3 11.5L12 4l9 7.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M5.5 10.5V20h13V10.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </a>
-
-        <button class="btn" id="logoutBtn" style="display:none;">Logout</button>
-      </div>
-
-      </div>
-
-    <div class="card" id="adminCard" style="display:none;">
-
-      <div class="card" style="margin-top:14px;">
-  <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+<main id="main" class="p-shell p-shell--wide adm">
+  <div class="p-head">
     <div>
-      <div style="letter-spacing:.08em; text-transform:uppercase; font-size:.85rem; color: rgba(244,240,255,.75);">Invite Client (Invite-only accounts)</div>
-      <div class="muted" style="margin-top:6px;">Sends a secure one-time invite link to create a password and activate their dashboard.</div>
-    </div>
-    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-      <input id="inviteEmail" type="email" placeholder="client@email.com" style="min-width:260px;" />
-      <button id="inviteBtn" class="btn">Send Invite</button>
+      <h1 class="p-title">Inquiries</h1>
+      <p class="p-sub">Work orders from the inquiry form, newest first.</p>
     </div>
   </div>
-  <div id="inviteMsg" class="muted" style="margin-top:10px;"></div>
+
+  <div id="adminCard" style="display:none;">
+    <div class="adm-stack">
+
+      <!-- Invite -->
+      <section class="p-panel adm-invite" aria-labelledby="inviteTitle">
+        <div class="p-panel__body adm-invite__body">
+          <div class="adm-invite__text">
+            <h2 class="p-panel__title" id="inviteTitle">Invite a client</h2>
+            <p class="p-panel__sub">Accounts are invite-only. This sends a one-time link to set a password and open their dashboard.</p>
+          </div>
+          <div class="adm-invite__form">
+            <div class="p-field adm-invite__field">
+              <label class="p-label" for="inviteEmail">Client email</label>
+              <input class="p-input" id="inviteEmail" type="email" autocomplete="off" placeholder="client@company.com" aria-describedby="inviteMsg" />
+            </div>
+            <button id="inviteBtn" class="p-btn p-btn--primary p-btn--async" type="button">Send invite</button>
+          </div>
+          <p id="inviteMsg" class="adm-invite__msg" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- Inquiries -->
+      <section class="p-panel adm-list" aria-labelledby="listTitle">
+        <div class="p-panel__head">
+          <div>
+            <h2 class="p-panel__title" id="listTitle">All inquiries</h2>
+            <p class="p-panel__sub">Tick rows, then set a status or priority. Hover the eye button for a quick look.</p>
+          </div>
+        </div>
+
+        <div class="p-toolbar adm-toolbar">
+          <div class="p-toolgroup" role="group" aria-labelledby="tgStatus">
+            <span class="p-toolgroup__label" id="tgStatus">Set status</span>
+            <div class="p-toolgroup__row">
+              <button class="p-btn p-btn--sm" id="markWorkingBtn" type="button">Working</button>
+              <button class="p-btn p-btn--sm" id="markCompletedBtn" type="button">Completed</button>
+              <button class="p-btn p-btn--sm" id="resetAssignedBtn" type="button">Assigned</button>
+            </div>
+          </div>
+
+          <div class="p-toolgroup" role="group" aria-labelledby="tgPriority">
+            <span class="p-toolgroup__label" id="tgPriority">Set priority</span>
+            <div class="p-toolgroup__row">
+              <button class="p-btn p-btn--sm" id="flagRedBtn" type="button"><span class="p-flag p-flag--red">Red</span></button>
+              <button class="p-btn p-btn--sm" id="flagYellowBtn" type="button"><span class="p-flag p-flag--yellow">Yellow</span></button>
+              <button class="p-btn p-btn--sm" id="flagGreenBtn" type="button"><span class="p-flag p-flag--green">Green</span></button>
+              <button class="p-btn p-btn--sm" id="flagNoneBtn" type="button"><span class="p-flag">Clear</span></button>
+            </div>
+          </div>
+
+          <div class="p-toolgroup p-toolbar__grow">
+            <label class="p-toolgroup__label" for="searchBox">Search</label>
+            <input id="searchBox" type="search" class="p-input p-search" placeholder="Name, email, phone, business, service or WO number" autocomplete="off" />
+          </div>
+
+          <div class="p-toolgroup" role="group" aria-labelledby="tgManage">
+            <span class="p-toolgroup__label" id="tgManage">Manage</span>
+            <div class="p-toolgroup__row">
+              <button class="p-btn p-btn--sm p-btn--danger-quiet" id="deleteSelectedBtn" type="button">Delete selected</button>
+              <button class="p-btn p-btn--sm p-btn--danger-quiet" id="resetWorkOrdersBtn" type="button">Reset work order numbers</button>
+              <button class="p-btn p-btn--sm p-btn--primary p-btn--async" id="refreshBtn" type="button">Refresh</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="adm-msgs">
+          <div class="p-alert p-alert--error adm-err" id="errBox" role="alert"></div>
+          <div class="p-alert p-alert--ok adm-ok" id="okBox" role="status"></div>
+        </div>
+
+        <div class="p-table-wrap">
+          <table class="p-table p-table--stack adm-table">
+            <caption class="p-sr">Inquiries</caption>
+            <thead>
+              <tr>
+                <th class="p-check-cell" scope="col"><label class="adm-check"><input type="checkbox" id="selectAll" aria-label="Select all inquiries"></label></th>
+                <th scope="col">Date</th>
+                <th scope="col">Work order</th>
+                <th scope="col">Priority</th>
+                <th scope="col">Status</th>
+                <th scope="col">Contact</th>
+                <th scope="col">Business</th>
+                <th scope="col">Services</th>
+                <th scope="col" class="p-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="rows">
+              <tr class="adm-loading"><td colspan="9"><div class="p-loading"><span class="p-spin" aria-hidden="true"></span>Loading inquiries&#8230;</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="p-hint adm-meta" id="detailsMeta"></p>
+      </section>
+
+    </div>
+  </div>
+</main>
+
+<footer class="p-foot p-foot--wide">
+  <span>&copy; 2026 Saku Network Solutions</span>
+  <a href="/resources/policies/">Policies</a>
+  <a href="/resources/">Terms</a>
+  <a href="/contact/">Contact</a>
+</footer>
+
+<!-- Sign-in (shown by the page script when there is no admin session) -->
+<div class="p-modal p-signin adm-login" id="loginOverlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <div class="p-auth__card adm-login__card">
+    <div class="p-auth__head adm-login__head">
+      <div>
+        <h2 class="p-auth__title" id="loginTitle">Admin sign-in</h2>
+      </div>
+      <button class="p-iconbtn" id="loginCloseBtn" type="button" aria-label="Close and go back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="p-auth__body">
+      <div class="p-field">
+        <label class="p-label" for="loginEmail">Email</label>
+        <input class="p-input" id="loginEmail" type="email" autocomplete="username">
+      </div>
+      <div class="p-field">
+        <label class="p-label" for="loginPass">Password</label>
+        <input class="p-input" id="loginPass" type="password" autocomplete="current-password">
+      </div>
+      <div class="p-alert p-alert--error adm-err" id="loginErr" role="alert" style="display:none;"></div>
+      <div class="p-auth__foot">
+        <span class="p-hint" id="loginHint"></span>
+        <button class="p-btn p-btn--primary" id="loginBtn" type="button">Sign in</button>
+      </div>
+    </div>
+  </div>
 </div>
 
-<div class="toolbar toolbar-grid">
-  <div class="toolgroup">
-    <div class="tooltitle">Status</div>
-    <div class="toolrow">
-      <button class="btn btn-soft" id="markWorkingBtn">Working</button>
-      <button class="btn btn-soft" id="markCompletedBtn">Completed</button>
-      <button class="btn btn-soft" id="resetAssignedBtn">Assigned</button>
-    </div>
-  </div>
+<!-- Quick look (the page script fills and positions it next to the pointer) -->
+<div id="qlTooltip" class="adm-ql" role="tooltip"></div>
 
-  <div class="toolgroup toolgroup-right">
-    <div class="tooltitle">Manage</div>
-    <div class="toolrow">
-      <button class="btn btn-danger" id="deleteSelectedBtn">Delete selected</button>
-      <button class="btn btn-danger" id="resetWorkOrdersBtn" type="button">Reset WO #'s</button>
-      <a class="btn btn-primary" href="/sns-client-list/index.html">Client List</a>
-      <a class="btn btn-primary" href="/sns-client-chat/index.html">Client Chat</a>
-    </div>
-  </div>
-
-  <div class="toolgroup">
-    <div class="tooltitle">Priority</div>
-    <div class="toolrow">
-      <button class="btn btn-chip" id="flagRedBtn"><span class="dot dot-red"></span>Red</button>
-      <button class="btn btn-chip" id="flagYellowBtn"><span class="dot dot-yellow"></span>Yellow</button>
-      <button class="btn btn-chip" id="flagGreenBtn"><span class="dot dot-green"></span>Green</button>
-      <button class="btn btn-chip" id="flagNoneBtn"><span class="dot dot-none"></span>Clear</button>
-    </div>
-  </div>
-
-  <div class="toolgroup toolgroup-right">
-  <div class="tooltitle">Search</div>
-  <div class="toolrow">
-    <input id="searchBox" type="text" placeholder="Search" class="input" style="width:min(520px, 100%);" />
-  </div>
-</div>
-
-
-  <div class="toolgroup toolgroup-right toolgroup-sync">
-    <div class="tooltitle">Sync</div>
-    <div class="toolrow">
-      <button class="btn btn-primary" id="refreshBtn">Refresh</button>
-    </div>
-  </div>
-</div>
-
-
-      <div class="err" id="errBox"></div>
-      <div class="ok" id="okBox"></div>
-
-      <div style="overflow:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th style="width:42px;"><input type="checkbox" id="selectAll"></th>
-              <th>Date</th>
-              <th>Work Order</th>
-              <th>Priority</th>
-              <th>Status</th>
-              <th>Contact</th>
-              <th>Business</th>
-              <th>Services</th>
-              <th style="width:230px; text-align:right;">Actions</th>
-            </tr>
-          </thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
-
-
-
-  <div class="muted" id="detailsMeta" style="margin-top:.7rem;"></div>
-
-
-</div>
-
-
-      <div class="muted" style="margin-top:.8rem;">
-        © 2025 kxsaku · Built from the homelab.
-      </div>
-    </div>
-  </div>
-
-  <!-- Login overlay -->
-  <div class="overlay" id="loginOverlay" style="display:none;">
-    <div class="login-card" style="position:relative;">
-        <button class="login-close" id="loginCloseBtn" type="button" aria-label="Close">
-            <svg viewBox="0 0 24 24" fill="none">
-                <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-            </svg>
-            </button>
-        <h2 class="login-title">Admin login</h2>
-      <p class="login-sub">
-        Sign in to view and manage inquiries. This page can load publicly, but data is protected by Supabase policies.
-      </p>
-
-      <div class="field">
-        <label for="loginEmail">Email</label>
-        <input id="loginEmail" type="email" autocomplete="username" placeholder="Email">
-      </div>
-
-      <div class="field">
-        <label for="loginPass">Password</label>
-        <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••">
-      </div>
-
-      <div class="login-actions">
-        <span class="tiny" id="loginHint"></span>
-        <button class="btn" id="loginBtn">Sign in</button>
-      </div>
-
-      <div class="err" id="loginErr" style="display:none;"></div>
-    </div>
-  </div>
-
-  <script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
-<!-- Global Quick Look tooltip (floats above everything) -->
-<div id="qlTooltip" style="
-  position: fixed;
-  z-index: 99999;
-  display: none;
-  pointer-events: none;
-  max-width: 420px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  border: 1px solid rgba(129,118,255,.35);
-  background: rgba(9, 6, 34, 0.98);
-  color: #f4f0ff;
-  box-shadow: 0 25px 80px rgba(0,0,0,.65);
-  backdrop-filter: blur(16px);
-">
-</div>
-
-  <script src="/assets/js/sns-admin-app.js"></script>
+<script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
+<script src="/assets/js/sns-admin-app.js"></script>
+<script src="/assets/site/site.js"></script>
 </body>
 </html>

@@ -1,0 +1,98 @@
+/* Saku Network Solutions: client dashboard (/sns-dashboard/), desktop and phone.
+   Loaded after /assets/site/site.css and /assets/site/portal.css. Only page layout and the classes the
+   dashboard scripts write themselves (chat messages, attachment chips, presence dots) live here. */
+
+/* ---------- layout ---------- */
+.dash-grid{
+  display:grid; gap:clamp(.9rem, 2vw, 1.35rem); align-items:start;
+  grid-template-columns:minmax(20rem, 1fr) minmax(0, 1.6fr);
+  grid-template-areas:"sub chat" "inq chat";   /* Messages on the right, so reading and tab order match the HTML */
+}
+.dash-sub{ grid-area:sub; }
+.dash-inq{ grid-area:inq; }
+.dash-chat{ grid-area:chat; }
+@media (max-width:1100px){
+  .dash-grid{ grid-template-columns:repeat(2, minmax(0, 1fr)); grid-template-areas:"sub inq" "chat chat"; }
+}
+@media (max-width:760px){
+  .dash-grid{ grid-template-columns:minmax(0, 1fr); grid-template-areas:"sub" "inq" "chat"; }
+}
+
+/* ---------- subscription ---------- */
+.dash-tiles{ grid-template-columns:repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
+.dash-tiles dd{ overflow-wrap:anywhere; }
+.dash-note{ max-width:62ch; }
+.dash-note a{ color:inherit; font-weight:700; }
+#subState > div{ display:inline; }
+
+/* ---------- most recent inquiry ---------- */
+.dash-inq__box{ padding:.35rem clamp(1rem, 2vw, 1.35rem) .75rem; }
+.dash-inq__skel{ padding:.75rem 0 .4rem; }
+.dash-kv dt{ font-size:.88rem; }
+.dash-empty{ justify-items:start; text-align:left; gap:.75rem; padding:.9rem 0 .65rem; }
+.dash-empty .p-btn{ margin-top:0; }
+
+/* ---------- messages ---------- */
+.dash-chat{ display:flex; flex-direction:column; overflow:hidden;
+  height:clamp(34rem, calc(100dvh - var(--p-top-h) - 12rem), 52rem); }
+@media (max-width:1100px){ .dash-chat{ height:clamp(32rem, 75dvh, 44rem); } }
+.dash-chat__meta{ display:flex; flex-wrap:wrap; align-items:center; gap:.25rem 1rem; margin-top:.3rem; font-size:.86rem; color:var(--ink-2); }
+.dash-chat__state:empty{ display:none; }
+.dash-chat__tag{ display:inline-flex; align-items:center; gap:.4rem; }
+.chatDot{ width:.55rem; height:.55rem; border-radius:50%; border:1.5px solid currentColor; flex-shrink:0; }
+.chatDot.on{ background:#2c8a4c; border-color:#2c8a4c; }
+.chatDot.new{ background:var(--orange); border-color:var(--orange-dark); }
+.dash-chat__tag:has(.chatDot.new){ color:var(--ink); font-weight:700; }
+
+.chatWrap{ position:relative; flex:1; min-height:0; display:flex; flex-direction:column; }
+.dash-chat__search{ padding:.75rem clamp(.9rem, 2vw, 1.2rem); border-bottom:1px solid var(--rule); background:var(--p-paper-2); }
+.dash-chat__search .p-input{ max-width:26rem; }
+.chatBody{ background:var(--plate); }
+.chatBody:focus-visible{ outline-offset:-3px; }
+.dash-chat__empty{ margin:auto; padding:2rem 1rem; max-width:36ch; text-align:center; color:var(--ink-2); }
+
+/* messages the script builds (.chatMsg also carries .p-msg classes) */
+.p-msg .chatText{ white-space:pre-wrap; }
+.p-msg__bubble > .chatAtts:first-child{ margin-top:0; }
+.chatAtts{ display:grid; gap:.45rem; margin-top:.5rem; }
+.chatAtts .p-att,.chatAtts .p-att-img{ margin-top:0; }
+.chatImgLink{ display:block; width:fit-content; }
+.p-att.is-missing{ opacity:.75; }
+/* Reply / Edit / Delete sit in the name-and-time line (portal.css .p-msg__meta .p-msg__actions) */
+.p-msg__actions .chatMiniBtn{ min-height:1.75rem; padding:.15rem .45rem; font-size:.78rem; }
+@media (pointer:coarse){ .p-msg__actions .chatMiniBtn{ min-height:var(--p-ctl); padding-inline:.7rem; } }
+.p-msg__actions .chatMiniBtn:focus-visible{ outline:3px solid var(--p-focus); outline-offset:1px; }
+
+/* "Jump to newest": the script puts it first inside the message list; it sits after the last message
+   and stays pinned to the bottom edge while you read older messages */
+.chatJump{ order:999; position:sticky; bottom:.6rem; align-self:center; height:0; margin-top:-.65rem; display:flex; align-items:flex-end; z-index:2;
+  opacity:0; visibility:hidden; transition:opacity var(--p-fast), visibility 0s linear var(--p-fast); }
+.chatJump.on{ opacity:1; visibility:visible; transition:opacity var(--p-fast); }
+.chatJump .p-btn{ background:var(--black); color:var(--plate); border-color:var(--black); box-shadow:0 8px 18px -8px rgba(0,0,0,.6); }
+@media (hover:hover){ .chatJump .p-btn:hover{ background:#000; border-color:#000; } }
+
+.dash-chat__typing{ padding-top:.4rem; background:var(--plate); }
+.p-composer .p-btn{ align-self:end; }
+.chatAttachTray{ background:var(--plate); }
+.chatChipName{ max-width:15rem; }
+.p-attach__x svg{ width:1rem; height:1rem; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+.dash-chat__foot{ display:grid; gap:.3rem; padding:.55rem clamp(.9rem, 2vw, 1.2rem) .75rem; border-top:1px solid var(--rule); background:var(--p-paper-3); }
+.dash-chat__foot .p-hint{ font-size:.82rem; }
+.dash-chat__hint{ color:var(--ink); font-weight:700; }
+.dash-chat__hint:empty{ display:none; }
+.chatDrop{ align-items:center; justify-content:center; }   /* the script shows it with display:flex */
+.chatDropInner{ padding:1rem 1.25rem; }
+
+/* ---------- phone page (mobile.html) ---------- */
+.dash--m .p-head{ align-items:flex-start; }
+.dash--m .p-sub{ overflow-wrap:anywhere; }
+.dash--m .dash-grid{ grid-template-columns:minmax(0, 1fr); grid-template-areas:none; }
+.dash--m .dash-sub,.dash--m .dash-inq{ grid-area:auto; }
+.dash--m .dash-sub .p-row .p-btn{ flex:1 1 100%; }
+.dash--m .p-panel__head .p-btn{ width:100%; }
+
+/* narrow windows (desktop page forced on a phone): the message box takes the full row above Attach and Send */
+@media (max-width:480px){
+  .dash .p-composer{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .dash .p-composer #chatInput{ grid-column:1 / -1; order:-1; }
+}

@@ -124,20 +124,29 @@ function applySearchAndRender(){
     );
   });
 
+  if (!filteredInquiries.length) {
+    rowsEl.innerHTML = `<tr class="adm-empty-row"><td colspan="9"><div class="p-empty">
+      <p class="p-empty__title">No inquiries match "${sanitize(q)}"</p>
+      <p class="p-empty__text">Search looks at name, email, phone, business, services and work order number. Clear the search box to see every inquiry.</p>
+    </div></td></tr>`;
+    selectAll.checked = false;
+    return;
+  }
+
   rowsEl.innerHTML = filteredInquiries.map(r => `
     <tr data-rowid="${sanitize(r.id)}">
-      <td><input type="checkbox" data-id="${sanitize(r.id)}"></td>
-      <td>${sanitize(fmtDate(r.created_at))}</td>
-      <td>${sanitize(fmtWO(r.work_order))}</td>
-      <td><span class="flag ${flagClass(r.priority_flag)}"></span>${sanitize(r.priority_flag || "none")}</td>
-      <td class="status ${statusClass(r.status)}">${sanitize(r.status || "assigned")}</td>
-      <td>${sanitize(r.contact_name || "")}</td>
-      <td>${sanitize(r.business_name || "")}</td>
-      <td>${sanitize(Array.isArray(r.services) ? r.services.join(", ") : (r.services || ""))}</td>
-      <td style="text-align:right; white-space:nowrap;">
-        <button class="btn btn-soft" data-eye="${sanitize(r.id)}" type="button" title="Quick look">👁️</button>
-        <button class="btn btn-soft" data-view="${sanitize(r.id)}" type="button">View</button>
-        <button class="btn btn-danger" data-del="${sanitize(r.id)}" type="button">Delete</button>
+      <td class="p-check-cell" data-label="Select"><label class="adm-check"><input type="checkbox" data-id="${sanitize(r.id)}" aria-label="Select ${sanitize(fmtWO(r.work_order) || "inquiry")}"></label></td>
+      <td data-label="Date" class="adm-date">${sanitize(fmtDate(r.created_at))}</td>
+      <td data-label="Work order" class="p-table__primary p-nowrap">${sanitize(fmtWO(r.work_order))}</td>
+      <td data-label="Priority"><span class="p-flag ${flagClass(r.priority_flag)}">${sanitize(titleCase(r.priority_flag || "none"))}</span></td>
+      <td data-label="Status" class="status ${statusClass(r.status)}"><span class="p-chip ${statusChip(r.status)}">${sanitize(titleCase(r.status || "assigned"))}</span></td>
+      <td data-label="Contact">${sanitize(r.contact_name || "")}</td>
+      <td data-label="Business">${sanitize(r.business_name || "")}</td>
+      <td data-label="Services" class="adm-services">${sanitize(Array.isArray(r.services) ? r.services.join(", ") : (r.services || ""))}</td>
+      <td class="p-actions">
+        <button class="p-btn p-btn--sm p-btn--icon adm-eye" data-eye="${sanitize(r.id)}" type="button" aria-label="Quick look" title="Quick look"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <button class="p-btn p-btn--sm" data-view="${sanitize(r.id)}" type="button">View</button>
+        <button class="p-btn p-btn--sm p-btn--danger-quiet" data-del="${sanitize(r.id)}" type="button">Delete</button>
       </td>
     </tr>
   `).join("");
@@ -219,9 +228,9 @@ function fmtDate(iso) {
 }
 
 function flagClass(v) {
-  if (v === "red") return "f-red";
-  if (v === "yellow") return "f-yellow";
-  if (v === "green") return "f-green";
+  if (v === "red") return "f-red p-flag--red";
+  if (v === "yellow") return "f-yellow p-flag--yellow";
+  if (v === "green") return "f-green p-flag--green";
   return "f-none";
 }
 
@@ -229,6 +238,19 @@ function statusClass(v) {
   if (v === "working") return "s-working";
   if (v === "completed") return "s-completed";
   return "s-assigned";
+}
+
+// status chip colour (the word is always shown too)
+function statusChip(v) {
+  if (v === "working") return "p-chip--progress";
+  if (v === "completed") return "p-chip--ok";
+  if (!v || v === "assigned") return "p-chip--info";
+  return "p-chip--muted";
+}
+
+function titleCase(v) {
+  const t = (v ?? "").toString();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
 }
 
 function getSelectedIds() {
@@ -302,9 +324,10 @@ async function loadInquiries() {
   }
 
   if (!data || data.length === 0) {
-    rowsEl.innerHTML = `<tr><td colspan="9" class="muted" style="padding:1.2rem .6rem;">
-      No inquiries returned.
-    </td></tr>`;
+    rowsEl.innerHTML = `<tr class="adm-empty-row"><td colspan="9"><div class="p-empty">
+      <p class="p-empty__title">No inquiries yet</p>
+      <p class="p-empty__text">New inquiries from the inquiry form show up here. Use Refresh to check again.</p>
+    </div></td></tr>`;
     return;
   }
 
@@ -431,18 +454,16 @@ document.addEventListener("mouseover", (e) => {
   const services = tds[7]?.textContent?.trim() || "";
 
   const html = `
-    <div style="letter-spacing:.14em; text-transform:uppercase; font-size:.78rem; color:#cfc8ff; margin-bottom:.5rem;">
-      Quick Look
-    </div>
-    <div style="font-size:.92rem; line-height:1.45;">
-      <div><span style="color:#bdb7ff;">Date:</span> ${sanitize(date)}</div>
-      <div><span style="color:#bdb7ff;">Work Order:</span> ${sanitize(workOrder)}</div>
-      <div><span style="color:#bdb7ff;">Status:</span> ${sanitize(status)}</div>
-      <div><span style="color:#bdb7ff;">Priority:</span> ${sanitize(priority)}</div>
-      <div style="margin-top:.45rem;"><span style="color:#bdb7ff;">Contact:</span> ${sanitize(contact)}</div>
-      <div><span style="color:#bdb7ff;">Business:</span> ${sanitize(business)}</div>
-      <div style="margin-top:.45rem;"><span style="color:#bdb7ff;">Services:</span> ${sanitize(services)}</div>
-    </div>
+    <p class="adm-ql__title">Quick look</p>
+    <dl class="adm-ql__list">
+      <div><dt>Date</dt><dd>${sanitize(date)}</dd></div>
+      <div><dt>Work order</dt><dd>${sanitize(workOrder)}</dd></div>
+      <div><dt>Status</dt><dd>${sanitize(status)}</dd></div>
+      <div><dt>Priority</dt><dd>${sanitize(priority)}</dd></div>
+      <div><dt>Contact</dt><dd>${sanitize(contact)}</dd></div>
+      <div><dt>Business</dt><dd>${sanitize(business)}</dd></div>
+      <div><dt>Services</dt><dd>${sanitize(services)}</dd></div>
+    </dl>
   `;
 
   showTooltip(html, e.clientX, e.clientY);

@@ -75,6 +75,7 @@ async function requireUser() {
   }
 
   who.textContent = user.email;
+  who.title = user.email;
   return user;
 }
 
@@ -84,7 +85,7 @@ logoutBtn.addEventListener("click", async () => {
 });
 
 function fmtDate(iso){
-  try { return new Date(iso).toLocaleString(); } catch { return iso || ""; }
+  try { return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }); } catch { return iso || ""; }
 }
 
 async function loadInquiry(email){
@@ -103,26 +104,27 @@ async function loadInquiry(email){
 
   if (!data || !data[0]) {
     inqStatus.textContent = "No inquiries found for your email yet.";
-    inqBox.innerHTML = "";
+    inqBox.innerHTML = `
+      <div class="p-empty dash-empty">
+        <p class="p-empty__text">Inquiries you send from the website appear here with their details.</p>
+        <a class="p-btn p-btn--primary" href="/sns-inquiry/">Start an inquiry</a>
+      </div>
+    `;
     return;
   }
 
   const r = data[0];
-  inqStatus.textContent = "Loaded";
+  inqStatus.textContent = `Submitted ${fmtDate(r.created_at)}`;
   inqBox.innerHTML = `
-    <div class="pillrow" style="margin-top:0;">
-      <div class="pill"><strong>Submitted</strong>: ${fmtDate(r.created_at)}</div>
-    </div>
-
-    <div style="margin-top:12px;" class="inqMeta">
-      <div class="kv"><div class="k">Contact</div><div class="v">${esc(r.contact_name) || "—"}</div></div>
-      <div class="kv"><div class="k">Business</div><div class="v">${esc(r.business_name) || "—"}</div></div>
-      <div class="kv"><div class="k">Location</div><div class="v">${esc(r.location) || "—"}</div></div>
-      <div class="kv"><div class="k">Phone</div><div class="v">${esc(r.phone) || "—"}</div></div>
-      <div class="kv" style="grid-column:1 / -1;"><div class="k">Services</div><div class="v">${esc((r.services || []).join(", ")) || "—"}</div></div>
-      <div class="kv"><div class="k">Timeline</div><div class="v">${esc(r.timeline) || "—"}</div></div>
-      <div class="kv"><div class="k">Budget</div><div class="v">${esc(r.budget) || "—"}</div></div>
-    </div>
+    <dl class="p-kv dash-kv">
+      <div><dt>Contact</dt><dd>${esc(r.contact_name) || "—"}</dd></div>
+      <div><dt>Business</dt><dd>${esc(r.business_name) || "—"}</dd></div>
+      <div><dt>Location</dt><dd>${esc(r.location) || "—"}</dd></div>
+      <div><dt>Phone</dt><dd>${esc(r.phone) || "—"}</dd></div>
+      <div><dt>Services</dt><dd>${esc((r.services || []).join(", ")) || "—"}</dd></div>
+      <div><dt>Timeline</dt><dd>${esc(r.timeline) || "—"}</dd></div>
+      <div><dt>Budget</dt><dd>${esc(r.budget) || "—"}</dd></div>
+    </dl>
   `;
 
   inqBox.classList.remove("fadeIn");
@@ -146,7 +148,7 @@ async function loadSubscription() {
   });
 
   if (error) {
-    subState.innerHTML = `<div class="muted">Could not load subscription.</div>`;
+    subState.innerHTML = `<div>Could not load subscription.</div>`;
     console.error("get-billing-status error:", error);
     return;
   }
@@ -154,11 +156,11 @@ async function loadSubscription() {
   const sub = resp?.subscription ?? null;
 
   if (!sub) {
-    subState.innerHTML = `<div class="muted">No subscription record found yet.</div>`;
-    elSubStatus.textContent = "Status: —";
-    elPayStatus.textContent = "Payment: —";
-    elPaidAmount.textContent = "Paid: —";
-    elPeriodEnd.textContent = "Current Period End: —";
+    subState.innerHTML = `<div>No subscription record found yet.</div>`;
+    elSubStatus.textContent = "—";
+    elPayStatus.textContent = "—";
+    elPaidAmount.textContent = "—";
+    elPeriodEnd.textContent = "—";
     manageBtn.style.display = "none";
     return;
   }
@@ -174,21 +176,21 @@ async function loadSubscription() {
     : "—";
 
   const periodEnd = sub.current_period_end
-    ? new Date(sub.current_period_end).toLocaleString()
+    ? new Date(sub.current_period_end).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })
     : "—";
 
-  elSubStatus.textContent = `Status: ${statusPretty}`;
-  elPayStatus.textContent = `Payment: ${paymentPretty}`;
-  elPaidAmount.textContent = `Paid: ${paid}`;
-  elPeriodEnd.textContent = `Current Period End: ${periodEnd}`;
+  elSubStatus.textContent = statusPretty;
+  elPayStatus.textContent = paymentPretty;
+  elPaidAmount.textContent = paid;
+  elPeriodEnd.textContent = periodEnd;
 
   const activeish = ["active","trialing","past_due","unpaid"].includes(statusRaw);
   manageBtn.style.display = activeish ? "inline-flex" : "none";
 
-  subState.innerHTML = `<div class="muted">${
+  subState.innerHTML = `<div>${
     statusRaw === "active" ? "Subscription is active."
     : statusRaw === "trialing" ? "Subscription is active. The setup payment covers your first month."
-    : statusRaw === "past_due" ? "Payment is past due — update billing to restore service."
+    : statusRaw === "past_due" ? "Payment is past due. Update billing in Manage subscription to restore service."
     : "No active subscription."
   }</div>`;
 }
@@ -407,7 +409,7 @@ function chatStartRealtime(){
       const p = payload?.payload || {};
       if (p.role !== "admin") return;
 
-      chatTyping.style.display = p.on ? "block" : "none";
+      chatTyping.style.display = p.on ? "flex" : "none";
 
       clearTimeout(chatTypingHideTimer);
       chatTypingHideTimer = setTimeout(() => {
@@ -452,9 +454,10 @@ function chatAttsHTML(m){
       const mime = (a?.mime_type || "").toLowerCase();
 
       if (mime.startsWith("image/") && url){
-        return `<img class="chatImg" src="${esc(url)}" alt="${esc(name)}" loading="lazy" />`;
+        return `<a class="chatImgLink" href="${esc(url)}" target="_blank" rel="noopener"><img class="chatImg p-att-img" src="${esc(url)}" alt="${esc(name)}" loading="lazy" /></a>`;
       }
-      return `<a class="chatFile" href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a>`;
+      if (!url) return `<span class="chatFile p-att is-missing"><span class="p-att__name">${esc(name)}</span><span class="p-att__size">Link unavailable</span></span>`;
+      return `<a class="chatFile p-att" href="${esc(url)}" target="_blank" rel="noopener"><span class="p-att__name">${esc(name)}</span><span class="p-att__size">Download</span></a>`;
     }).join("");
 
     return `<div class="chatAtts">${items}</div>`;
@@ -462,7 +465,7 @@ function chatAttsHTML(m){
 
 
 function chatFmt(iso){
-  try { return new Date(iso).toLocaleString(); } catch { return iso || ""; }
+  try { return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }); } catch { return iso || ""; }
 }
 
 function chatNearBottom(){
@@ -488,7 +491,7 @@ function chatRender(){
   // Remove jump container first render-safe
   chatBody.innerHTML = `
     <div id="chatJump" class="chatJump">
-      <button id="chatJumpBtn" class="btn btnGhost">Jump to newest</button>
+      <button id="chatJumpBtn" class="p-btn p-btn--sm" type="button">Jump to newest</button>
     </div>
   `;
 
@@ -503,9 +506,8 @@ function chatRender(){
 
   if (!view.length){
     const empty = document.createElement("div");
-    empty.className = "mutedSm";
-    empty.style.padding = "8px 2px";
-    empty.textContent = q ? "No matches in this chat." : "No messages yet.";
+    empty.className = "dash-chat__empty";
+    empty.textContent = q ? "No messages match that search. Clear the search box to see the whole chat." : "No messages yet. Write below to start the conversation.";
     chatBody.appendChild(empty);
     return;
   }
@@ -515,9 +517,9 @@ function chatRender(){
     const who = m.sender_role === "client" ? "me" : "them";
     const isDeleted = !!m.deleted;
 
-    div.className = `chatMsg ${who} ${isDeleted ? "deleted" : ""}`;
+    div.className = `chatMsg ${who} ${isDeleted ? "deleted is-deleted" : ""} p-msg ${who === "me" ? "p-msg--client p-msg--mine" : "p-msg--admin"}`;
 
-    const body = isDeleted ? "Deleted Message" : (m.body || "");
+    const body = isDeleted ? "Message deleted" : (m.body || "");
     const atts = Array.isArray(m.attachments) ? m.attachments : [];
 
     const attHtml = atts.length ? `
@@ -547,17 +549,17 @@ function chatRender(){
       </div>
     ` : "";
 
+    const hasText = !!String(body).trim();
     div.innerHTML = `
-      <div class="chatText">${esc(body)}</div>
-      ${isDeleted ? "" : chatAttsHTML(m)}
-      <div class="chatFoot">
-
-        <div>${esc(chatFmt(m.created_at))}${m.edited ? " · Edited" : ""}</div>
-        <div class="chatTools">
-          ${m.sender_role === "client" && !isDeleted ? `<button class="chatMiniBtn" data-act="edit" data-id="${esc(m.id)}">Edit</button>` : ``}
-          ${m.sender_role === "client" && !isDeleted ? `<button class="chatMiniBtn" data-act="delete" data-id="${esc(m.id)}">Delete</button>` : ``}
-          <button class="chatMiniBtn" data-act="reply" data-id="${esc(m.id)}">Reply</button>
-        </div>
+      <div class="p-msg__bubble">${hasText ? `<div class="chatText">${esc(body)}</div>` : ""}${isDeleted ? "" : chatAttsHTML(m)}</div>
+      <div class="chatFoot p-msg__meta">
+        <span class="p-msg__who">${who === "me" ? "You" : "Saku Network Solutions"}</span>
+        <span>${esc(chatFmt(m.created_at))}${m.edited ? " · Edited" : ""}</span>
+        <span class="chatTools p-msg__actions">
+          <button class="chatMiniBtn" type="button" data-act="reply" data-id="${esc(m.id)}">Reply</button>
+          ${m.sender_role === "client" && !isDeleted ? `<button class="chatMiniBtn" type="button" data-act="edit" data-id="${esc(m.id)}">Edit</button>` : ``}
+          ${m.sender_role === "client" && !isDeleted ? `<button class="chatMiniBtn" type="button" data-act="delete" data-id="${esc(m.id)}">Delete</button>` : ``}
+        </span>
       </div>
     `;
     chatBody.appendChild(div);
@@ -588,10 +590,11 @@ function renderAttachTray(){
   }
   chatAttachTray.style.display = "flex";
   chatAttachTray.innerHTML = chatPendingFiles.map((a, idx) => `
-    <div class="chatChip">
-      <div class="chatChipName">${esc(a.original_name)} · ${esc(fmtBytes(a.size_bytes))}</div>
-      <button class="chatChipX" data-att-x="${idx}">Remove</button>
-    </div>
+    <span class="chatChip p-attach">
+      <span class="chatChipName p-attach__name">${esc(a.original_name)}</span>
+      <span class="p-attach__size">${esc(fmtBytes(a.size_bytes))}</span>
+      <button class="chatChipX p-attach__x" type="button" data-att-x="${idx}" aria-label="Remove ${esc(a.original_name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </span>
   `).join("");
 }
 
@@ -703,7 +706,9 @@ chatBody.addEventListener("click", async (e) => {
 
   if (act === "reply") {
     replyToId = id;
-    chatHint.textContent = `Replying to message ${id.slice(0,8)}… (send to attach reply)`;
+    const rm = chatMessages.find(x => x.id === id);
+    const rText = String(rm?.body || "").replace(/\s+/g, " ").trim();
+    chatHint.textContent = rText ? `Replying to: "${rText.length > 80 ? rText.slice(0, 80) + "…" : rText}". Send to post your reply.` : "Replying to a message. Send to post your reply.";
     chatInput.focus();
     return;
   }
@@ -731,7 +736,7 @@ chatBody.addEventListener("click", async (e) => {
   }
 
   if (act === "delete") {
-    if (!confirm("Delete this message? It will show as 'Deleted Message'.")) return;
+    if (!confirm("Delete this message? It will show as 'Message deleted'.")) return;
 
     try {
       const j = await callFn("client-chat-delete", { message_id: id });
@@ -755,7 +760,7 @@ async function chatLoadHistory(){
     const j = await callFn("client-chat-history", { limit: 200 });
     chatThreadId = j.thread_id || null;
     chatMessages = Array.isArray(j.messages) ? j.messages : [];
-    chatState.textContent = "Ready";
+    chatState.textContent = "";
     chatRender();
     chatStartRealtime();
     requestAnimationFrame(() => { chatBody.scrollTop = chatBody.scrollHeight; });
@@ -891,11 +896,11 @@ if (user) {
     console.error("loadSubscription failed:", e);
 
     // Hard-fail UI so it doesn't sit on Loading forever
-    subState.innerHTML = `<div class="muted">Subscription unavailable.</div>`;
-    elSubStatus.textContent = "Status: Unknown";
-    elPayStatus.textContent = "Payment: —";
-    elPaidAmount.textContent = "Paid: —";
-    elPeriodEnd.textContent = "Current Period End: —";
+    subState.innerHTML = `<div>Subscription unavailable.</div>`;
+    elSubStatus.textContent = "Unknown";
+    elPayStatus.textContent = "—";
+    elPaidAmount.textContent = "—";
+    elPeriodEnd.textContent = "—";
     manageBtn.style.display = "none";
   }
         // Init chat

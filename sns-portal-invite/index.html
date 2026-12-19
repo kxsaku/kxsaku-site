@@ -1,202 +1,170 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="p-portal">
 <head>
-  <meta charset="UTF-8" />
-  <title>SNS · Create Account</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com https://challenges.cloudflare.com;" />
-  <!-- Cloudflare Turnstile CAPTCHA -->
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-  <script src="/assets/js/redirect.js" data-mobile-path="/sns-portal-invite/mobile.html" data-breakpoint="820" data-preserve-search="true"></script>
-
-  <link rel="stylesheet" href="/styles.css" />
-  <style>
-    /* Page-specific: invite form layout */
-    .invite-wrap {
-      max-width: 860px;
-      margin: 0 auto;
-      padding: 3rem 1rem 4rem;
-    }
-    .invite-card {
-      background: var(--color-surface-card);
-      border: 1px solid var(--color-border-card);
-      border-radius: var(--radius-xl);
-      padding: 1.25rem;
-      box-shadow: var(--shadow-lg);
-      backdrop-filter: blur(14px);
-    }
-    .invite-card h1 {
-      margin: 0 0 .25rem;
-      font-size: 1.1rem;
-    }
-    .invite-card p {
-      margin: .4rem 0 1rem;
-      color: var(--color-text-muted);
-      line-height: 1.45;
-    }
-    .invite-card label {
-      display: block;
-      margin: .9rem 0 .35rem;
-      font-size: .9rem;
-      color: var(--color-text-label);
-    }
-    .invite-card input,
-    .invite-card textarea,
-    .invite-card select {
-      width: 100%;
-      padding: 12px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--color-border-input);
-      background: var(--color-surface-input);
-      color: var(--color-text-primary);
-      outline: none;
-    }
-    .invite-card input:focus,
-    .invite-card textarea:focus,
-    .invite-card select:focus {
-      border-color: #9c88ff;
-      box-shadow: 0 0 0 1px rgba(156, 136, 255, 0.55);
-    }
-    .invite-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-    }
-    @media (max-width: 720px) {
-      .invite-row { grid-template-columns: 1fr; }
-    }
-    .invite-btn {
-      margin-top: 14px;
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--color-border);
-      background: var(--color-accent-soft);
-      color: var(--color-text-primary);
-      cursor: pointer;
-      font-weight: 600;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      transition: transform 0.08s ease, border-color 0.12s ease, filter 0.12s ease;
-    }
-    .invite-btn:hover {
-      border-color: var(--color-accent);
-      filter: brightness(1.05);
-    }
-    .invite-btn:disabled {
-      opacity: .55;
-      cursor: not-allowed;
-    }
-    .msg {
-      margin-top: 12px;
-      padding: 12px 14px;
-      border-radius: var(--radius-sm);
-      border: 1px solid rgba(255,255,255,.12);
-      display: none;
-    }
-    .msg.err {
-      background: rgba(255,55,120,.10);
-      border-color: rgba(255,55,120,.35);
-    }
-    .msg.ok {
-      background: rgba(80,255,180,.08);
-      border-color: rgba(80,255,180,.28);
-    }
-    .meterWrap { margin-top: 8px; }
-    .meterBar {
-      height: 10px;
-      border-radius: var(--radius-pill);
-      background: rgba(255,255,255,.12);
-      border: 1px solid rgba(255,255,255,.10);
-      overflow: hidden;
-    }
-    .meterFill {
-      height: 100%;
-      width: 0%;
-      transition: width .2s ease;
-    }
-    .hint {
-      font-size: .85rem;
-      color: var(--color-text-muted);
-      margin-top: 6px;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create your account | Saku Network Solutions</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com https://challenges.cloudflare.com;" />
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b1c1d">
+<meta name="color-scheme" content="light only">
+<meta name="darkreader-lock">
+<script src="/assets/js/redirect.js" data-mobile-path="/sns-portal-invite/mobile.html" data-breakpoint="820" data-preserve-search="true"></script>
+<!-- Cloudflare Turnstile CAPTCHA -->
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+<!-- no unstyled flash: the body stays hidden until site.css shows it; if site.css never arrives it shows after 3 s
+     (the page CSP blocks the onerror fallback the public pages use) -->
+<style>html{background:#1c1e1f}body{visibility:hidden;animation:nocss 0s 3s forwards}@keyframes nocss{to{visibility:visible}}</style>
+<link rel="stylesheet" href="/assets/site/site.css">
+<link rel="stylesheet" href="/assets/site/portal.css">
+<link rel="stylesheet" href="/assets/site/portal/auth.css">
 </head>
 <body>
-  <div class="invite-wrap">
-    <div class="invite-card">
-      <h1>Create Your SNS Account</h1>
-      <p>Set your password and confirm your business details. This account is invite-only. How your details are handled is explained in the <a href="/resources/policies/#collect" style="color:inherit;text-decoration:underline">privacy policy</a>.</p>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="/home/" aria-label="Saku Network Solutions, home">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+  <rect x="2.5" y="2.5" width="35" height="35" rx="5"/>
+  <path d="M20 20 23.5 11.5M20 20l-7-4.5M20 20l8 3M20 20l-6 7.5M20 20l5.5 7"/>
+  <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
+  <circle cx="24.5" cy="9.5" r="2.4"/><circle cx="11" cy="15" r="2.4"/><circle cx="30" cy="23.5" r="2.4"/>
+  <circle cx="12.5" cy="29.5" r="2.4"/><circle cx="27" cy="29" r="2.4"/>
+</svg>
+      <span class="brand-name">Saku Network Solutions<small>Business network setup and support</small></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a class="tape" href="/home/">Home</a>
+      <a class="tape" href="/sns/">Services</a>
+      <a class="tape" href="/credibility/">Credibility</a>
+      <a class="tape" href="/resources/">Resources</a>
+      <a class="tape" href="/contact/">Contact</a>
+      <a class="tape login" href="/sns-login/">Client login</a>
+    </nav>
+  </div>
+</header>
 
-      <div id="msg" class="msg"></div>
+<main id="main" class="au-invite">
+  <div class="wrap au-invite__wrap">
+    <div class="au-invite__intro">
+      <h1 class="p-display">Create your account</h1>
+      <p class="lede au-lede">Set your password and confirm your business details. Accounts are invite-only, so open this page from the link in your invite email. How your details are handled is explained in the <a href="/resources/policies/#collect">privacy policy</a>.</p>
+    </div>
 
+    <div class="p-panel au-invite__card">
       <form id="form">
-        <label>Email</label>
-        <input id="email" type="email" disabled />
-
-        <div class="invite-row">
-          <div>
-            <label>Password</label>
-            <input id="pw" type="password" autocomplete="new-password" placeholder="Create a password" />
-            <div class="meterWrap">
-              <div class="meterBar"><div id="meterFill" class="meterFill"></div></div>
-              <div id="meterText" class="hint">Must be 7–30 chars and include: 1 uppercase, 1 number, 1 special.</div>
+        <div class="p-panel__body au-body">
+          <section class="au-sec" aria-labelledby="secSignIn">
+            <h2 class="au-sec__title" id="secSignIn">Sign-in</h2>
+            <div class="p-fields">
+              <div class="p-field p-field--full">
+                <label class="p-label" for="email">Email</label>
+                <input class="p-input" id="email" type="email" disabled aria-describedby="emailHint" />
+                <span class="p-hint" id="emailHint">Filled in from your invite.</span>
+              </div>
+              <div class="p-field">
+                <label class="p-label" for="pw">Password</label>
+                <input class="p-input" id="pw" type="password" autocomplete="new-password" aria-describedby="meterText" />
+                <div class="meterWrap" aria-hidden="true">
+                  <div class="meterBar"><div id="meterFill" class="meterFill"></div></div>
+                </div>
+                <div id="meterText" class="hint">7 to 30 characters, with at least one uppercase letter, one number and one of !@#$%^&amp;*().</div>
+              </div>
+              <div class="p-field">
+                <label class="p-label" for="pw2">Confirm password</label>
+                <input class="p-input" id="pw2" type="password" autocomplete="new-password" />
+              </div>
             </div>
+          </section>
+
+          <section class="au-sec" aria-labelledby="secBusiness">
+            <h2 class="au-sec__title" id="secBusiness">Business details</h2>
+            <div class="p-fields">
+              <div class="p-field">
+                <label class="p-label" for="contact_name">Contact name</label>
+                <input class="p-input" id="contact_name" autocomplete="name" />
+              </div>
+              <div class="p-field">
+                <label class="p-label" for="business_name">Business name</label>
+                <input class="p-input" id="business_name" autocomplete="organization" />
+              </div>
+              <div class="p-field">
+                <label class="p-label" for="phone">Phone <span class="p-opt">(optional)</span></label>
+                <input class="p-input" id="phone" type="tel" autocomplete="tel" placeholder="(555) 555-5555" />
+              </div>
+              <div class="p-field">
+                <label class="p-label" for="business_location">Business location</label>
+                <input class="p-input" id="business_location" autocomplete="address-level2" placeholder="City, State" />
+              </div>
+            </div>
+          </section>
+
+          <section class="au-sec" aria-labelledby="secAddress">
+            <h2 class="au-sec__title" id="secAddress">Addresses</h2>
+            <div class="p-fields">
+              <div class="p-field p-field--full">
+                <label class="p-label" for="mailing_address">Mailing address</label>
+                <input class="p-input" id="mailing_address" autocomplete="street-address" placeholder="Street, City, State, ZIP" />
+              </div>
+              <div class="p-field--full">
+                <label class="p-check">
+                  <input id="billing_same" type="checkbox" checked />
+                  <span>Billing address is the same as mailing address</span>
+                </label>
+              </div>
+              <div id="billingWrap" class="p-field--full" style="display:none;">
+                <div class="p-field">
+                  <label class="p-label" for="billing_address">Billing address</label>
+                  <input class="p-input" id="billing_address" placeholder="Street, City, State, ZIP" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Cloudflare Turnstile CAPTCHA -->
+          <div class="p-captcha au-captcha">
+            <div class="cf-turnstile" data-sitekey="0x4AAAAAAC1o4UuVJmbO1jR2" data-theme="light" data-callback="onTurnstileSuccess" data-expired-callback="onTurnstileExpired"></div>
           </div>
-          <div>
-            <label>Confirm Password</label>
-            <input id="pw2" type="password" autocomplete="new-password" placeholder="Re-type password" />
-          </div>
+          <div id="msg" class="msg" role="alert"></div>
         </div>
 
-        <hr style="border:none;border-top:1px solid rgba(255,255,255,.10); margin: 18px 0;" />
-
-        <div class="invite-row">
-          <div>
-            <label>Contact Name</label>
-            <input id="contact_name" />
-          </div>
-          <div>
-            <label>Business Name</label>
-            <input id="business_name" />
-          </div>
+        <div class="p-panel__foot au-invite__foot">
+          <p class="p-hint">All fields required unless noted.</p>
+          <button id="submitBtn" class="p-btn p-btn--primary" type="submit">Create account</button>
         </div>
-
-        <div class="invite-row">
-          <div>
-            <label>Phone</label>
-            <input id="phone" placeholder="+1..." />
-          </div>
-          <div>
-            <label>Business Location</label>
-            <input id="business_location" placeholder="City, State (or full address if you want)" />
-          </div>
-        </div>
-
-        <label>Mailing Address</label>
-        <input id="mailing_address" placeholder="Street, City, State, ZIP" />
-
-        <div style="margin-top:10px;">
-          <label style="display:flex; gap:10px; align-items:center; margin:0;">
-            <input id="billing_same" type="checkbox" style="width:auto;" checked />
-            Billing Address is the same as Mailing Address
-          </label>
-        </div>
-
-        <div id="billingWrap" style="display:none;">
-          <label>Billing Address</label>
-          <input id="billing_address" placeholder="Street, City, State, ZIP" />
-        </div>
-
-        <!-- Cloudflare Turnstile CAPTCHA — TEST KEY, replace with real site key from Cloudflare Dashboard -->
-        <div class="cf-turnstile" data-sitekey="0x4AAAAAAC1o4UuVJmbO1jR2" data-theme="dark" data-callback="onTurnstileSuccess" data-expired-callback="onTurnstileExpired" style="margin-top:10px;"></div>
-
-        <button id="submitBtn" class="invite-btn" type="submit">Create Account</button>
       </form>
     </div>
   </div>
+</main>
 
-  <script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <strong>Saku Network Solutions</strong>
+      <nav aria-label="Footer">
+        <a href="/sns-inquiry/">Start an inquiry</a>
+        <a href="/sns/">Services</a>
+        <a href="/credibility/">Credibility</a>
+        <a href="/resources/">Terms</a>
+        <a href="/resources/policies/">Policies</a>
+        <a href="/contact/">Contact</a>
+        <a href="/sns-login/">Client login</a>
+        <a class="admin" href="/sns-admin/">Admin login</a>
+      </nav>
+    </div>
+    <table class="rev" aria-label="Page revision">
+      <tr><th scope="row">Sheet</th><td>Create account</td></tr>
+      <tr><th scope="row">Revised</th><td>2026-12-19</td></tr>
+      <tr><th scope="row">&copy;</th><td>2026 Saku Network Solutions</td></tr>
+    </table>
+  </div>
+  <div class="wordmark" aria-hidden="true"><span>Saku</span></div>
+</footer>
+
+<script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
 <script src="/assets/js/sns-portal-invite-app.js"></script>
-    </body>
-    </html>
+<script src="/assets/site/site.js"></script>
+</body>
+</html>

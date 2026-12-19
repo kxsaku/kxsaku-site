@@ -1,0 +1,36 @@
+/* Saku Network Solutions: client inquiry history (/sns-inquiry-history/), desktop and phone.
+   Loaded after /assets/site/site.css and /assets/site/portal.css. Only page layout and the states the
+   history scripts drive (#warn, #empty and the rows they build) live here. */
+
+/* the phone page's signed-in line sits on the board like a subtitle (same colour as portal.css .p-head .p-sub) */
+.hist .p-head .hist-who{ color:#cfc8bb; }
+
+/* ---------- the list panel ----------
+   The script never says "loading" itself: the line shows until rows, the empty state or a warning appear.
+   The table only shows once it has rows. */
+.hist-panel{ overflow:hidden; }
+.hist-panel:has(#rows > tr) .hist-loading,
+.hist-panel:has(#empty[style*="block"]) .hist-loading,
+.hist-panel:has(#warn[style*="block"]) .hist-loading{ display:none; }
+.hist-panel:not(:has(#rows > tr)) .p-table-wrap{ display:none; }
+.hist-warn{ margin:clamp(1rem, 2vw, 1.35rem); }
+
+.hist-col-date{ width:13rem; }
+.hist-col-wo{ width:10rem; }
+.hist-col-status{ width:9rem; }
+.hist-panel .p-table td.muted{ color:var(--ink-2); }
+.hist-panel .p-table td.p-table__primary{ font-variant-numeric:tabular-nums; }
+.hist-panel .p-table td > .p-chip{ justify-self:start; }   /* phone cards: the chip keeps its own width */
+
+/* empty state: the script shows it with display:block, so centre without relying on grid */
+#empty{ text-align:center; }
+#empty > svg{ margin:0 auto .5rem; }
+#empty > .p-empty__title{ margin-bottom:.5rem; }
+#empty > .p-empty__text{ margin:0 auto; }
+#empty > .p-btn{ margin-top:1rem; }
+
+/* ---------- phone page (mobile.html) ---------- */
+.hist--m .p-head{ align-items:flex-start; }
+.hist-who{ margin:.35rem 0 0; font-size:.9rem; color:var(--ink-2); overflow-wrap:anywhere; }
+.hist--m .p-head__actions{ width:100%; }
+.hist--m .p-head__actions .p-btn{ flex:1 1 auto; }

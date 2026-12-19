@@ -1,722 +1,221 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="p-portal">
 <head>
-  <meta charset="UTF-8" />
-  <title>SNS · View Inquiry</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com;" />
-  <link rel="stylesheet" href="/styles.css" />
-
-  <style>
-    /* =============================================
-       Mobile-specific: Custom variables for mobile backgrounds
-       ============================================= */
-    :root {
-      --mobile-bg0: #03010b;
-      --mobile-bg1: #060214;
-      --mobile-max: 640px;
-    }
-
-    /* =============================================
-       Mobile-specific: Background override
-       ============================================= */
-    body {
-      background: radial-gradient(1200px 800px at 25% 20%, rgba(179,124,255,.18), transparent 60%),
-                  radial-gradient(900px 650px at 85% 10%, rgba(94,234,212,.10), transparent 55%),
-                  radial-gradient(1100px 900px at 70% 80%, rgba(249,115,226,.12), transparent 55%),
-                  linear-gradient(180deg, var(--mobile-bg1), var(--mobile-bg0));
-      overflow-x: hidden;
-    }
-
-    /* =============================================
-       Mobile-specific: Animated background layers
-       ============================================= */
-    .bg {
-      position: fixed;
-      inset: 0;
-      z-index: -2;
-      pointer-events: none;
-      overflow: hidden;
-    }
-    .bg .glow {
-      position: absolute;
-      inset: -20%;
-      background:
-        radial-gradient(circle at 20% 25%, rgba(179,124,255,.22), transparent 55%),
-        radial-gradient(circle at 85% 15%, rgba(94,234,212,.12), transparent 55%),
-        radial-gradient(circle at 60% 80%, rgba(249,115,226,.14), transparent 55%);
-      filter: blur(10px);
-      animation: glowFloat 16s ease-in-out infinite alternate;
-      opacity: .9;
-    }
-    @keyframes glowFloat {
-      from { transform: translate3d(0,0,0) scale(1); }
-      to { transform: translate3d(-18px, 12px, 0) scale(1.03); }
-    }
-    .bg .lines {
-      position: absolute;
-      inset: 0;
-      background: repeating-linear-gradient(
-        135deg,
-        rgba(255,255,255,.045) 0px,
-        rgba(255,255,255,.045) 1px,
-        transparent 1px,
-        transparent 90px
-      );
-      opacity: .18;
-      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
-      mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
-      animation: lineDrift 22s linear infinite;
-    }
-    @keyframes lineDrift {
-      from { transform: translate3d(0,0,0); }
-      to { transform: translate3d(-140px, 140px, 0); }
-    }
-    .bg .dots {
-      position: absolute;
-      inset: 0;
-      background-image:
-        radial-gradient(rgba(255,255,255,.20) 1px, transparent 1px),
-        radial-gradient(rgba(255,255,255,.10) 1px, transparent 1px);
-      background-size: 140px 140px, 220px 220px;
-      background-position: 0 0, 40px 80px;
-      opacity: .20;
-      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 50%, transparent 100%);
-      mask-image: linear-gradient(to bottom, #000 0%, #000 50%, transparent 100%);
-      animation: dotFloat 28s ease-in-out infinite alternate;
-    }
-    @keyframes dotFloat {
-      from { transform: translate3d(0,0,0); }
-      to { transform: translate3d(18px, -10px, 0); }
-    }
-    .bg .vignette {
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle at 50% 0%, rgba(0,0,0,.08), rgba(0,0,0,.64) 62%, rgba(0,0,0,.78));
-      z-index: 1;
-    }
-
-    /* =============================================
-       Mobile-specific: Layout wrap override
-       ============================================= */
-    .wrap {
-      width: min(var(--mobile-max), calc(100% - 1.25rem));
-    }
-
-    /* =============================================
-       Mobile-specific: Sticky header navigation
-       ============================================= */
-    .topnav {
-      position: sticky;
-      top: 0;
-      z-index: 60;
-      padding: .9rem 0;
-      backdrop-filter: blur(14px);
-      background: linear-gradient(180deg, rgba(3,1,11,.78), rgba(3,1,11,.22));
-      border-bottom: 1px solid rgba(196,181,253,.10);
-    }
-    .navrow {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: .75rem;
-    }
-
-    /* =============================================
-       Mobile-specific: Brand/logo styling
-       ============================================= */
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: .7rem;
-      min-width: 0;
-    }
-    .mark {
-      width: 42px;
-      height: 42px;
-      border-radius: 14px;
-      display: grid;
-      place-items: center;
-      box-shadow: var(--shadow-md);
-      flex: 0 0 auto;
-    }
-    .mark img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      border-radius: 12px;
-    }
-    .brandText {
-      min-width: 0;
-    }
-    .brand strong {
-      display: block;
-      font-size: .88rem;
-      letter-spacing: .14em;
-      text-transform: uppercase;
-      line-height: 1.05;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 70vw;
-    }
-    .brand span {
-      display: block;
-      color: var(--color-text-muted2);
-      font-size: .82rem;
-      line-height: 1.1;
-      margin-top: .18rem;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 70vw;
-    }
-
-    /* =============================================
-       Mobile-specific: Icon button (hamburger)
-       ============================================= */
-    .iconBtn {
-      width: 44px;
-      height: 44px;
-      border-radius: 14px;
-      border: 1px solid rgba(196,181,253,.18);
-      background: rgba(0,0,0,.18);
-      backdrop-filter: blur(10px);
-      box-shadow: 0 12px 40px rgba(0,0,0,.28);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      transition: transform .14s ease, border-color .14s ease, filter .14s ease;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .iconBtn:active {
-      transform: translateY(0);
-      filter: brightness(1.04);
-    }
-    .iconBtn svg {
-      opacity: .92;
-    }
-
-    /* =============================================
-       Mobile-specific: Slide-down menu
-       ============================================= */
-    .menu {
-      position: fixed;
-      left: 0;
-      right: 0;
-      top: 0;
-      z-index: 80;
-      transform: translateY(-110%);
-      transition: transform .24s cubic-bezier(.2,.9,.2,1);
-      padding: 0.95rem 0 .9rem;
-      backdrop-filter: blur(16px);
-      background: linear-gradient(180deg, rgba(3,1,11,.92), rgba(3,1,11,.58));
-      border-bottom: 1px solid rgba(196,181,253,.14);
-    }
-    .menu.open {
-      transform: translateY(0);
-    }
-    .menuHeader {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: .75rem;
-      padding-bottom: .75rem;
-      border-bottom: 1px solid rgba(196,181,253,.10);
-    }
-    .menuLinks {
-      display: grid;
-      gap: .55rem;
-      padding-top: .85rem;
-    }
-    .menuLinks a {
-      text-decoration: none;
-      color: var(--color-text-muted);
-      font-size: .80rem;
-      letter-spacing: .14em;
-      text-transform: uppercase;
-      padding: .8rem .95rem;
-      border-radius: 16px;
-      border: 1px solid rgba(196,181,253,.10);
-      background: rgba(196,181,253,.04);
-      transition: transform .14s ease, border-color .14s ease, filter .14s ease, background .14s ease, color .14s ease;
-    }
-    .menuLinks a:active {
-      transform: translateY(0);
-      border-color: rgba(196,181,253,.22);
-      filter: brightness(1.04);
-      color: var(--color-text-primary);
-    }
-    .menuLinks a.active {
-      background: rgba(179,124,255,.16);
-      border-color: rgba(179,124,255,.26);
-      color: var(--color-text-primary);
-    }
-    .menuActions {
-      margin-top: .85rem;
-      display: grid;
-      gap: .65rem;
-    }
-    .menuActions .btn {
-      width: 100%;
-    }
-
-    /* =============================================
-       Mobile-specific: Scrim overlay
-       ============================================= */
-    .scrim {
-      position: fixed;
-      inset: 0;
-      z-index: 70;
-      background: rgba(0,0,0,.55);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity .18s ease;
-    }
-    .scrim.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    /* =============================================
-       Page-specific: Page wrap for inquiry view
-       ============================================= */
-    .pageWrap {
-      max-width: 680px;
-      margin: 0 auto;
-      padding: 1.2rem 1rem 4rem;
-    }
-
-    /* =============================================
-       Page-specific: h1 size override
-       ============================================= */
-    h1 {
-      font-size: 1.2rem;
-    }
-
-    /* =============================================
-       Page-specific: Mobile toprow layout
-       ============================================= */
-    .pageWrap .toprow {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-    .pageWrap .toprow > div:last-child {
-      align-items: flex-start !important;
-    }
-
-    /* =============================================
-       Page-specific: Mobile card adjustments
-       ============================================= */
-    .pageWrap .card {
-      border-radius: 22px;
-      padding: 1.05rem 1.0rem;
-    }
-
-    /* =============================================
-       Page-specific: Mobile toolbar layout
-       ============================================= */
-    .pageWrap .toolbar {
-      flex-direction: column;
-      align-items: stretch;
-      gap: .75rem;
-    }
-    .pageWrap .toolbar-left,
-    .pageWrap .toolbar-right {
-      width: 100%;
-      justify-content: flex-start;
-    }
-    .pageWrap .toolbar-left .btn,
-    .pageWrap .toolbar-right .btn {
-      flex: 1 1 auto;
-    }
-
-    /* =============================================
-       Page-specific: Mobile button full-width
-       ============================================= */
-    .pageWrap .btn {
-      width: 100%;
-      justify-content: center;
-    }
-    .pageWrap .toprow a.btn {
-      width: auto;
-    }
-
-    /* =============================================
-       Page-specific: Detail grid layout
-       ============================================= */
-    .detail-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 0.85rem;
-      margin-top: 1rem;
-    }
-
-    /* =============================================
-       Page-specific: Key-value field display
-       ============================================= */
-    .kv-field {
-      padding: 0.85rem 0.95rem;
-      border: 1px solid var(--color-border-subtle);
-      border-radius: var(--radius-lg);
-      background: rgba(9, 6, 34, 0.35);
-    }
-    .kv-field .k {
-      display: block;
-      font-size: 0.78rem;
-      color: var(--color-text-label);
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      margin-bottom: 0.35rem;
-    }
-    .kv-field .v {
-      color: var(--color-text-primary);
-      line-height: 1.45;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-    .full {
-      grid-column: 1 / -1;
-    }
-
-    /* =============================================
-       Page-specific: Login form field variant
-       ============================================= */
-    .field2 label {
-      display: block;
-      margin: 0.7rem 0 0.35rem;
-      font-size: 0.78rem;
-      color: #d5cffc;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-    }
-    .field2 input {
-      width: 100%;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--color-border-input);
-      background: var(--color-surface-input);
-      color: var(--color-text-primary);
-      padding: 0.75rem 1rem;
-      outline: none;
-    }
-    .field2 input:focus {
-      border-color: #9c88ff;
-      box-shadow: 0 0 0 1px rgba(156, 136, 255, 0.55);
-    }
-
-    /* =============================================
-       Page-specific: Mobile login card adjustments
-       ============================================= */
-    .login-card {
-      padding: 1.4rem 1.15rem 1.15rem;
-    }
-
-    /* =============================================
-       Page-specific: Notes field styling
-       ============================================= */
-    .fieldbox {
-      margin-top: 14px;
-    }
-    .fieldbox .label {
-      font-size: 0.78rem;
-      color: var(--color-text-label);
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      margin-bottom: 0.5rem;
-    }
-
-    /* =============================================
-       Page-specific: ok message
-       ============================================= */
-    .ok {
-      margin-top: 0.8rem;
-      color: #7af9c4;
-      font-size: 0.9rem;
-      display: none;
-    }
-
-    /* =============================================
-       Page-specific: Login close button
-       ============================================= */
-    .login-close {
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      border: 1px solid rgba(129, 118, 255, 0.25);
-      background: var(--color-surface-btn-soft);
-      color: var(--color-text-primary);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: transform 0.08s ease, filter 0.12s ease, border-color 0.12s ease;
-    }
-    .login-close:hover {
-      transform: translateY(-1px);
-      border-color: var(--color-accent);
-      filter: brightness(1.08);
-    }
-    .login-close:active {
-      transform: translateY(1px);
-    }
-
-    /* =============================================
-       Accessibility: Reduced Motion
-       ============================================= */
-    @media (prefers-reduced-motion: reduce) {
-      .bg .glow, .bg .lines, .bg .dots { animation: none; }
-      .menu, .scrim { transition: none; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inquiry | Admin | Saku Network Solutions</title>
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com;" />
+<meta name="theme-color" content="#1b1c1d">
+<meta name="color-scheme" content="light only">
+<meta name="darkreader-lock">
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+<!-- no unstyled flash: the body stays hidden until site.css shows it; if site.css never arrives it shows after 3 s
+     (the page CSP blocks the onerror fallback the public pages use) -->
+<style>html{background:#1c1e1f}body{visibility:hidden;animation:nocss 0s 3s forwards}@keyframes nocss{to{visibility:visible}}</style>
+<link rel="stylesheet" href="/assets/site/site.css">
+<link rel="stylesheet" href="/assets/site/portal.css">
+<link rel="stylesheet" href="/assets/site/portal/admin.css">
 </head>
-
 <body>
-  <div class="bg" aria-hidden="true"></div>
+<a class="skip" href="#main">Skip to content</a>
 
-  <!-- Consistent mobile navbar (from your provided mobile.html reference) -->
-  <div class="scrim" id="scrim" aria-hidden="true"></div>
+<div class="p-scrim" id="scrim" aria-hidden="true"></div>
+<aside class="p-drawer adm-drawer" id="menu" aria-label="Menu" aria-hidden="true">
+  <div class="p-drawer__head">
+    <span class="p-brand__name">Saku Network Solutions<small>Admin</small></span>
+    <button class="p-iconbtn" id="closeMenu" type="button" aria-label="Close menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <nav aria-label="Admin">
+    <a href="/sns-admin/" aria-current="page">Inquiries</a>
+    <a href="/sns-client-list/">Clients</a>
+    <a href="/sns-client-chat/">Chat</a>
+  </nav>
+  <p class="p-drawer__label">Public site</p>
+  <nav aria-label="Public site">
+    <a href="/home/">Home</a>
+    <a href="/sns/">Services</a>
+    <a href="/credibility/">Credibility</a>
+    <a href="/resources/">Resources</a>
+    <a href="/contact/">Contact</a>
+  </nav>
+  <div class="p-drawer__actions">
+    <a class="p-btn p-btn--block p-btn--ghost" href="#" id="viewDesktop">View desktop site</a>
+  </div>
+</aside>
 
-  <aside class="menu" id="menu" aria-label="Mobile Menu" aria-hidden="true">
-    <div class="wrap">
-      <div class="menuHeader">
-        <div class="brand" style="gap:.65rem;">
-          <div class="mark" style="width:40px;height:40px;border-radius:14px;">
-            <img src="/assets/sns-logo-purple.png" alt="Saku Network Solutions logo">
-          </div>
-          <div class="brandText">
-            <strong>SAKU NETWORK SOLUTIONS</strong>
-            <span>Network infrastructure, done clean.</span>
-          </div>
-        </div>
+<header class="p-top p-top--ctx-keep">
+  <div class="p-top__row">
+    <a class="p-brand" href="/home/" aria-label="Saku Network Solutions, home">
+      <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+        <rect x="2.5" y="2.5" width="35" height="35" rx="5"/>
+        <path d="M20 20 23.5 11.5M20 20l-7-4.5M20 20l8 3M20 20l-6 7.5M20 20l5.5 7"/>
+        <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
+        <circle cx="24.5" cy="9.5" r="2.4"/><circle cx="11" cy="15" r="2.4"/><circle cx="30" cy="23.5" r="2.4"/>
+        <circle cx="12.5" cy="29.5" r="2.4"/><circle cx="27" cy="29" r="2.4"/>
+      </svg>
+      <span class="p-brand__name">Saku Network Solutions<small>Client portal</small></span>
+    </a>
+    <span class="p-top__ctx">Admin</span>
+    <button class="p-iconbtn p-top__menu" id="openMenu" type="button" aria-label="Open menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+</header>
 
-        <button class="iconBtn" id="closeMenu" aria-label="Close menu">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <path d="M6 6l12 12M18 6L6 18" stroke="rgba(244,240,255,.92)" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-        </button>
-      </div>
-
-      <nav class="menuLinks" aria-label="Primary">
-        <a class="active" href="/home/">Home</a>
-        <a href="/sns/">Services</a>
-        <a href="/credibility/">Credibility</a>
-        <a href="/resources/">Resources</a>
-        <a href="/contact/">Contact</a>
-      </nav>
-
-      <div class="menuActions">
-        <a class="btn" href="/sns-login/">Client Login</a>
-
-        <!-- Desktop preference -->
-        <a class="btn" href="#" id="viewDesktop">View Desktop Site</a>
-      </div>
+<main id="main" class="p-shell adm iv iv--m">
+  <a class="adm-backlink" href="/sns-admin/">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    Back to inquiries
+  </a>
+  <div class="p-head">
+    <div>
+      <h1 class="p-title">Inquiry</h1>
+      <p class="p-sub adm-who" id="whoami">Not signed in</p>
     </div>
-  </aside>
-
-  <!-- Top nav -->
-  <header class="topnav">
-    <div class="wrap">
-      <div class="navrow">
-        <div class="brand">
-          <div class="mark">
-            <img src="/assets/sns-logo-purple.png" alt="Saku Network Solutions logo">
-          </div>
-          <div class="brandText">
-            <strong>SAKU NETWORK SOLUTIONS</strong>
-            <span>Network infrastructure, done clean.</span>
-          </div>
-        </div>
-
-        <button class="iconBtn" id="openMenu" aria-label="Open menu">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <path d="M4 7h16M4 12h16M4 17h16" stroke="rgba(244,240,255,.92)" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-        </button>
-      </div>
+    <div class="p-head__actions">
+      <button class="p-btn" id="refreshBtn" type="button">Refresh</button>
     </div>
-  </header>
-
-  
-
-  <main>
-
-  <div class="pageWrap">
-    <div class="toprow">
-      <div>
-        <h1>VIEW INQUIRY</h1>
-        <div class="sub">Full details</div>
-      </div>
-      <div style="display:flex; flex-direction:column; gap:.6rem; align-items:flex-end;">
-        <span class="pill" id="whoami">Not signed in</span>
-        <a class="btn" href="/sns-admin/index.html">Back to list</a>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="toolbar">
-        <div class="toolbar-left">
-          <button class="btn" id="markWorkingBtn">Mark as Working</button>
-          <button class="btn" id="markCompletedBtn">Mark as Completed</button>
-          <button class="btn" id="resetAssignedBtn">Reset to Assigned</button>
-        </div>
-        <div class="toolbar-right">
-            <button class="btn" id="flagRedBtn">Flag Red</button>
-            <button class="btn" id="flagYellowBtn">Flag Yellow</button>
-            <button class="btn" id="flagGreenBtn">Flag Green</button>
-            <button class="btn" id="flagClearBtn">Reset Priority</button>
-            <button class="btn" id="refreshBtn">Refresh</button>
-            <button class="btn btn-danger" id="deleteBtn">Delete</button>
-        </div>
-      </div>
-
-      <div id="err" class="err" style="display:none;"></div>
-
-      <div id="content" style="display:none;">
-        <div class="detail-grid">
-          <div class="kv-field">
-            <span class="k">Created</span>
-            <div class="v" id="createdAt"></div>
-          </div>
-          <div class="kv-field">
-            <span class="k">Status</span>
-            <div class="v" id="status"></div>
-          </div>
-
-          <div class="kv-field">
-            <span class="k">Priority</span>
-            <div class="v" id="priority"></div>
-          </div>
-          <div class="kv-field">
-            <span class="k">Team size</span>
-            <div class="v" id="companySize"></div>
-          </div>
-
-          <div class="kv-field">
-            <span class="k">Contact name</span>
-            <div class="v" id="contactName"></div>
-          </div>
-          <div class="kv-field">
-            <span class="k">Business</span>
-            <div class="v" id="businessName"></div>
-          </div>
-
-          <div class="kv-field">
-            <span class="k">Email</span>
-            <div class="v" id="email"></div>
-          </div>
-          <div class="kv-field">
-            <span class="k">Phone</span>
-            <div class="v" id="phone"></div>
-          </div>
-
-          <div class="kv-field full">
-            <span class="k">Location</span>
-            <div class="v" id="location"></div>
-          </div>
-
-          <div class="kv-field full">
-            <span class="k">Services requested</span>
-            <div class="v" id="services"></div>
-          </div>
-
-          <div class="kv-field full">
-            <span class="k">Current setup</span>
-            <div class="v" id="currentSetup"></div>
-          </div>
-
-          <div class="kv-field full">
-            <span class="k">Goals</span>
-            <div class="v" id="goals"></div>
-          </div>
-
-          <div class="kv-field">
-            <span class="k">Budget</span>
-            <div class="v" id="budget"></div>
-          </div>
-          <div class="kv-field">
-            <span class="k">Timeline</span>
-            <div class="v" id="timeline"></div>
-          </div>
-
-          <div class="kv-field full">
-            <span class="k">Extra notes</span>
-            <div class="v" id="extraNotes"></div>
-          </div>
-
-          <div class="fieldbox" style="margin-top:14px;">
-  <div class="label">Notes (internal)</div>
-
-  <textarea id="notesBox" placeholder="Write notes for this inquiry..."
-    style="
-      width:100%;
-      min-height:160px;
-      resize:vertical;
-      border-radius:18px;
-      border:1px solid rgba(129,118,255,.35);
-      background: rgba(9,6,34,.95);
-      color:#f4f0ff;
-      padding: .9rem 1rem;
-      outline:none;
-      line-height:1.45;
-    "></textarea>
-
-  <div style="margin-top:.8rem; display:flex; gap:.6rem; justify-content:flex-end; flex-wrap:wrap;">
-    <button class="btn btn-primary" id="saveNotesBtn" type="button">Save Notes</button>
   </div>
 
-  <div class="ok" id="okBox" style="display:none; margin-top:.6rem;"></div>
-  <div class="err" id="errBox" style="display:none; margin-top:.6rem;"></div>
+  <div id="err" class="p-alert p-alert--error adm-err iv-pageerr" role="alert" style="display:none;"></div>
+
+  <div id="content" style="display:none;">
+   <div class="iv-grid">
+      <section class="p-panel" aria-labelledby="ivDetails">
+        <div class="p-panel__head">
+          <h2 class="p-panel__title" id="ivDetails">Details</h2>
+        </div>
+        <div class="p-panel__body">
+          <dl class="p-kv p-kv--tiles iv-tiles">
+            <div><dt>Created</dt><dd id="createdAt"></dd></div>
+            <div><dt>Status</dt><dd id="status"></dd></div>
+            <div><dt>Priority</dt><dd id="priority"></dd></div>
+          </dl>
+
+          <div class="iv-sec">
+            <h3 class="iv-sec__title">Contact</h3>
+            <dl class="p-kv">
+              <div><dt>Contact name</dt><dd id="contactName"></dd></div>
+              <div><dt>Business</dt><dd id="businessName"></dd></div>
+              <div><dt>Email</dt><dd id="email"></dd></div>
+              <div><dt>Phone</dt><dd id="phone"></dd></div>
+              <div><dt>Location</dt><dd id="location"></dd></div>
+              <div><dt>Team size</dt><dd id="companySize"></dd></div>
+            </dl>
+          </div>
+
+          <div class="iv-sec">
+            <h3 class="iv-sec__title">Request</h3>
+            <dl class="p-kv iv-prose">
+              <div><dt>Services requested</dt><dd id="services"></dd></div>
+              <div><dt>Budget</dt><dd id="budget"></dd></div>
+              <div><dt>Timeline</dt><dd id="timeline"></dd></div>
+              <div><dt>Current setup</dt><dd id="currentSetup"></dd></div>
+              <div><dt>Goals</dt><dd id="goals"></dd></div>
+              <div><dt>Extra notes</dt><dd id="extraNotes"></dd></div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+    <aside class="iv-side" aria-label="Actions and notes">
+      <section class="p-panel iv-actions" aria-labelledby="ivActions">
+        <div class="p-panel__head">
+          <h2 class="p-panel__title" id="ivActions">Update</h2>
+        </div>
+        <div class="p-toolbar">
+          <div class="p-toolgroup" role="group" aria-labelledby="ivgStatus">
+            <span class="p-toolgroup__label" id="ivgStatus">Set status</span>
+            <div class="p-toolgroup__row">
+              <button class="p-btn p-btn--sm" id="markWorkingBtn" type="button">Working</button>
+              <button class="p-btn p-btn--sm" id="markCompletedBtn" type="button">Completed</button>
+              <button class="p-btn p-btn--sm" id="resetAssignedBtn" type="button">Assigned</button>
+            </div>
+          </div>
+          <div class="p-toolgroup" role="group" aria-labelledby="ivgPriority">
+            <span class="p-toolgroup__label" id="ivgPriority">Set priority</span>
+            <div class="p-toolgroup__row">
+              <button class="p-btn p-btn--sm" id="flagRedBtn" type="button"><span class="p-flag p-flag--red">Red</span></button>
+              <button class="p-btn p-btn--sm" id="flagYellowBtn" type="button"><span class="p-flag p-flag--yellow">Yellow</span></button>
+              <button class="p-btn p-btn--sm" id="flagGreenBtn" type="button"><span class="p-flag p-flag--green">Green</span></button>
+              <button class="p-btn p-btn--sm" id="flagClearBtn" type="button"><span class="p-flag">Clear</span></button>
+            </div>
+          </div>
+          <div class="p-toolgroup" role="group" aria-labelledby="ivgDelete">
+            <span class="p-toolgroup__label" id="ivgDelete">Remove</span>
+            <div class="p-toolgroup__row">
+              <button class="p-btn p-btn--sm p-btn--danger-quiet" id="deleteBtn" type="button">Delete inquiry</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="p-panel iv-notes" aria-labelledby="ivNotes">
+        <div class="p-panel__head">
+          <div>
+            <h2 class="p-panel__title" id="ivNotes">Internal notes</h2>
+            <p class="p-panel__sub">Only admins see these. Saved when you press Save notes.</p>
+          </div>
+        </div>
+        <div class="p-panel__body p-stack">
+          <label class="p-sr" for="notesBox">Internal notes</label>
+          <textarea class="p-textarea" id="notesBox" placeholder="Notes for this inquiry"></textarea>
+          <div class="p-alert p-alert--ok adm-ok" id="okBox" role="status" style="display:none;"></div>
+          <div class="p-alert p-alert--error adm-err" id="errBox" role="alert" style="display:none;"></div>
+          <div class="iv-notes__foot">
+            <button class="p-btn p-btn--primary p-btn--async" id="saveNotesBtn" type="button">Save notes</button>
+          </div>
+        </div>
+      </section>
+    </aside>
+   </div>
+  </div>
+</main>
+
+<footer class="p-foot">
+  <span>&copy; 2026 Saku Network Solutions</span>
+  <a href="/resources/policies/">Policies</a>
+  <a href="/resources/">Terms</a>
+  <a href="/contact/">Contact</a>
+</footer>
+
+<!-- Sign-in (shown by the page script when there is no admin session) -->
+<div class="p-modal p-signin adm-login" id="loginOverlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <div class="p-auth__card adm-login__card">
+    <div class="p-auth__head adm-login__head">
+      <div>
+        <h2 class="p-auth__title" id="loginTitle">Admin sign-in</h2>
+      </div>
+      <a class="p-iconbtn" id="loginCloseBtn" href="/sns/" aria-label="Close and go to the public site">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </a>
+    </div>
+    <div class="p-auth__body">
+      <div class="p-field">
+        <label class="p-label" for="loginEmail">Email</label>
+        <input class="p-input" id="loginEmail" type="email" autocomplete="username">
+      </div>
+      <div class="p-field">
+        <label class="p-label" for="loginPass">Password</label>
+        <input class="p-input" id="loginPass" type="password" autocomplete="current-password">
+      </div>
+      <div class="p-alert p-alert--error adm-err" id="loginErr" role="alert" style="display:none;"></div>
+      <div class="p-auth__foot">
+        <span class="p-hint" id="loginHint"></span>
+        <button class="p-btn p-btn--primary" id="loginBtn" type="button">Sign in</button>
+      </div>
+    </div>
+  </div>
 </div>
 
-        </div>
-
-        <div class="muted" style="margin-top:1rem;">
-          © 2025 kxsaku · Built from the homelab.
-        </div>
-      </div>
-    </div>
-  </div>
-
-  
-  </main>
-
-  <!-- Login overlay -->
-<!-- Login overlay -->
-  <div class="overlay" id="loginOverlay" style="display:none;">
-    <div class="login-card" style="position:relative;">
-        <button class="login-close" id="loginCloseBtn" aria-label="Close">✕</button>
-        <h2 class="login-title">Admin login</h2>
-
-      <p class="login-sub">
-        Sign in to view this inquiry. Data is protected by Supabase policies.
-      </p>
-
-      <div class="field2">
-        <label for="loginEmail">Email</label>
-        <input id="loginEmail" type="email" autocomplete="username" placeholder="admin@example.com">
-      </div>
-
-      <div class="field2">
-        <label for="loginPass">Password</label>
-        <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••">
-      </div>
-
-      <div class="login-actions">
-        <span class="tiny" id="loginHint"></span>
-        <button class="btn" id="loginBtn">Sign in</button>
-      </div>
-
-      <div class="err" id="loginErr" style="display:none;"></div>
-    </div>
-  </div>
-
-  <script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
-
-  <script src="/assets/js/sns-inquiry-view-app.js"></script>
-  <script src="/assets/js/mobile-nav.js"></script>
-  <script src="/assets/js/sns-inquiry-view-mobile-desktop-toggle.js"></script>
+<script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
+<script src="/assets/js/sns-inquiry-view-app.js"></script>
+<script src="/assets/js/mobile-nav.js"></script>
+<script src="/assets/js/sns-inquiry-view-mobile-desktop-toggle.js"></script>
+<script src="/assets/site/site.js"></script>
 </body>
 </html>

@@ -1,1485 +1,336 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="p-portal">
 <head>
-  <meta charset="UTF-8" />
-  <title>SNS · Client Chat (Admin)</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com;" />
-  <script src="/assets/js/redirect.js" data-mobile-path="/sns-client-chat/mobile.html" data-breakpoint="740" data-check-touch="true"></script>
-
-  <link rel="stylesheet" href="/styles.css" />
-
-  <style>
-    /* ===========================================
-       SNS Client Chat - Page-specific styles
-       Base styles loaded from /styles.css
-       =========================================== */
-
-    /* Page-specific variables for chat interface */
-    :root {
-      --glass: rgba(9, 6, 34, 0.86);
-      --glass2: rgba(15, 10, 55, 0.55);
-      --ink: #f4f0ff;
-      --muted: #bdb7ff;
-      --ok: #6cffb0;
-      --accent: #b37cff;
-      --r-xl: 28px;
-      --r-lg: 20px;
-      --r-md: 16px;
-    }
-
-    /* Chat page body - full height, no scroll (internal scrolls only) */
-    body {
-      overflow: hidden;
-    }
-
-    /* Chat page layout - override default .wrap for full-height flex layout */
-    .wrap {
-      padding: 2rem 0 2rem;
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      gap: 1.15rem;
-    }
-
-    /* Override toprow for flex-start alignment */
-    .toprow {
-      align-items: flex-start;
-      flex: 0 0 auto;
-    }
-
-    /* Sub text override with page variable */
-    .sub { color: var(--muted); margin-top: .6rem; }
-
-    /* Pill override for nowrap */
-    .pill { white-space: nowrap; }
-
-    /* Card override for chat layout */
-    .card {
-      margin-top: 0;
-      background: var(--glass);
-      border: 1px solid rgba(130, 106, 255, 0.28);
-      border-radius: var(--r-xl);
-      box-shadow: var(--shadow-lg);
-      backdrop-filter: blur(16px);
-      padding: 1.05rem;
-      position: relative;
-      overflow: hidden;
-      flex: 1 1 auto;
-      min-height: 0;  /* critical for internal scrolling */
-    }
-
-    /* Ambient “breathing” glow */
-    .card::before{
-      content:"";
-      position:absolute;
-      inset:-40%;
-      background:
-        radial-gradient(circle at 18% 20%, rgba(179,124,255,.18), transparent 55%),
-        radial-gradient(circle at 85% 15%, rgba(123,184,255,.10), transparent 55%),
-        radial-gradient(circle at 60% 85%, rgba(249,115,226,.10), transparent 55%);
-      filter: blur(14px);
-      opacity:.9;
-      animation: breathe 12s ease-in-out infinite alternate;
-      pointer-events:none;
-    }
-    @keyframes breathe{
-      from{ transform: translate3d(0,0,0) scale(1); }
-      to{ transform: translate3d(-18px, 14px, 0) scale(1.03); }
-    }
-
-    .layout{
-      position: relative;
-      display:grid;
-      grid-template-columns: 380px 1fr;
-      gap: 1rem;
-      height: 100%;
-      min-height: 0;
-      z-index:1;
-    }
-
-    .panel{
-      border: 1px solid rgba(129,118,255,.14);
-      border-radius: var(--r-xl);
-      background: rgba(9, 6, 34, 0.55);
-      backdrop-filter: blur(14px);
-      overflow:hidden;
-      display:flex;
-      flex-direction:column;
-      min-height: 0;
-    }
-
-    /* View transitions */
-    #chatPanel{ transition: opacity .18s ease, transform .18s ease; }
-    #chatPanel.vfade{ opacity:0; transform: translateY(10px); }
-
-    .client:active{ transform: translateY(0px) scale(.99); }
-    .client.tapped{ animation: tap .18s ease; }
-    @keyframes tap{ 0%{ transform: scale(1); } 50%{ transform: scale(.985); } 100%{ transform: scale(1); } }
-
-    .panel-header{
-      padding: .95rem .95rem .85rem;
-      border-bottom: 1px solid rgba(129,118,255,.14);
-      display:flex;
-      align-items:flex-start;
-      justify-content:space-between;
-      gap:.8rem;
-    }
-    .panel-title{
-      font-size: .78rem;
-      letter-spacing:.14em;
-      text-transform:uppercase;
-      color: rgba(244,240,255,.78);
-      margin:0;
-    }
-    .panel-sub{
-      margin-top:.45rem;
-      color: rgba(244,240,255,.62);
-      font-size:.85rem;
-      line-height:1.25;
-    }
-
-    .search{
-      width: 100%;
-      margin-top: .7rem;
-      padding: .78rem 1rem;
-      border-radius: 999px;
-      border: 1px solid rgba(129,118,255,.32);
-      background: rgba(9,6,34,.92);
-      color: var(--ink);
-      outline:none;
-      transition: border-color .12s ease, box-shadow .12s ease, filter .12s ease;
-    }
-    .search:focus{ border-color: rgba(179,124,255,.75); box-shadow: 0 0 0 1px rgba(179,124,255,.28); filter:brightness(1.02); }
-
-    .client-list{
-      padding: .65rem;
-      display:flex;
-      flex-direction:column;
-      gap: .6rem;
-      overflow:auto;
-    }
-
-    .client{
-      border-radius: 18px;
-      border: 1px solid rgba(129,118,255,.14);
-      background: rgba(15,10,55,.40);
-      padding: .75rem .8rem;
-      cursor:pointer;
-      user-select:none;
-      transition: transform .10s ease, border-color .12s ease, filter .12s ease, box-shadow .12s ease;
-      position: relative;
-    }
-    .client:hover{
-      transform: translateY(-1px);
-      border-color: rgba(179,124,255,.32);
-      filter: brightness(1.05);
-    }
-    .client.active{
-      border-color: rgba(179,124,255,.75);
-      box-shadow: 0 0 0 1px rgba(179,124,255,.22);
-      background: rgba(179,124,255,.12);
-    }
-
-    .client .row{
-      display:flex;
-      align-items:flex-start;
-      justify-content:space-between;
-      gap:.7rem;
-    }
-    .client .name{ font-weight:650; letter-spacing:.02em; font-size:.95rem; line-height:1.2; }
-    .client .biz{ color: rgba(244,240,255,.68); font-size:.84rem; margin-top: .2rem; line-height:1.2; }
-    .client .meta{ color: rgba(244,240,255,.52); font-size:.78rem; margin-top: .4rem; display:flex; gap:.55rem; flex-wrap:wrap; }
-    /* Tag override for chat - smaller size */
-    .tag {
-      padding: .34rem .6rem;
-      font-size: .70rem;
-      letter-spacing: .10em;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    /* Dot variants for chat */
-    .dot-online { background: var(--ok); }
-    .dot-offline { background: rgba(255,255,255,.18); }
-    .dot-new { background: var(--accent); }
-
-    /* “New message” glow animation */
-    .newglow{
-      position:absolute;
-      inset:-2px;
-      border-radius: 20px;
-      pointer-events:none;
-      opacity:0;
-      box-shadow: 0 0 0 1px rgba(179,124,255,.32), 0 0 24px rgba(179,124,255,.28);
-      animation: none;
-    }
-    .client.has-new .newglow{
-      opacity: 1;
-      animation: pulse 1.5s ease-in-out infinite;
-    }
-    @keyframes pulse{
-      0%{ box-shadow: 0 0 0 1px rgba(179,124,255,.22), 0 0 16px rgba(179,124,255,.18); }
-      50%{ box-shadow: 0 0 0 1px rgba(179,124,255,.40), 0 0 34px rgba(179,124,255,.34); }
-      100%{ box-shadow: 0 0 0 1px rgba(179,124,255,.22), 0 0 16px rgba(179,124,255,.18); }
-    }
-
-    .chat-header{
-      padding: .95rem .95rem .85rem;
-      border-bottom: 1px solid rgba(129,118,255,.14);
-      display:flex;
-      align-items:flex-start;
-      justify-content:space-between;
-      gap: .9rem;
-      flex: 0 0 auto;
-    }
-    .chat-title{ margin:0; font-size:.9rem; letter-spacing:.12em; text-transform:uppercase; }
-    .chat-sub{ margin-top:.5rem; color: rgba(244,240,255,.62); font-size:.85rem; line-height:1.25; }
-    .chat-actions{ display:flex; align-items:center; gap:.55rem; flex-wrap:wrap; justify-content:flex-end; }
-
-    .messages{
-      padding: 1rem;
-      display:flex;
-      flex-direction:column;
-      gap:.7rem;
-      overflow:auto;
-      flex: 1 1 auto;
-      min-height: 0;
-      scroll-behavior:smooth;
-    }
-
-    .messages.homeMode{
-      padding: 0;
-      gap: 0;
-    }
-    .messages.homeMode .home-center{
-      min-height: 100%;
-      padding: 0;
-    }
-
-
-    .msg{
-      max-width: 78%;
-      border-radius: 18px;
-      padding: .75rem .85rem;
-      border: 1px solid rgba(129,118,255,.14);
-      background: rgba(15,10,55,.40);
-      position: relative;
-      box-shadow: 0 12px 30px rgba(0,0,0,.22);
-      transition: border-color .12s ease, transform .10s ease, filter .12s ease;
-    }
-    .msg:hover{ border-color: rgba(179,124,255,.28); filter: brightness(1.02); }
-    .msg.admin{
-      margin-left:auto;
-      background: linear-gradient(180deg, rgba(179,124,255,.20), rgba(15,10,55,.45));
-      border-color: rgba(179,124,255,.24);
-    }
-    .msg.client{
-      margin-right:auto;
-      background: linear-gradient(180deg, rgba(123,184,255,.12), rgba(15,10,55,.45));
-      border-color: rgba(123,184,255,.18);
-    }
-    .msg.deleted{
-      background: rgba(15,10,55,.28);
-      border-color: rgba(255,98,98,.28);
-    }
-
-    .msg .text{ white-space:pre-wrap; line-height:1.35; font-size:.92rem; }
-    .msg .foot{
-      margin-top:.55rem;
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:.7rem;
-      color: rgba(244,240,255,.52);
-      font-size:.74rem;
-    }
-    .msg .mini{
-      display:flex;
-      align-items:center;
-      gap:.5rem;
-      flex-wrap:wrap;
-    }
-    .mini-btn{
-      border: 1px solid rgba(129,118,255,.22);
-      background: rgba(9,6,34,.40);
-      color: rgba(244,240,255,.80);
-      border-radius: 999px;
-      padding: .25rem .55rem;
-      cursor:pointer;
-      font-size:.68rem;
-      letter-spacing:.10em;
-      text-transform:uppercase;
-      transition: transform .08s ease, border-color .12s ease, filter .12s ease;
-    }
-    .mini-btn:hover{ transform: translateY(-1px); border-color: rgba(179,124,255,.45); filter:brightness(1.05); }
-    .mini-btn:active{ transform: translateY(1px); }
-
-    .typing{
-      padding: .55rem 1rem .2rem;
-      color: rgba(244,240,255,.62);
-      font-size:.82rem;
-      display:none;
-      flex: 0 0 auto;
-    }
-    .typing.on{ display:block; }
-    .typing .shimmer{
-      display:inline-block;
-      background: linear-gradient(90deg, rgba(244,240,255,.45), rgba(179,124,255,.85), rgba(244,240,255,.45));
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      animation: shimmer 1.25s linear infinite;
-    }
-    @keyframes shimmer{ from{ background-position:0% } to{ background-position:200% } }
-
-    .home.home-center{
-      width:100%;
-      min-height: 100%;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      padding: 2.2rem 1.2rem;
-      text-align:center;
-      position:relative;
-      overflow:hidden;
-    }
-    .home-hero{
-      width:min(760px, 100%);
-      position:relative;
-      z-index:1;
-      display:flex;
-      flex-direction:column;
-      align-items:center;
-      gap:.9rem;
-    }
-    .home-title{
-      font-size: clamp(1.35rem, 2.2vw, 2.2rem);
-      font-weight: 800;
-      letter-spacing: .2px;
-      background: linear-gradient(90deg, rgba(200,180,255,.95), rgba(179,124,255,.95), rgba(129,118,255,.95));
-      background-size: 200% 100%;
-      -webkit-background-clip: text;
-      background-clip:text;
-      color: transparent;
-      animation: shimmer 1.6s linear infinite;
-    }
-    .home-sub{
-      max-width: 52ch;
-      color: rgba(244,240,255,.78);
-      line-height: 1.5;
-      font-size: 1.02rem;
-    }
-    .home-glass{
-      width: min(560px, 100%);
-      padding: 1rem;
-      border-radius: 22px;
-      background: linear-gradient(180deg, rgba(9,6,34,.60), rgba(15,10,55,.36));
-      border: 1px solid rgba(179,124,255,.28);
-      box-shadow: 0 18px 70px rgba(0,0,0,.35);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      display:flex;
-      flex-direction:column;
-      gap:.75rem;
-    }
-    .home-broadcast{
-      width:100%;
-      border-radius: 18px;
-      padding: .82rem 1rem;
-    }
-    .home.home-center::before{
-      content:"";
-      position:absolute;
-      inset:-40%;
-      background:
-        radial-gradient(600px 400px at 20% 30%, rgba(179,124,255,.18), transparent 60%),
-        radial-gradient(520px 380px at 85% 20%, rgba(129,118,255,.18), transparent 62%),
-        radial-gradient(700px 520px at 55% 85%, rgba(255,110,199,.12), transparent 60%);
-      animation: homeGlow 9s ease-in-out infinite alternate;
-      filter: blur(6px);
-      opacity:.95;
-    }
-    .home.home-center::after{
-      content:"";
-      position:absolute;
-      inset:0;
-      background:
-        radial-gradient(900px 320px at 50% 0%, rgba(129,118,255,.10), transparent 70%),
-        radial-gradient(700px 340px at 50% 100%, rgba(179,124,255,.10), transparent 70%);
-      pointer-events:none;
-      opacity:.8;
-    }
-    @keyframes homeGlow{
-      from{ transform: translate3d(-2%, -1%, 0) scale(1.02); }
-      to{ transform: translate3d(2%, 1%, 0) scale(1.06); }
-    }
-
-    .composer{
-      padding: .85rem;
-      border-top: 1px solid rgba(129,118,255,.14);
-      display:flex;
-      gap:.55rem;
-      align-items:flex-end;
-      background: rgba(9,6,34,.35);
-      flex: 0 0 auto;
-    }
-    .composer .box{
-      flex: 1 1 auto;
-      border-radius: 18px;
-      border: 1px solid rgba(129,118,255,.22);
-      background: rgba(9,6,34,.62);
-      padding: .65rem .7rem;
-      transition: border-color .12s ease, box-shadow .12s ease;
-    }
-    .composer .box:focus-within{
-      border-color: rgba(179,124,255,.55);
-      box-shadow: 0 0 0 1px rgba(179,124,255,.18);
-    }
-    textarea{
-      width:100%;
-      min-height: 42px;
-      max-height: 140px;
-      resize: none;
-      border:0;
-      outline:0;
-      background: transparent;
-      color: var(--ink);
-      font-family: inherit;
-      font-size: .95rem;
-      line-height: 1.35;
-      padding: 0 .2rem;
-    }
-
-    .scroll-new{
-      position:absolute;
-      left: 50%;
-      bottom: 112px;
-      z-index: 5;
-      opacity:0;
-      pointer-events:none;
-      transform: translate(-50%, 8px);
-      transition: opacity .12s ease, transform .12s ease;
-    }
-    .scroll-new.on{
-      opacity:1;
-      pointer-events:auto;
-      transform: translateY(0);
-    }
-
-    .note{
-      margin-top: 0;
-      color: rgba(244,240,255,.50);
-      font-size: .85rem;
-      flex: 0 0 auto;
-    }
-
-    /* --------------------------
-       Home (no client selected)
-    -------------------------- */
-    .home{
-      margin: 0 auto;
-      width: min(820px, 100%);
-      padding: 1.25rem 0 .25rem;
-      display:flex;
-      flex-direction:column;
-      gap: .9rem;
-    }
-    .home h2{
-      margin:0;
-      letter-spacing:.14em;
-      text-transform:uppercase;
-      font-size: 0.95rem;
-      color: rgba(244,240,255,.92);
-    }
-    .home p{
-      margin:0;
-      color: rgba(244,240,255,.62);
-      line-height:1.45;
-      font-size: .92rem;
-    }
-    .home-card{
-      border-radius: 22px;
-      border: 1px solid rgba(129,118,255,.18);
-      background: rgba(15, 10, 55, 0.38);
-      padding: 14px;
-      box-shadow: 0 16px 50px rgba(0,0,0,.25);
-    }
-    .home-row{
-      display:flex;
-      gap:.6rem;
-      align-items:center;
-      flex-wrap:wrap;
-    }
-    .home-search{
-      width: 100%;
-      padding: .9rem 1.05rem;
-      border-radius: 999px;
-      border: 1px solid rgba(129,118,255,.30);
-      background: rgba(9,6,34,.92);
-      color: var(--ink);
-      outline:none;
-      font-size: .95rem;
-      transition: border-color .12s ease, box-shadow .12s ease, filter .12s ease;
-    }
-    .home-search:focus{ border-color: rgba(179,124,255,.75); box-shadow: 0 0 0 1px rgba(179,124,255,.28); filter:brightness(1.02); }
-    .home-hint{
-      margin-top:.5rem;
-      font-size:.82rem;
-      color: rgba(244,240,255,.52);
-    }
-
-    /* --------------------------
-       Skeleton loaders
-    -------------------------- */
-    .skel{
-      position: relative;
-      overflow:hidden;
-      background: rgba(255,255,255,.06);
-      border: 1px solid rgba(129,118,255,.12);
-    }
-    .skel::after{
-      content:"";
-      position:absolute;
-      inset:0;
-      transform: translateX(-120%);
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,.10), transparent);
-      animation: skel 1.15s linear infinite;
-    }
-    @keyframes skel{
-      from{ transform: translateX(-120%); }
-      to{ transform: translateX(120%); }
-    }
-    .skel-line{ height: 12px; border-radius: 999px; }
-    .skel-line.sm{ height: 10px; opacity:.85; }
-    .skel-box{ border-radius: 18px; padding: .75rem .8rem; }
-    .skel-stack{ display:flex; flex-direction:column; gap:.55rem; }
-    .skel-row{ display:flex; gap:.55rem; align-items:center; }
-
-        /* Notes skeleton + busy overlay */
-    .notesBusy{
-      position: absolute;
-      inset: 0;
-      display:none;
-      align-items:center;
-      justify-content:center;
-      z-index: 40;
-      background: rgba(0,0,0,.28);
-      backdrop-filter: blur(6px);
-    }
-    .notesBusy.on{ display:flex; }
-
-    .notesBusyCard{
-      border-radius: 18px;
-      border: 1px solid rgba(179,124,255,.20);
-      background: rgba(9,6,34,.72);
-      padding: 12px 14px;
-      box-shadow: 0 18px 60px rgba(0,0,0,.45);
-      display:flex;
-      gap:10px;
-      align-items:center;
-    }
-    .notesBusyDot{
-      width: 10px; height: 10px; border-radius: 999px;
-      background: rgba(179,124,255,.95);
-      box-shadow: 0 0 0 3px rgba(179,124,255,.15);
-      animation: busyPulse 1.1s ease-in-out infinite;
-    }
-    @keyframes busyPulse{
-      0%{ transform: scale(.95); opacity:.75; }
-      50%{ transform: scale(1.10); opacity:1; }
-      100%{ transform: scale(.95); opacity:.75; }
-    }
-    .notesBusyText{
-      font-size: 13px;
-      letter-spacing:.06em;
-      text-transform: uppercase;
-      color: rgba(244,240,255,.90);
-    }
-
-
-    /* Overlay override for higher z-index in chat */
-    .overlay { z-index: 10000; }
-
-    /* Login card adjustments for chat page */
-    .login-title { font-size: 15px; }
-    .login-sub { margin: .6rem 0 1rem; font-size: 13px; }
-    .login-err { margin-top: 10px; color: #ff9494; font-size: 13px; display: none; line-height: 1.35; }
-
-    .errline{
-      margin-top:.75rem;
-      color:#ff9494;
-      font-size:.9rem;
-      line-height:1.35;
-      display:none;
-    }
-
-    @media (max-width: 980px){
-      body{ overflow:auto; } /* allow normal scroll on small screens */
-      .wrap{ height:auto; }
-      .layout{ grid-template-columns: 1fr; height:auto; }
-      .card{ min-height: 72vh; }
-    }
-    @media (prefers-reduced-motion: reduce){
-      *{ animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-    }
-
-    /* --------------------------
-    Admin "View Original" Modal
-    -------------------------- */
-    .origModal {
-      position: fixed;
-      inset: 0;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-      z-index: 9999;
-      background: rgba(0,0,0,.55);
-      backdrop-filter: blur(8px);
-    }
-    .origModal.on { display: flex; }
-
-    .origCard{
-      width: min(680px, 96vw);
-      border-radius: 18px;
-      border: 1px solid rgba(255,255,255,.14);
-      background: rgba(255,255,255,.06);
-      backdrop-filter: blur(14px);
-      box-shadow: 0 18px 60px rgba(0,0,0,.45);
-      overflow: hidden;
-    }
-
-    .origHeader{
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      padding: 14px 16px;
-      border-bottom: 1px solid rgba(255,255,255,.10);
-    }
-    .origTitle{
-      font-weight: 700;
-      letter-spacing: .06em;
-      text-transform: uppercase;
-      font-size: 12px;
-      color: rgba(244,240,255,.88);
-    }
-    .origClose{
-      cursor:pointer;
-      border-radius: 999px;
-      padding: 8px 10px;
-      border: 1px solid rgba(255,255,255,.14);
-      background: rgba(255,255,255,.06);
-      color: rgba(244,240,255,.86);
-    }
-
-    .origBody{
-      padding: 14px 16px 16px;
-      display:flex;
-      flex-direction:column;
-      gap:10px;
-    }
-
-    .origBlock{
-      border-radius: 14px;
-      border: 1px solid rgba(255,255,255,.10);
-      background: rgba(10, 6, 32, .38);
-      padding: 10px 12px;
-    }
-    .origLabel{
-      font-size: 11px;
-      opacity: .75;
-      margin-bottom: 6px;
-    }
-    .origText{
-      white-space: pre-wrap;
-      line-height: 1.35;
-      font-size: 13.5px;
-      color: rgba(244,240,255,.92);
-    }
-    .origText.red{
-      color: rgba(255, 110, 110, .92);
-    }
-
-    .typingLine{
-      display: none;
-      margin: 6px 0 4px;
-      font-size: 12px;
-      color: rgba(180,160,255,.85);
-      opacity: .85;
-    }
-
-    .typingLine.on{
-      display: block;
-    }
-
-    .atts{ margin-top:10px; display:flex; flex-direction:column; gap:10px; }
-    .att{ position:relative; padding:10px; border:1px solid rgba(255,255,255,.10); border-radius:14px; background:rgba(255,255,255,.03); }
-    .attMeta{ font-size:12px; opacity:.85; margin-top:8px; }
-    .attLink{ font-size:12px; text-decoration:underline; opacity:.9; }
-.attDl{
-      position:absolute;
-      top: 10px;
-      right: 10px;
-      width: 34px;
-      height: 34px;
-      border-radius: 12px;
-      border: 1px solid rgba(129,118,255,.22);
-      background: rgba(9,6,34,.55);
-      color: rgba(244,240,255,.90);
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      text-decoration:none;
-      transition: transform .10s ease, filter .12s ease, border-color .12s ease, box-shadow .12s ease, opacity .12s ease;
-      opacity: .92;
-    }
-    .attDl:hover{ transform: translateY(-1px); border-color: rgba(179,124,255,.55); box-shadow: 0 0 0 1px rgba(179,124,255,.22); filter: brightness(1.05); opacity: 1; }
-    .attDl:active{ transform: translateY(1px) scale(.98); }
-    .attDl svg{ width:18px; height:18px; opacity:.95; }
-    .attImg{ width:100%; max-width:420px; border-radius:14px; display:block; }
-  
-    /* --------------------------
-      Mode toggles (home/chat/broadcast)
-    -------------------------- */
-    body[data-mode="home"] #composerBar,
-    body[data-mode="home"] #chatAttachTray,
-    body[data-mode="home"] #chatDrop{ display:none !important; }
-
-    body[data-mode="home"] #clientSearch{ display:none !important; } /* top-left search hidden on splash */
-
-    body[data-mode="broadcast"] #clientSearch{ display:none !important; } /* broadcast has its own targeting later */
-
-    /* Burger menu */
-    .menu-wrap{ position:relative; }
-    .menu{
-      position:absolute;
-      right:0;
-      top: calc(100% + 10px);
-      width: 220px;
-      border-radius: 18px;
-      border: 1px solid rgba(129,118,255,.22);
-      background: rgba(9,6,34,.92);
-      box-shadow: 0 24px 80px rgba(0,0,0,.55);
-      padding: 8px;
-      display:none;
-      z-index: 50;
-      backdrop-filter: blur(14px);
-    }
-    .menu.on{ display:block; animation: pop .12s ease-out; }
-    @keyframes pop{ from{ transform: translateY(-6px); opacity:0 } to{ transform: translateY(0); opacity:1 } }
-    .menu button{
-      width:100%;
-      text-align:left;
-      border-radius: 14px;
-      padding: .65rem .75rem;
-      border: 1px solid transparent;
-      background: transparent;
-      color: rgba(244,240,255,.92);
-      cursor:pointer;
-      font-size: .82rem;
-      letter-spacing:.06em;
-    }
-    .menu button:hover{
-      background: rgba(179,124,255,.12);
-      border-color: rgba(179,124,255,.25);
-    }
-    .menu .sep{ height:1px; margin:6px 4px; background: rgba(129,118,255,.16); }
-
-    /* Chat keyword search results panel */
-    .search-panel{
-      position:absolute;
-      right: 16px;
-      top: 64px;
-      width: min(540px, calc(100% - 32px));
-      max-height: 60vh;
-      overflow:auto;
-      border-radius: 18px;
-      border: 1px solid rgba(129,118,255,.22);
-      background: rgba(9,6,34,.94);
-      box-shadow: 0 30px 90px rgba(0,0,0,.62);
-      padding: 10px;
-      display:none;
-      z-index: 60;
-      backdrop-filter: blur(16px);
-    }
-    .search-panel.on{ display:block; }
-    .sr-row{
-      border-radius: 16px;
-      border: 1px solid rgba(129,118,255,.14);
-      background: rgba(15,10,55,.35);
-      padding: 10px 10px 10px;
-      cursor:pointer;
-      transition: transform .08s ease, border-color .12s ease, filter .12s ease;
-      margin-bottom: 10px;
-    }
-    .sr-row:hover{ transform: translateY(-1px); border-color: rgba(179,124,255,.28); filter: brightness(1.06); }
-    .sr-ts{ font-size: 11px; color: rgba(244,240,255,.62); letter-spacing:.10em; text-transform:uppercase; margin-bottom: 6px; }
-    .sr-hit{ font-size: 13.5px; line-height:1.35; color: rgba(244,240,255,.95); }
-    .sr-ghost{ font-size: 12.5px; line-height:1.35; color: rgba(244,240,255,.55); opacity:.55; margin-top: 6px; }
-    .sr-mark{ color: rgba(179,124,255,.95); font-weight:700; }
-    .msg.focus{
-      outline: 2px solid rgba(179,124,255,.45);
-      box-shadow: 0 0 0 1px rgba(179,124,255,.20), 0 18px 60px rgba(179,124,255,.10);
-      animation: focusPulse 1.2s ease-out 1;
-    }
-    @keyframes focusPulse{
-      0%{ outline-color: rgba(179,124,255,.0); }
-      30%{ outline-color: rgba(179,124,255,.55); }
-      100%{ outline-color: rgba(179,124,255,.25); }
-    }
-
-
-    /* --- UI refinements (Jan 2026) --- */
-    .client{ padding:.62rem .7rem; border-radius: 16px; }
-    .client .name{ font-size:.92rem; }
-    .client .biz{ font-size:.80rem; }
-    .client .meta{ font-size:.74rem; }
-    .client:active{ transform: translateY(0) scale(.995); }
-
-    .replybar{
-      margin: 0 .95rem .6rem;
-      border: 1px solid rgba(129,118,255,.18);
-      background: rgba(9, 6, 34, 0.55);
-      border-radius: 18px;
-      padding: .6rem .7rem;
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:.7rem;
-      animation: fadeInUp .18s ease both;
-    }
-    .replybar-left{ min-width:0; }
-    .replybar-title{
-      font-size:.70rem;
-      letter-spacing:.12em;
-      text-transform:uppercase;
-      color: rgba(244,240,255,.70);
-    }
-    .replybar-snippet{
-      margin-top:.2rem;
-      font-size:.86rem;
-      color: rgba(244,240,255,.92);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 100%;
-    }
-    .icon-btn-sm{ width:34px; height:34px; }
-
-    @keyframes fadeInUp{
-      from{ opacity:0; transform: translateY(6px); }
-      to{ opacity:1; transform: translateY(0); }
-    }
-
-    .replyQuote{
-      border-left: 2px solid rgba(179,124,255,.55);
-      padding: .4rem .55rem;
-      border-radius: 12px;
-      background: rgba(9,6,34,.40);
-      margin-bottom: .55rem;
-      cursor:pointer;
-    }
-    .replyQuote .rqMeta{
-      font-size: .70rem;
-      color: rgba(244,240,255,.55);
-      display:flex;
-      gap:.45rem;
-      align-items:center;
-      letter-spacing:.06em;
-      text-transform: uppercase;
-    }
-    .replyQuote .rqText{
-      margin-top:.25rem;
-      font-size: .86rem;
-      color: rgba(244,240,255,.88);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .mini-actions{
-      display:flex;
-      align-items:center;
-      gap:.35rem;
-    }
-    .mini-icon{
-      width:30px;
-      height:30px;
-      border-radius: 999px;
-      border: 1px solid rgba(129,118,255,.18);
-      background: rgba(9,6,34,.35);
-      color: rgba(244,240,255,.86);
-      display:inline-flex;
-      align-items:center;
-      justify-content:center;
-      cursor:pointer;
-      transition: transform .08s ease, border-color .12s ease, filter .12s ease, box-shadow .12s ease;
-      user-select:none;
-    }
-    .mini-icon:hover{
-      transform: translateY(-1px);
-      border-color: rgba(179,124,255,.55);
-      box-shadow: 0 0 0 1px rgba(179,124,255,.20);
-      filter: brightness(1.05);
-    }
-    .mini-icon:active{ transform: translateY(1px) scale(.99); }
-    .mini-icon svg{ width:16px; height:16px; opacity:.92; }
-
-    .msg.flash{
-      animation: flashPulse 1.1s ease both;
-    }
-    @keyframes flashPulse{
-      0%{ box-shadow: 0 0 0 rgba(179,124,255,0); }
-      35%{ box-shadow: 0 0 0 2px rgba(179,124,255,.22), 0 0 40px rgba(179,124,255,.18); }
-      100%{ box-shadow: 0 0 0 rgba(179,124,255,0); }
-    }
-
-  
-    /* --------------------------
-       Internal Notes (ChatGPT-like)
-    -------------------------- */
-    .notesView{
-      position: fixed;
-      inset: 0;
-      z-index: 9990;
-      padding: 0;
-      background: radial-gradient(1200px 560px at 30% 20%, rgba(179,124,255,.14), transparent 60%),
-                  radial-gradient(1000px 520px at 80% 20%, rgba(129,118,255,.14), transparent 60%),
-                  linear-gradient(180deg, rgba(2,0,16,1), rgba(5,3,21,1));
-      animation: notesBg 10s ease-in-out infinite alternate;
-    }
-    @keyframes notesBg{
-      from{ filter: saturate(1.02); }
-      to{ filter: saturate(1.12); }
-    }
-    .notesShell{
-      height: 100%;
-      display:grid;
-      grid-template-columns: 320px 1fr;
-      gap: 0;
-      border-top: 1px solid rgba(129,118,255,.16);
-    }
-    .notesSidebar{
-      border-right: 1px solid rgba(129,118,255,.16);
-      background: rgba(9,6,34,.36);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      padding: 14px;
-      display:flex;
-      flex-direction:column;
-      gap: 10px;
-      overflow:hidden;
-    }
-    .notesTop{
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap: 10px;
-    }
-    .notesTitle{
-      font-weight: 800;
-      letter-spacing: .2px;
-    }
-    .notesSearchRow{
-      display:flex;
-      gap: 10px;
-      align-items: center;
-    }
-
-    /* Search input stays consistent */
-    .notesSearch{
-      border-radius: 14px;
-      border: 1px solid rgba(179,124,255,.22);
-      background: rgba(255,255,255,.06);
-      color: var(--ink);
-      padding: .7rem .8rem;
-      outline:none;
-      width:100%;
-      transition: border-color .12s ease, box-shadow .12s ease, filter .12s ease, transform .12s ease;
-    }
-    .notesSearch:focus{
-      border-color: rgba(179,124,255,.55);
-      box-shadow: 0 0 0 1px rgba(179,124,255,.18);
-      filter: brightness(1.04);
-    }
-
-    /* Select wrapper (gives us a clean arrow + hover glow) */
-    .selectWrap{
-      position: relative;
-      width: 190px;
-      flex: 0 0 190px;
-    }
-    .selectWrap::after{
-      content:"";
-      position:absolute;
-      right: 12px;
-      top: 50%;
-      width: 10px;
-      height: 10px;
-      transform: translateY(-50%) rotate(45deg);
-      border-right: 2px solid rgba(244,240,255,.78);
-      border-bottom: 2px solid rgba(244,240,255,.78);
-      pointer-events:none;
-      opacity:.85;
-      transition: transform .12s ease, opacity .12s ease, filter .12s ease;
-    }
-    .selectWrap:hover::after{
-      opacity: 1;
-      filter: brightness(1.08);
-      transform: translateY(-50%) rotate(45deg) translateY(-1px);
-    }
-
-    /* The actual select */
-    .notesSelect{
-      appearance: none;
-      -webkit-appearance: none;
-      -moz-appearance: none;
-
-      width: 100%;
-      border-radius: 14px;
-      border: 1px solid rgba(179,124,255,.22);
-      background: rgba(9,6,34,.58);
-      color: rgba(244,240,255,.92);
-      padding: .7rem 2.25rem .7rem .8rem; /* right padding for arrow */
-      outline: none;
-
-      cursor: pointer;
-      transition: border-color .12s ease, box-shadow .12s ease, filter .12s ease, transform .12s ease;
-    }
-    .notesSelect:hover{
-      border-color: rgba(179,124,255,.40);
-      filter: brightness(1.05);
-    }
-    .notesSelect:focus{
-      border-color: rgba(179,124,255,.65);
-      box-shadow: 0 0 0 1px rgba(179,124,255,.20);
-      transform: translateY(-1px);
-    }
-
-    /* IMPORTANT: fixes your “white on white” issue in many browsers */
-    .notesSelect option{
-      background: rgba(9,6,34,.98);
-      color: rgba(244,240,255,.92);
-    }
-
-    /* Disabled look when we skeleton-load */
-    .notesSelect:disabled,
-    .notesSearch:disabled{
-      opacity: .55;
-      cursor: default;
-      filter: none;
-      transform: none;
-    }
-
-    .notesList{
-      overflow:auto;
-      padding-right: 4px;
-      display:flex;
-      flex-direction:column;
-      gap: 8px;
-    }
-    .noteItem{
-      border-radius: 16px;
-      border: 1px solid rgba(129,118,255,.18);
-      background: rgba(255,255,255,.05);
-      padding: 10px 12px;
-      cursor:pointer;
-      transition: transform .12s ease, border-color .12s ease, background .12s ease;
-    }
-    .noteItem:hover{ transform: translateY(-1px); border-color: rgba(179,124,255,.32); background: rgba(255,255,255,.065); }
-    .noteItem.on{ border-color: rgba(179,124,255,.55); background: rgba(255,255,255,.075); }
-    .noteItemTitle{ font-weight: 700; font-size: .98rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .noteItemMeta{ opacity: .76; font-size: .86rem; margin-top: 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-
-    .notesMain{
-      padding: 18px;
-      display:flex;
-      flex-direction:column;
-      gap: 10px;
-      overflow:hidden;
-    }
-    .notesMeta{
-      display:flex;
-      align-items:center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .notesTitleInput{
-      flex: 1 1 320px;
-      border-radius: 16px;
-      border: 1px solid rgba(179,124,255,.22);
-      background: rgba(255,255,255,.06);
-      color: var(--ink);
-      padding: .85rem .95rem;
-      font-size: 1.05rem;
-      font-weight: 750;
-      outline:none;
-    }
-    .notesClientChip{
-      display:inline-flex;
-      align-items:center;
-      gap: 8px;
-      padding: .55rem .7rem;
-      border-radius: 999px;
-      border: 1px solid rgba(179,124,255,.28);
-      background: rgba(255,255,255,.06);
-      width: fit-content;
-      opacity: .92;
-    }
-    .notesBody{
-      flex: 1 1 auto;
-      width: 100%;
-      resize: none;
-      border-radius: 18px;
-      border: 1px solid rgba(129,118,255,.16);
-      background: rgba(9,6,34,.30);
-      color: var(--ink);
-      padding: 14px 14px;
-      outline:none;
-      line-height: 1.5;
-      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
-    }
-    .notesSaved{
-      position: fixed;
-      right: 18px;
-      bottom: 18px;
-      padding: .55rem .8rem;
-      border-radius: 999px;
-      border: 1px solid rgba(179,124,255,.28);
-      background: rgba(0,0,0,.30);
-      backdrop-filter: blur(10px);
-      transition: opacity .18s ease, transform .18s ease;
-      transform: translateY(8px);
-      pointer-events:none;
-    }
-    .notesSaved.on{ opacity:1 !important; transform: translateY(0); }
-
-    .notesPickList{
-      display:flex;
-      flex-direction:column;
-      gap: 8px;
-      max-height: 52vh;
-      overflow:auto;
-      padding-right: 4px;
-    }
-    .pickItem{
-      border-radius: 16px;
-      border: 1px solid rgba(129,118,255,.18);
-      background: rgba(255,255,255,.05);
-      padding: 10px 12px;
-      cursor:pointer;
-    }
-    .pickItem:hover{ border-color: rgba(179,124,255,.34); }
-
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Client chat | Admin | Saku Network Solutions</title>
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com;" />
+<meta name="theme-color" content="#1b1c1d">
+<meta name="color-scheme" content="light only">
+<meta name="darkreader-lock">
+<script src="/assets/js/redirect.js" data-mobile-path="/sns-client-chat/mobile.html" data-breakpoint="740" data-check-touch="true"></script>
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+<!-- no unstyled flash: the body stays hidden until site.css shows it; if site.css never arrives it shows after 3 s
+     (the page CSP blocks the onerror fallback the public pages use) -->
+<style>html{background:#1c1e1f}body{visibility:hidden;animation:nocss 0s 3s forwards}@keyframes nocss{to{visibility:visible}}</style>
+<link rel="stylesheet" href="/assets/site/site.css">
+<link rel="stylesheet" href="/assets/site/portal.css">
+<link rel="stylesheet" href="/assets/site/portal/client-chat.css">
 </head>
-
-<body>
-  <div class="wrap">
-    <div class="toprow">
-      <div>
-        <h1>SNS CLIENT CHAT</h1>
-        <div class="sub">Admin-only messaging terminal</div>
-      </div>
-
-      <div class="top-actions">
-        <span class="pill" id="whoami">Signed in: —</span>
-
-        <a class="icon-btn" href="/sns-admin/" title="Back to Admin">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M15 18l-6-6 6-6"/>
-          </svg>
-        </a>
-
-        <button class="btn btn-soft" id="logoutBtn" type="button">Logout</button>
-      </div>
+<body class="cc cc--desk">
+<a class="skip" href="#main">Skip to content</a>
+<header class="p-top p-top--nav-keep p-top--wide">
+  <div class="p-top__row">
+    <a class="p-brand" href="/home/" aria-label="Saku Network Solutions, home">
+      <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+        <rect x="2.5" y="2.5" width="35" height="35" rx="5"/>
+        <path d="M20 20 23.5 11.5M20 20l-7-4.5M20 20l8 3M20 20l-6 7.5M20 20l5.5 7"/>
+        <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
+        <circle cx="24.5" cy="9.5" r="2.4"/><circle cx="11" cy="15" r="2.4"/><circle cx="30" cy="23.5" r="2.4"/>
+        <circle cx="12.5" cy="29.5" r="2.4"/><circle cx="27" cy="29" r="2.4"/>
+      </svg>
+      <span class="p-brand__name">Saku Network Solutions<small>Client portal</small></span>
+    </a>
+    <span class="p-top__ctx">Admin</span>
+    <nav class="p-top__nav" aria-label="Admin">
+      <a href="/sns-admin/">Inquiries</a>
+      <a href="/sns-client-list/">Clients</a>
+      <a href="/sns-client-chat/" aria-current="page">Chat</a>
+    </nav>
+    <div class="p-top__actions">
+      <span class="p-who" id="whoami">Signed in: &#8212;</span>
+      <button class="p-btn p-btn--sm" id="logoutBtn" type="button">Log out</button>
     </div>
+  </div>
+</header>
 
-    <div class="card">
-      <div class="layout">
-        <!-- Left: Client list -->
-        <div class="panel">
-          <div class="panel-header">
-            <div style="min-width:0;">
-              <div class="panel-title">Clients</div>
-              <div class="panel-sub" id="clientsSub">Loading…</div>
-              <input class="search" id="clientSearch" placeholder="Search name, business, email, phone…" />
+<main id="main" class="p-shell p-shell--wide cc-main">
+  <div class="p-head cc-head">
+    <div>
+      <h1 class="p-title">Client chat</h1>
+      <p class="p-sub">Messages with your clients.</p>
+    </div>
+  </div>
+
+  <!-- the page script shows and hides this container (it looks it up as the first .card) -->
+  <div class="card p-panel cc-card">
+    <div class="layout p-chat p-chat--split cc-chat">
+
+      <!-- Clients -->
+      <section class="panel p-threads cc-threads" aria-labelledby="clientsTitle">
+        <div class="panel-header p-threads__head cc-threads__head">
+          <div class="cc-threads__top">
+            <div class="cc-threads__titles">
+              <h2 class="panel-title cc-threads__title" id="clientsTitle">Clients <span class="cc-count p-num" id="clientCount">0</span></h2>
+              <p class="panel-sub cc-threads__sub" id="clientsSub" aria-live="polite">Loading&#8230;</p>
             </div>
-            <div style="display:flex; flex-direction:column; gap:.55rem; align-items:flex-end;">
-              <button class="btn btn-primary" id="refreshBtn" type="button">Refresh</button>
-              <span class="pill" id="clientCount">0</span>
-            </div>
+            <button class="p-btn p-btn--sm" id="refreshBtn" type="button">Refresh</button>
           </div>
-
-          <div class="client-list" id="clientList"></div>
         </div>
 
-        <!-- Right: Chat -->
-        <div class="panel" id="chatPanel">
-          <div class="chat-header">
-            <div style="min-width:0;">
-              <div class="chat-title" id="chatTitle">Client Chat</div>
-              <div class="chat-sub" id="chatSub">Search/select a client on the left to open a chat.</div>
-              <div class="errline" id="chatErr"></div>
-            </div>
-            <div class="chat-actions" style="position:relative;">
-              <a class="icon-btn" id="homeBtn" href="javascript:void(0)" title="Home">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M3 10.5L12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1v-10.5z"/>
-                </svg>
-              </a>
+        <div class="client-list p-threads__list cc-list" id="clientList"></div>
+      </section>
 
-              <div class="menu-wrap">
-                <button class="icon-btn" id="menuBtn" type="button" title="Menu">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M4 6h16M4 12h16M4 18h16"/>
-                  </svg>
-                </button>
-                <div class="menu" id="menu">
-                  <button id="exportBtn" type="button">Export PDF</button>
-                  <button id="statusBtn" type="button">Client Status Manager</button>
-                  <button id="notesBtn" type="button">Internal Notes</button>
-                  <div class="sep"></div>
-                  <button id="broadcastBtn" type="button">Broadcast</button>
-                </div>
+      <!-- Conversation -->
+      <section class="panel p-convo cc-convo" id="chatPanel" aria-labelledby="chatTitle">
+        <div class="chat-header p-convo__head cc-convo__head">
+          <div class="cc-convo__titles">
+            <h2 class="chat-title p-convo__title" id="chatTitle">No conversation open</h2>
+            <p class="chat-sub p-convo__sub" id="chatSub"></p>
+          </div>
+          <div class="chat-actions cc-convo__actions">
+            <button class="p-iconbtn" id="homeBtn" type="button" title="Close conversation" aria-label="Close conversation">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+
+            <div class="menu-wrap cc-menuwrap">
+              <button class="p-iconbtn" id="menuBtn" type="button" title="More actions" aria-label="More actions" aria-haspopup="true" aria-expanded="false" aria-controls="menu">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg>
+              </button>
+              <div class="menu p-menu cc-menu" id="menu">
+                <button id="exportBtn" type="button">Export PDF</button>
+                <button id="statusBtn" type="button">Client status</button>
+                <button id="notesBtn" type="button">Internal notes</button>
+                <div class="sep p-menu__sep" role="separator"></div>
+                <button id="broadcastBtn" type="button">Broadcast</button>
               </div>
             </div>
           </div>
-
-          <div class="typing" id="typingLine"><span class="shimmer">Typing…</span></div>
-
-          <div class="search-panel" id="chatSearchPanel"></div>
-
-          <div class="messages" id="messages"></div>
-
-          <div class="scroll-new" id="scrollNew">
-            <button class="btn btn-primary" type="button" id="jumpBtn">Jump to newest</button>
+          <div class="cc-convo__search">
+            <label class="p-sr" for="clientSearch">Search this chat</label>
+            <input class="search p-input p-search" id="clientSearch" type="search" autocomplete="off" placeholder="Search in chat&#8230;" />
           </div>
-
-          
-          <div class="replybar" id="replyBar" style="display:none;">
-            <div class="replybar-left">
-              <div class="replybar-title">Replying to</div>
-              <div class="replybar-snippet" id="replySnippet">—</div>
-            </div>
-            <button class="icon-btn icon-btn-sm" id="replyCancel" type="button" title="Cancel reply">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M18 6L6 18M6 6l12 12"/>
-              </svg>
-            </button>
-          </div>
-
-<div class="composer" id="composerBar">
-            <input id="chatFile" type="file" multiple style="display:none" />
-            <button class="btn btn-soft" id="chatAttachBtn" type="button" disabled>Attach</button>
-
-            <div class="box">
-              <textarea id="composer" placeholder="Type a message…"></textarea>
-            </div>
-
-            <button class="btn btn-primary" id="sendBtn" type="button" disabled>Send</button>
-          </div>
-
-          <div id="chatAttachTray" style="display:none; padding: 0 .95rem .85rem;"></div>
-
-          <div id="chatDrop" style="display:none;">
-            <div style="
-              margin: 0 .95rem .95rem;
-              border: 1px dashed rgba(179,124,255,.45);
-              background: rgba(179,124,255,.08);
-              border-radius: 18px;
-              padding: 16px;
-              text-align: center;
-              color: rgba(244,240,255,.85);
-            ">Drop files to attach</div>
-          </div>
+          <div class="errline cc-err" id="chatErr" role="alert"></div>
         </div>
-      </div>
-</div>
-  </div>
 
-  <!-- Login overlay -->
-  <div class="overlay" id="loginOverlay" style="display:none;">
-    <div class="login-card">
-      <button class="login-close" id="loginCloseBtn" type="button" title="Close">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M18 6L6 18M6 6l12 12"/>
-        </svg>
-      </button>
+        <div class="typing p-typing cc-typing" id="typingLine" aria-live="polite"><i></i><i></i><i></i><span class="shimmer">Client is typing</span></div>
 
-      <h2 class="login-title">Admin Login</h2>
-      <div class="login-sub">Sign in with your admin account to access Client Chat.</div>
+        <div class="search-panel cc-search" id="chatSearchPanel" aria-label="Search results"></div>
 
-      <div class="field">
-        <label>Email</label>
-        <input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com" />
-      </div>
+        <div class="messages p-msgs cc-msgs" id="messages" role="log" tabindex="0" aria-label="Messages"></div>
 
-      <div class="field">
-        <label>Password</label>
-        <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••" />
-      </div>
+        <div class="scroll-new cc-jump" id="scrollNew">
+          <button class="p-btn p-btn--sm p-btn--primary" type="button" id="jumpBtn">Jump to newest</button>
+        </div>
 
-      <div class="login-actions">
-        <button class="btn btn-primary" id="loginBtn" type="button">Sign in</button>
-        <span class="pill" id="loginHint">Admin-only</span>
-      </div>
+        <div class="replybar p-replybar cc-replybar" id="replyBar" style="display:none;">
+          <div class="replybar-left cc-replybar__text">
+            <span class="replybar-title cc-replybar__label">Replying to</span>
+            <span class="replybar-snippet cc-replybar__snippet" id="replySnippet">&#8212;</span>
+          </div>
+          <button class="p-iconbtn p-iconbtn--sm" id="replyCancel" type="button" title="Cancel reply" aria-label="Cancel reply">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
 
-      <div class="login-err" id="loginErr"></div>
+        <div class="composer p-composer cc-composer" id="composerBar">
+          <input id="chatFile" type="file" multiple style="display:none" />
+          <button class="p-btn" id="chatAttachBtn" type="button" disabled>Attach</button>
+          <div class="box cc-composer__box">
+            <label class="p-sr" for="composer">Message</label>
+            <textarea class="p-textarea" id="composer" rows="1" placeholder="Write a message"></textarea>
+          </div>
+          <button class="p-btn p-btn--primary" id="sendBtn" type="button" disabled>Send</button>
+        </div>
+
+        <div class="cc-tray" id="chatAttachTray" style="display:none;"></div>
+
+        <div class="cc-drop" id="chatDrop" style="display:none;">
+          <div class="cc-drop__inner">Drop files to attach</div>
+        </div>
+      </section>
     </div>
   </div>
 
-
-  <!-- Client Status Manager Modal -->
-  <div id="statusModal" class="origModal" aria-hidden="true" style="display:none;">
-    <div class="origCard" style="max-width: 720px;">
-      <div class="origHeader">
-        <div class="origTitle">Client Status Manager</div>
-        <button id="statusClose" class="origClose">Close</button>
-      </div>
-
-      <div class="origBody">
-        <div class="origBlock">
-          <div class="origLabel">Current Status</div>
-          <div id="statusCurrent" class="origMono">—</div>
-        </div>
-
-        <div class="origBlock">
-          <div class="origLabel">Client-facing banner message (optional)</div>
-          <input id="statusMessage" class="search" style="width:100%;" placeholder="e.g., Maintenance in progress. Chat sending is temporarily disabled." />
-        </div>
-
-        <div class="origBlock" style="display:flex; gap:.65rem; flex-wrap:wrap;">
-          <button id="statusNormal" class="btn">Set All to Normal</button>
-          <button id="statusMaintenance" class="btn btn-primary">Set All to Maintenance</button>
-          <button id="statusEmergency" class="btn" style="background: rgba(255,80,120,.16); border:1px solid rgba(255,80,120,.35);">Emergency Mode</button>
-        </div>
-
-        <div class="origBlock" style="opacity:.85;">
-          <div class="origLabel">Behavior</div>
-          <div class="origMono" style="white-space:normal;">
-            Normal: clients can view + send messages.<br/>
-            Maintenance: clients can view history, but sending is locked + a red banner is shown.<br/>
-            Emergency: client chat page is blocked from loading (notice screen).
-          </div>
+  <!-- Internal notes (the page script swaps this in for the chat) -->
+  <div id="notesView" class="notesView cc-notes" style="display:none;">
+    <div class="notesShell p-panel cc-notes__shell">
+      <div id="notesBusy" class="notesBusy cc-notes__busy" role="status">
+        <div class="notesBusyCard cc-notes__busycard">
+          <span class="notesBusyDot p-spin" aria-hidden="true"></span>
+          <span id="notesBusyText" class="notesBusyText">Loading&#8230;</span>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- Internal Notes View -->
-  <div id="notesView" class="notesView" style="display:none;">
-    <div class="notesShell">
-        <div id="notesBusy" class="notesBusy">
-          <div class="notesBusyCard">
-            <span class="notesBusyDot"></span>
-            <span id="notesBusyText" class="notesBusyText">Loading…</span>
-          </div>
-        </div>
-      <div class="notesSidebar">
-        <div class="notesTop">
-          <div class="notesTitle">Internal Notes</div>
-          <button id="notesBackBtn" class="btn">Back</button>
+      <div class="notesSidebar cc-notes__side">
+        <div class="notesTop cc-notes__top">
+          <h2 class="notesTitle cc-notes__title">Internal notes</h2>
+          <button id="notesBackBtn" class="p-btn p-btn--sm" type="button">Back to chat</button>
         </div>
 
-        <div class="notesSearchRow">
-          <input id="notesSearch" class="notesSearch" placeholder="Search…" />
+        <div class="notesSearchRow cc-notes__search">
+          <label class="p-sr" for="notesSearch">Search notes</label>
+          <input id="notesSearch" class="notesSearch p-input p-search" type="search" autocomplete="off" placeholder="Search notes" />
+          <label class="p-sr" for="notesSearchMode">Search in</label>
           <div class="selectWrap">
-            <select id="notesSearchMode" class="notesSelect">
-              <option value="keywords">Keywords (body)</option>
+            <select id="notesSearchMode" class="notesSelect p-select">
+              <option value="keywords">Note text</option>
               <option value="title">Title</option>
-              <option value="client">Client (name/email/phone/business)</option>
+              <option value="client">Client (name, email, phone, business)</option>
             </select>
           </div>
         </div>
 
-        <button id="noteNewBtn" class="btn btn-primary" type="button">New Note</button>
-        <div id="notesList" class="notesList"></div>
+        <button id="noteNewBtn" class="p-btn p-btn--primary p-btn--block" type="button">New note</button>
+        <div id="notesList" class="notesList cc-notes__list"></div>
       </div>
 
-      <div class="notesMain">
-        <div class="notesMeta">
-          <input id="noteTitle" class="notesTitleInput" placeholder="Untitled note" />
-          <button id="noteClientBtn" class="btn" type="button">Link Client</button>
-          <button id="noteDeleteBtn" class="btn" type="button" style="background: rgba(255,80,120,.16); border:1px solid rgba(255,80,120,.35);">Delete</button>
+      <div class="notesMain cc-notes__main">
+        <div class="notesMeta cc-notes__meta">
+          <label class="p-sr" for="noteTitle">Note title</label>
+          <input id="noteTitle" class="notesTitleInput p-input cc-notes__titleinput" placeholder="Untitled note" />
+          <button id="noteClientBtn" class="p-btn" type="button">Link client</button>
+          <button id="noteDeleteBtn" class="p-btn p-btn--danger-quiet" type="button">Delete</button>
         </div>
-        <div id="noteClientChip" class="notesClientChip" style="display:none;"></div>
-        <textarea id="noteBody" class="notesBody" placeholder="Start typing… (auto-saves)"></textarea>
-        <div id="noteSaved" class="notesSaved" style="opacity:0;">Saved</div>
+        <div id="noteClientChip" class="notesClientChip p-chip p-chip--info cc-notes__chip" style="display:none;"></div>
+        <label class="p-sr" for="noteBody">Note</label>
+        <textarea id="noteBody" class="notesBody p-textarea cc-notes__body" placeholder="Start typing. Notes save on their own."></textarea>
+        <div id="noteSaved" class="notesSaved cc-notes__saved" style="opacity:0;" aria-live="polite">Saved</div>
       </div>
     </div>
 
     <!-- Client picker -->
-    <div id="notesClientPick" class="origModal" aria-hidden="true" style="display:none;">
-      <div class="origCard" style="max-width: 760px;">
-        <div class="origHeader">
-          <div class="origTitle">Link a Client</div>
-          <button id="notesClientClose" class="origClose">Close</button>
+    <div id="notesClientPick" class="origModal p-modal cc-modal" aria-hidden="true" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+      <div class="origCard p-modal__card p-modal__card--wide">
+        <div class="origHeader p-modal__head">
+          <h2 class="origTitle p-modal__title" id="pickTitle">Link a client</h2>
+          <button id="notesClientClose" class="origClose p-btn p-btn--sm" type="button">Close</button>
         </div>
-        <div class="origBody">
+        <div class="origBody p-modal__body">
           <div class="origBlock">
-            <input id="notesClientSearch" class="search" style="width:100%;" placeholder="Search clients…" />
+            <label class="p-sr" for="notesClientSearch">Search clients</label>
+            <input id="notesClientSearch" class="search p-input p-search" type="search" autocomplete="off" placeholder="Search clients" />
           </div>
-          <div id="notesClientList" class="notesPickList"></div>
+          <div id="notesClientList" class="notesPickList cc-picklist"></div>
         </div>
       </div>
     </div>
   </div>
+</main>
 
+<footer class="p-foot p-foot--wide">
+  <span>&copy; 2026 Saku Network Solutions</span>
+  <a href="/resources/policies/">Policies</a>
+  <a href="/resources/">Terms</a>
+  <a href="/contact/">Contact</a>
+</footer>
 
-  <!-- Admin: View Original Modal -->
-  <div id="origModal" class="origModal" aria-hidden="true">
-    <div class="origCard">
-      <div class="origHeader">
-        <div class="origTitle">Message Details</div>
-        <button id="origClose" class="origClose">Close</button>
+<!-- Sign-in (shown by the page script when there is no admin session) -->
+<div class="overlay p-modal p-signin cc-login" id="loginOverlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <div class="login-card p-auth__card cc-login__card">
+    <div class="p-auth__head cc-login__head">
+      <div>
+        <h2 class="login-title p-auth__title" id="loginTitle">Admin sign-in</h2>
+        <p class="login-sub p-auth__sub">Sign in with your admin account to open client chat.</p>
       </div>
-
-      <div class="origBody">
-        <div class="origBlock">
-          <div class="origLabel" id="origMeta">—</div>
-        </div>
-
-        <div class="origBlock">
-          <div class="origLabel">Current (what the client/admin sees)</div>
-          <div id="origCurrent" class="origText"></div>
-        </div>
-
-        <div class="origBlock">
-          <div class="origLabel">Original (admin-only)</div>
-          <div id="origOriginal" class="origText"></div>
-        </div>
-      </div>
+      <button class="login-close p-iconbtn" id="loginCloseBtn" type="button" aria-label="Close and go back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     </div>
-  </div>
-
-  <script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
-
-<!-- Notes: Delete Confirm Modal -->
-<div id="noteDeleteModal" class="origModal" aria-hidden="true" style="display:none;">
-  <div class="origCard" style="max-width: 560px;">
-    <div class="origHeader">
-      <div class="origTitle">Delete Note</div>
-      <button id="noteDeleteClose" class="origClose">Close</button>
-    </div>
-
-    <div class="origBody">
-      <div class="origBlock">
-        <div class="origLabel">This action cannot be undone.</div>
-        <div id="noteDeletePreview" class="origText" style="opacity:.92;"></div>
+    <div class="p-auth__body">
+      <div class="p-field">
+        <label class="p-label" for="loginEmail">Email</label>
+        <input class="p-input" id="loginEmail" type="email" autocomplete="username" />
       </div>
-
-      <div class="origBlock" style="display:flex; gap:.65rem; justify-content:flex-end; flex-wrap:wrap;">
-        <button id="noteDeleteCancel" class="btn btn-soft" type="button">Cancel</button>
-        <button id="noteDeleteConfirm" class="btn" type="button" style="background: rgba(255,80,120,.16); border:1px solid rgba(255,80,120,.38);">Delete</button>
+      <div class="p-field">
+        <label class="p-label" for="loginPass">Password</label>
+        <input class="p-input" id="loginPass" type="password" autocomplete="current-password" />
+      </div>
+      <div class="login-err p-alert p-alert--error cc-login__err" id="loginErr" role="alert" style="display:none;"></div>
+      <div class="login-actions p-auth__foot">
+        <span class="p-hint cc-login__hint" id="loginHint"></span>
+        <button class="p-btn p-btn--primary" id="loginBtn" type="button">Sign in</button>
       </div>
     </div>
   </div>
 </div>
 
-  <script src="/assets/js/sns-client-chat-app.js"></script>
+<!-- Client status -->
+<div id="statusModal" class="origModal p-modal cc-modal" aria-hidden="true" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="statusTitle">
+  <div class="origCard p-modal__card p-modal__card--wide">
+    <div class="origHeader p-modal__head">
+      <h2 class="origTitle p-modal__title" id="statusTitle">Client status</h2>
+      <button id="statusClose" class="origClose p-btn p-btn--sm" type="button">Close</button>
+    </div>
 
+    <div class="origBody p-modal__body">
+      <div class="origBlock p-field">
+        <span class="origLabel p-label">Current status</span>
+        <div id="statusCurrent" class="origMono cc-status-now p-num">&#8212;</div>
+      </div>
+
+      <div class="origBlock p-field">
+        <label class="origLabel p-label" for="statusMessage">Banner message for clients <span class="p-opt">(optional)</span></label>
+        <input id="statusMessage" class="search p-input" placeholder="e.g. Maintenance in progress. Sending is turned off for now." />
+      </div>
+
+      <div class="origBlock p-row">
+        <button id="statusNormal" class="p-btn" type="button">Set all to normal</button>
+        <button id="statusMaintenance" class="p-btn" type="button">Set all to maintenance</button>
+        <button id="statusEmergency" class="p-btn p-btn--danger-quiet" type="button">Emergency mode</button>
+      </div>
+
+      <div class="origBlock">
+        <h3 class="origLabel p-section-label">What each mode does</h3>
+        <dl class="p-kv cc-modes">
+          <div><dt>Normal</dt><dd>Clients can read and send messages.</dd></div>
+          <div><dt>Maintenance</dt><dd>Clients can read their history, but sending is turned off and a red banner shows.</dd></div>
+          <div><dt>Emergency</dt><dd>The client chat page does not load; clients see a notice instead.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Message details (admin only) -->
+<div id="origModal" class="origModal p-modal cc-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="origTitle">
+  <div class="origCard p-modal__card p-modal__card--wide">
+    <div class="origHeader p-modal__head">
+      <h2 class="origTitle p-modal__title" id="origTitle">Message details</h2>
+      <button id="origClose" class="origClose p-btn p-btn--sm" type="button">Close</button>
+    </div>
+
+    <div class="origBody p-modal__body">
+      <div class="origBlock">
+        <div class="origLabel p-hint p-num" id="origMeta">&#8212;</div>
+      </div>
+
+      <div class="origBlock p-field">
+        <span class="origLabel p-label">Current text (what both sides see)</span>
+        <div id="origCurrent" class="origText cc-origtext"></div>
+      </div>
+
+      <div class="origBlock p-field">
+        <span class="origLabel p-label">Original text (only admins see this)</span>
+        <div id="origOriginal" class="origText cc-origtext"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete note -->
+<div id="noteDeleteModal" class="origModal p-modal cc-modal" aria-hidden="true" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="noteDeleteTitle">
+  <div class="origCard p-modal__card">
+    <div class="origHeader p-modal__head">
+      <h2 class="origTitle p-modal__title" id="noteDeleteTitle">Delete note</h2>
+      <button id="noteDeleteClose" class="origClose p-btn p-btn--sm" type="button">Close</button>
+    </div>
+
+    <div class="origBody p-modal__body">
+      <p class="origLabel cc-del-warn">This can&#8217;t be undone.</p>
+      <div id="noteDeletePreview" class="origText cc-origtext"></div>
+    </div>
+    <div class="p-modal__foot">
+      <button id="noteDeleteCancel" class="p-btn" type="button">Cancel</button>
+      <button id="noteDeleteConfirm" class="p-btn p-btn--danger" type="button">Delete note</button>
+    </div>
+  </div>
+</div>
+
+<script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
+<script src="/assets/js/sns-client-chat-app.js"></script>
+<script src="/assets/site/site.js"></script>
 </body>
 </html>

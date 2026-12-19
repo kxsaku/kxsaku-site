@@ -36,9 +36,17 @@
 
     function pill(text) {
       const span = document.createElement("span");
-      span.className = "pill";
-      span.textContent = text ?? "—";
+      const v = String(text ?? "").trim().toLowerCase();
+      const tone = v === "completed" ? " p-chip--ok" : v === "working" ? " p-chip--progress" : v === "assigned" ? " p-chip--info" : "";
+      span.className = "pill p-chip" + tone;
+      const t = String(text ?? "—");
+      span.textContent = t.charAt(0).toUpperCase() + t.slice(1);
       return span;
+    }
+
+    function svcText(v) {
+      if (Array.isArray(v)) return v.filter(Boolean).join(", ");
+      return v || "";
     }
 
     // IMPORTANT: Wait for session restore before deciding "not signed in"
@@ -64,12 +72,15 @@
 
       if (!user) {
         who.textContent = "Not signed in";
-        showWarn("Please log in to view your inquiry history.");
+        warn.style.display = "block";
+        warn.innerHTML = 'You are signed out. <a href="/sns-login/">Log in</a> to see your inquiry history.';
+        logoutBtn.style.display = "none";
         // Do NOT bounce back to dashboard. Just stop here.
         return;
       }
 
       who.textContent = user.email;
+      who.title = user.email;
 
       const { data, error } = await sb
         .from("inquiries")
@@ -95,16 +106,21 @@
         tr.className = "sns-row";
 
         const tdDate = document.createElement("td");
+        tdDate.setAttribute("data-label", "Date");
         tdDate.textContent = fmtDate(r.created_at);
 
         const tdWO = document.createElement("td");
-        tdWO.appendChild(pill(r.work_order || "—"));
+        tdWO.setAttribute("data-label", "Work order");
+        tdWO.className = "p-table__primary";
+        tdWO.textContent = r.work_order || "—";
 
         const tdSvc = document.createElement("td");
+        tdSvc.setAttribute("data-label", "Services");
         tdSvc.className = "muted";
-        tdSvc.textContent = r.services || "—";
+        tdSvc.textContent = svcText(r.services) || "—";
 
         const tdStatus = document.createElement("td");
+        tdStatus.setAttribute("data-label", "Status");
         tdStatus.appendChild(pill((r.status || "unknown").toString().replaceAll("_", " ")));
 
         tr.appendChild(tdDate);

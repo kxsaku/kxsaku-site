@@ -1,178 +1,89 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="p-portal">
 <head>
-  <meta charset="UTF-8" />
-  <title>SNS · Subscription Started</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <script src="/assets/js/redirect.js" data-mobile-path="/sns-subscribe-success/mobile.html" data-breakpoint="820"></script>
-
-  <link rel="stylesheet" href="/styles.css" />
-  <style>
-    /* Page-specific: centered layout */
-    body {
-      background:
-        radial-gradient(1100px 420px at 50% -120px, rgba(120,95,255,.35), transparent 60%),
-        radial-gradient(900px 520px at 20% 10%, rgba(70,35,160,.30), transparent 55%),
-        var(--color-bg-gradient);
-      display: grid;
-      place-items: center;
-      padding: 44px 18px;
-    }
-
-    .wrap { width: min(920px, 100%); }
-
-    /* Page-specific: success card styling */
-    .success-card {
-      position: relative;
-      border-radius: var(--radius-xl);
-      padding: 22px;
-      background: linear-gradient(180deg, rgba(12,8,36,.72), rgba(8,5,28,.52));
-      border: 1px solid var(--color-border);
-      box-shadow: var(--shadow-lg);
-      backdrop-filter: blur(16px);
-      overflow: hidden;
-
-      opacity: 0;
-      transform: translateY(10px);
-      animation: enter .36s ease forwards;
-    }
-
-    @keyframes enter {
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .success-card::before {
-      content: "";
-      position: absolute;
-      inset: -2px;
-      background:
-        radial-gradient(520px 220px at 18% 0%, var(--glow-accent), transparent 55%),
-        radial-gradient(420px 240px at 85% 15%, rgba(170,140,255,.14), transparent 55%);
-      pointer-events: none;
-      opacity: .95;
-    }
-
-    .success-card::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: var(--radius-xl);
-      padding: 1px;
-      background: linear-gradient(90deg, rgba(255,255,255,.08), rgba(140,130,255,.18), rgba(255,255,255,.08));
-      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-      -webkit-mask-composite: xor;
-      mask-composite: exclude;
-      opacity: .55;
-      pointer-events: none;
-    }
-
-    .success-card > * { position: relative; z-index: 1; }
-
-    /* Page-specific: layout helpers */
-    .topline {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-
-    .titleBlock { display: flex; align-items: center; gap: 14px; }
-
-    .badge {
-      width: 44px;
-      height: 44px;
-      border-radius: 14px;
-      border: 1px solid rgba(255,255,255,.12);
-      background: rgba(255,255,255,.06);
-      display: grid;
-      place-items: center;
-      box-shadow: var(--shadow-sm);
-      animation: floaty 4.6s ease-in-out infinite;
-    }
-
-    @keyframes floaty {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-4px); }
-    }
-
-    h1 {
-      font-size: 14px;
-      line-height: 1.2;
-    }
-
-    .sub {
-      font-size: 13px;
-      line-height: 1.45;
-    }
-
-    .divider {
-      margin: 14px 0 16px;
-    }
-
-    .pillrow {
-      margin-top: 2px;
-    }
-
-    .actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 16px;
-    }
-
-    .actions .btn {
-      min-width: 210px;
-    }
-
-    @media (max-width: 520px) {
-      .actions .btn { width: 100%; min-width: unset; }
-    }
-
-    .fineprint {
-      margin-top: 12px;
-      color: var(--color-text-muted2);
-      font-size: 12px;
-      line-height: 1.45;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subscription started | Saku Network Solutions</title>
+<meta name="description" content="Your Saku Network Solutions support plan has started.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b1c1d">
+<meta name="color-scheme" content="light only">
+<meta name="darkreader-lock">
+<script src="/assets/js/redirect.js" data-mobile-path="/sns-subscribe-success/mobile.html" data-breakpoint="820"></script>
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>html{background:#1c1e1f}body{visibility:hidden}html.nocss body{visibility:visible}</style>
+<link rel="stylesheet" href="/assets/site/site.css" onerror="document.documentElement.classList.add('nocss')">
+<link rel="stylesheet" href="/assets/site/portal.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="/home/" aria-label="Saku Network Solutions, home">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+  <rect x="2.5" y="2.5" width="35" height="35" rx="5"/>
+  <path d="M20 20 23.5 11.5M20 20l-7-4.5M20 20l8 3M20 20l-6 7.5M20 20l5.5 7"/>
+  <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
+  <circle cx="24.5" cy="9.5" r="2.4"/><circle cx="11" cy="15" r="2.4"/><circle cx="30" cy="23.5" r="2.4"/>
+  <circle cx="12.5" cy="29.5" r="2.4"/><circle cx="27" cy="29" r="2.4"/>
+</svg>
+      <span class="brand-name">Saku Network Solutions<small>Business network setup and support</small></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a class="tape" href="/home/">Home</a>
+      <a class="tape" href="/sns/">Services</a>
+      <a class="tape" href="/credibility/">Credibility</a>
+      <a class="tape" href="/resources/">Resources</a>
+      <a class="tape" href="/contact/">Contact</a>
+      <a class="tape login" href="/sns-login/">Client login</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="p-done">
   <div class="wrap">
-    <div class="success-card">
-      <div class="topline">
-        <div class="titleBlock">
-          <div class="badge" aria-hidden="true">
-            <!-- check icon -->
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path d="M20 7L10.5 16.5L4 10" stroke="rgba(244,240,255,.95)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </div>
-          <div>
-            <h1>Subscription Started</h1>
-            <div class="sub">Your one-time $100 setup fee was charged and covers your first month. Monthly billing of $75 starts 30 days after signup.</div>
-          </div>
+    <div class="p-panel p-done__card p-done__card--ok" role="status">
+      <div class="p-panel__body">
+        <h1>Subscription started</h1>
+        <p class="p-done__lede">Your one-time $100 setup fee was charged and covers your first month. Monthly billing of $75 starts 30 days after signup.</p>
+        <dl class="p-kv p-done__kv" aria-label="Summary">
+          <div><dt>Status</dt><dd>Active</dd></div>
+          <div><dt>Next step</dt><dd>Return to your dashboard</dd></div>
+        </dl>
+        <div class="p-done__buttons">
+          <a class="p-btn p-btn--primary" href="/sns-dashboard/index.html">Return to dashboard</a>
+          <a class="p-btn" href="/sns-dashboard/index.html">Manage subscription</a>
         </div>
-      </div>
-
-      <div class="divider"></div>
-
-      <div class="pillrow" aria-label="Summary">
-        <div class="pill"><strong>Status</strong>: Active</div>
-        <div class="pill"><strong>Next step</strong>: Return to dashboard</div>
-      </div>
-
-      <div class="actions">
-        <a class="btn btn-primary" href="/sns-dashboard/index.html">Return to Dashboard</a>
-        <a class="btn btn-ghost" href="/sns-dashboard/index.html">Manage Subscription</a>
-      </div>
-
-      <div class="fineprint">
-        If this page was opened from an old link, your dashboard is the source of truth for current status.
+        <p class="p-done__fine">If you opened this page from an old link, your dashboard shows the current status.</p>
       </div>
     </div>
   </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <strong>Saku Network Solutions</strong>
+      <nav aria-label="Footer">
+        <a href="/sns-inquiry/">Start an inquiry</a>
+        <a href="/sns/">Services</a>
+        <a href="/credibility/">Credibility</a>
+        <a href="/resources/">Terms</a>
+        <a href="/resources/policies/">Policies</a>
+        <a href="/contact/">Contact</a>
+        <a href="/sns-login/">Client login</a>
+        <a class="admin" href="/sns-admin/">Admin login</a>
+      </nav>
+    </div>
+    <table class="rev" aria-label="Page revision">
+      <tr><th scope="row">Sheet</th><td>Subscription started</td></tr>
+      <tr><th scope="row">Revised</th><td>2026-12-19</td></tr>
+      <tr><th scope="row">&copy;</th><td>2026 Saku Network Solutions</td></tr>
+    </table>
+  </div>
+  <div class="wordmark" aria-hidden="true"><span>Saku</span></div>
+</footer>
+<script src="/assets/site/site.js"></script>
 </body>
 </html>

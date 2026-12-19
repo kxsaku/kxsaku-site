@@ -173,10 +173,10 @@
         const percent = Math.min(100, (score / 5) * 100);
         meterFill.style.width = percent + "%";
 
-        let color = "rgba(255,60,120,75)";
+        let color = "#b3311d";   /* redesign: portal red / amber / green on paper */
         let label = "Weak";
-        if (score >= 4) { color = "rgba(80,255,180,70)"; label = "Strong"; }
-        else if (score >= 3) { color = "rgba(255,210,90,70)"; label = "Fine"; }
+        if (score >= 4) { color = "#2c8a4c"; label = "Strong"; }
+        else if (score >= 3) { color = "#8f6a00"; label = "Fine"; }
 
         meterFill.style.background = color;
         meterText.textContent = `${label} — Must be 7–30 chars; include 1 uppercase, 1 number, 1 special (!@#$%^&*()).`;

@@ -1,499 +1,173 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="p-portal">
 <head>
-  <meta charset="UTF-8" />
-  <title>SNS · Create Account (Mobile)</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com https://challenges.cloudflare.com;" />
-  <!-- Cloudflare Turnstile CAPTCHA -->
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-  <link href="/styles.css" rel="stylesheet"/>
-  <style>
-    /* =============================================
-       Mobile Invite Page - Animated Background
-       ============================================= */
-    .bg {
-      position: fixed;
-      inset: 0;
-      z-index: -2;
-      pointer-events: none;
-      overflow: hidden;
-    }
-    .bg .glow {
-      position: absolute;
-      inset: -20%;
-      background:
-        radial-gradient(circle at 20% 25%, rgba(179,124,255,.22), transparent 55%),
-        radial-gradient(circle at 85% 15%, rgba(94,234,212,.12), transparent 55%),
-        radial-gradient(circle at 60% 80%, rgba(249,115,226,.14), transparent 55%);
-      filter: blur(10px);
-      animation: glowFloat 16s ease-in-out infinite alternate;
-      opacity: .9;
-    }
-    @keyframes glowFloat {
-      from { transform: translate3d(0,0,0) scale(1); }
-      to { transform: translate3d(-18px, 12px, 0) scale(1.03); }
-    }
-    .bg .lines {
-      position: absolute;
-      inset: 0;
-      background: repeating-linear-gradient(135deg, rgba(255,255,255,.045) 0px, rgba(255,255,255,.045) 1px, transparent 1px, transparent 90px);
-      opacity: .18;
-      mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
-      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
-      animation: lineDrift 22s linear infinite;
-    }
-    @keyframes lineDrift {
-      from { transform: translate3d(0,0,0); }
-      to { transform: translate3d(-140px, 140px, 0); }
-    }
-    .bg .dots {
-      position: absolute;
-      inset: 0;
-      background-image: radial-gradient(rgba(255,255,255,.20) 1px, transparent 1px), radial-gradient(rgba(255,255,255,.10) 1px, transparent 1px);
-      background-size: 140px 140px, 220px 220px;
-      background-position: 0 0, 40px 80px;
-      opacity: .20;
-      mask-image: linear-gradient(to bottom, #000 0%, #000 50%, transparent 100%);
-      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 50%, transparent 100%);
-      animation: dotFloat 28s ease-in-out infinite alternate;
-    }
-    @keyframes dotFloat {
-      from { transform: translate3d(0,0,0); }
-      to { transform: translate3d(18px, -10px, 0); }
-    }
-    .bg .vignette {
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle at 50% 0%, rgba(0,0,0,.08), rgba(0,0,0,.64) 62%, rgba(0,0,0,.78));
-      z-index: 1;
-    }
-
-    /* =============================================
-       Mobile Header & Navigation
-       ============================================= */
-    .topnav {
-      position: sticky;
-      top: 0;
-      z-index: 60;
-      padding: .9rem 0;
-      backdrop-filter: blur(14px);
-      background: linear-gradient(180deg, rgba(3,1,11,.78), rgba(3,1,11,.22));
-      border-bottom: 1px solid var(--color-border-subtle);
-    }
-    .navrow {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: .75rem;
-    }
-    .wrap {
-      width: min(640px, calc(100% - 1.25rem));
-      margin: 0 auto;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: .7rem;
-      min-width: 0;
-    }
-    .mark {
-      width: 42px;
-      height: 42px;
-      border-radius: var(--radius-sm);
-      display: grid;
-      place-items: center;
-      box-shadow: var(--shadow-md);
-      flex: 0 0 auto;
-    }
-    .mark img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      border-radius: 12px;
-    }
-    .brandText { min-width: 0; }
-    .brand strong {
-      display: block;
-      font-size: .88rem;
-      letter-spacing: .14em;
-      text-transform: uppercase;
-      line-height: 1.05;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 70vw;
-    }
-    .brand span {
-      display: block;
-      color: var(--color-text-muted2);
-      font-size: .82rem;
-      line-height: 1.1;
-      margin-top: .18rem;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 70vw;
-    }
-
-    /* Icon button (hamburger) */
-    .iconBtn {
-      width: 44px;
-      height: 44px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--color-border-subtle);
-      background: rgba(0,0,0,.18);
-      backdrop-filter: blur(10px);
-      box-shadow: var(--shadow-sm);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      transition: transform .14s ease, border-color .14s ease, filter .14s ease;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .iconBtn:active { transform: translateY(0); filter: brightness(1.04); }
-    .iconBtn svg { opacity: .92; }
-
-    /* Slide-down menu */
-    .menu {
-      position: fixed;
-      left: 0;
-      right: 0;
-      top: 0;
-      z-index: 80;
-      transform: translateY(-110%);
-      transition: transform .24s cubic-bezier(.2,.9,.2,1);
-      padding: 0.95rem 0 .9rem;
-      backdrop-filter: blur(16px);
-      background: linear-gradient(180deg, rgba(3,1,11,.92), rgba(3,1,11,.58));
-      border-bottom: 1px solid var(--color-border-subtle);
-    }
-    .menu.open { transform: translateY(0); }
-    .menuHeader {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: .75rem;
-      padding-bottom: .75rem;
-      border-bottom: 1px solid var(--color-border-subtle);
-    }
-    .menuLinks {
-      display: grid;
-      gap: .55rem;
-      padding-top: .85rem;
-    }
-    .menuLinks a {
-      text-decoration: none;
-      color: var(--color-text-muted);
-      font-size: .80rem;
-      letter-spacing: .14em;
-      text-transform: uppercase;
-      padding: .8rem .95rem;
-      border-radius: 16px;
-      border: 1px solid var(--color-border-subtle);
-      background: rgba(196,181,253,.04);
-      transition: transform .14s ease, border-color .14s ease, filter .14s ease, background .14s ease, color .14s ease;
-    }
-    .menuLinks a:active {
-      transform: translateY(0);
-      border-color: var(--color-border);
-      filter: brightness(1.04);
-      color: var(--color-text-primary);
-    }
-    .menuLinks a.active {
-      background: var(--color-accent-soft);
-      border-color: var(--color-accent-border);
-      color: var(--color-text-primary);
-    }
-    .menuActions {
-      margin-top: .85rem;
-      display: grid;
-      gap: .65rem;
-    }
-    .menuActions .mobile-btn { width: 100%; }
-    .scrim {
-      position: fixed;
-      inset: 0;
-      z-index: 70;
-      background: rgba(0,0,0,.55);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity .18s ease;
-    }
-    .scrim.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    /* Mobile nav button style */
-    .mobile-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 42px;
-      padding: 0 16px;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--color-border-subtle);
-      background: rgba(0,0,0,.18);
-      color: var(--color-text-primary);
-      text-decoration: none;
-      font-weight: 800;
-      font-size: .78rem;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-      box-shadow: var(--shadow-sm);
-      backdrop-filter: blur(10px);
-      transition: transform .14s ease, border-color .14s ease, filter .14s ease;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .mobile-btn:active {
-      transform: translateY(0);
-      filter: brightness(1.03);
-    }
-
-    /* =============================================
-       Invite Form - Mobile Specific
-       ============================================= */
-    .pageWrap {
-      max-width: 640px;
-      margin: 0 auto;
-      padding: 2.0rem 1.0rem 3.0rem;
-    }
-    .invite-card {
-      background: var(--color-surface-card);
-      border: 1px solid var(--color-border-card);
-      border-radius: var(--radius-xl);
-      padding: 1.05rem 1.0rem;
-      box-shadow: var(--shadow-lg);
-      backdrop-filter: blur(14px);
-    }
-    .invite-card h1 {
-      margin: 0 0 .25rem;
-      font-size: 1.1rem;
-    }
-    .invite-card p {
-      margin: .4rem 0 1rem;
-      color: var(--color-text-muted);
-      line-height: 1.45;
-    }
-    .invite-card label {
-      display: block;
-      margin: .9rem 0 .35rem;
-      font-size: .86rem;
-      color: var(--color-text-label);
-    }
-    .invite-card input,
-    .invite-card textarea,
-    .invite-card select {
-      width: 100%;
-      padding: 12px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--color-border-input);
-      background: var(--color-surface-input);
-      color: var(--color-text-primary);
-      outline: none;
-      font-size: 16px; /* prevent iOS zoom */
-    }
-    .invite-card input:focus,
-    .invite-card textarea:focus,
-    .invite-card select:focus {
-      border-color: #9c88ff;
-      box-shadow: 0 0 0 1px rgba(156, 136, 255, 0.55);
-    }
-    .invite-row {
-      display: grid !important;
-      grid-template-columns: 1fr !important;
-      gap: .75rem !important;
-    }
-    .invite-btn {
-      margin-top: 14px;
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--color-border);
-      background: var(--color-accent-soft);
-      color: var(--color-text-primary);
-      cursor: pointer;
-      font-weight: 600;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      transition: transform 0.08s ease, border-color 0.12s ease, filter 0.12s ease;
-    }
-    .invite-btn:hover {
-      border-color: var(--color-accent);
-      filter: brightness(1.05);
-    }
-    .invite-btn:disabled {
-      opacity: .55;
-      cursor: not-allowed;
-    }
-    .msg {
-      margin-top: 12px;
-      padding: 12px 14px;
-      border-radius: var(--radius-sm);
-      border: 1px solid rgba(255,255,255,.12);
-      display: none;
-    }
-    .msg.err {
-      background: rgba(255,55,120,.10);
-      border-color: rgba(255,55,120,.35);
-    }
-    .msg.ok {
-      background: rgba(80,255,180,.08);
-      border-color: rgba(80,255,180,.28);
-    }
-    .meterWrap { margin-top: 8px; }
-    .meterBar {
-      height: 10px;
-      border-radius: var(--radius-pill);
-      background: rgba(255,255,255,.12);
-      border: 1px solid rgba(255,255,255,.10);
-      overflow: hidden;
-    }
-    .meterFill {
-      height: 100%;
-      width: 0%;
-      transition: width .2s ease;
-    }
-    .hint {
-      font-size: .85rem;
-      color: var(--color-text-muted);
-      margin-top: 6px;
-    }
-
-    /* Reduce motion */
-    @media (prefers-reduced-motion: reduce) {
-      .bg .glow, .bg .lines, .bg .dots { animation: none; }
-      .menu, .scrim { transition: none; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create your account | Saku Network Solutions</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com https://challenges.cloudflare.com;" />
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b1c1d">
+<meta name="color-scheme" content="light only">
+<meta name="darkreader-lock">
+<!-- Cloudflare Turnstile CAPTCHA -->
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+<!-- no unstyled flash: the body stays hidden until site.css shows it; if site.css never arrives it shows after 3 s
+     (the page CSP blocks the onerror fallback the public pages use) -->
+<style>html{background:#1c1e1f}body{visibility:hidden;animation:nocss 0s 3s forwards}@keyframes nocss{to{visibility:visible}}</style>
+<link rel="stylesheet" href="/assets/site/site.css">
+<link rel="stylesheet" href="/assets/site/portal.css">
+<link rel="stylesheet" href="/assets/site/portal/auth.css">
 </head>
 <body>
-<div class="bg">
-<div class="glow"></div>
-<div class="lines"></div>
-<div class="dots"></div>
-<div class="vignette"></div>
-</div>
-<div aria-hidden="true" class="scrim" id="scrim"></div>
-<aside aria-hidden="true" aria-label="Mobile Menu" class="menu" id="menu">
-<div class="wrap">
-<div class="menuHeader">
-<div class="brand" style="gap:.65rem;">
-<div class="mark" style="width:40px;height:40px;border-radius:14px;">
-<img alt="Saku Network Solutions logo" src="/assets/sns-logo-purple.png"/>
-</div>
-<div class="brandText">
-<strong>SAKU NETWORK SOLUTIONS</strong>
-<span>Network infrastructure, done clean.</span>
-</div>
-</div>
-<button aria-label="Close menu" class="iconBtn" id="closeMenu">
-<svg fill="none" height="18" viewbox="0 0 24 24" width="18">
-<path d="M6 6l12 12M18 6L6 18" stroke="rgba(244,240,255,.92)" stroke-linecap="round" stroke-width="2"></path>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="/home/" aria-label="Saku Network Solutions, home">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+  <rect x="2.5" y="2.5" width="35" height="35" rx="5"/>
+  <path d="M20 20 23.5 11.5M20 20l-7-4.5M20 20l8 3M20 20l-6 7.5M20 20l5.5 7"/>
+  <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
+  <circle cx="24.5" cy="9.5" r="2.4"/><circle cx="11" cy="15" r="2.4"/><circle cx="30" cy="23.5" r="2.4"/>
+  <circle cx="12.5" cy="29.5" r="2.4"/><circle cx="27" cy="29" r="2.4"/>
 </svg>
-</button>
-</div>
-<nav aria-label="Primary" class="menuLinks">
-<a href="/home/">Home</a>
-<a href="/sns/">Services</a>
-<a href="/credibility/">Credibility</a>
-<a href="/resources/">Resources</a>
-<a href="/contact/">Contact</a>
-</nav>
-<div class="menuActions">
-<a class="mobile-btn" href="/sns-login/">Client Login</a>
-<!-- Desktop preference -->
-<a class="mobile-btn" href="#" id="viewDesktop">View Desktop Site</a>
-</div>
-</div>
-</aside>
-<header class="topnav">
-<div class="wrap">
-<div class="navrow">
-<div class="brand">
-<div class="mark">
-<img alt="Saku Network Solutions logo" src="/assets/sns-logo-purple.png"/>
-</div>
-<div class="brandText">
-<strong>SAKU NETWORK SOLUTIONS</strong>
-<span>Network infrastructure, done clean.</span>
-</div>
-</div>
-<button aria-label="Open menu" class="iconBtn" id="openMenu">
-<svg fill="none" height="18" viewbox="0 0 24 24" width="18">
-<path d="M4 7h16M4 12h16M4 17h16" stroke="rgba(244,240,255,.92)" stroke-linecap="round" stroke-width="2"></path>
-</svg>
-</button>
-</div>
-</div>
+      <span class="brand-name">Saku Network Solutions<small>Business network setup and support</small></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a class="tape" href="/home/">Home</a>
+      <a class="tape" href="/sns/">Services</a>
+      <a class="tape" href="/credibility/">Credibility</a>
+      <a class="tape" href="/resources/">Resources</a>
+      <a class="tape" href="/contact/">Contact</a>
+      <a class="tape login" href="/sns-login/">Client login</a>
+    </nav>
+  </div>
 </header>
-<div class="pageWrap">
-<div class="invite-card">
-<h1>Create Your SNS Account</h1>
-<p>Set your password and confirm your business details. This account is invite-only. How your details are handled is explained in the <a href="/resources/policies/#collect" style="color:inherit;text-decoration:underline">privacy policy</a>.</p>
-<div class="msg" id="msg"></div>
-<form id="form">
-<label>Email</label>
-<input disabled="" id="email" type="email"/>
-<div class="invite-row">
-<div>
-<label>Password</label>
-<input autocomplete="new-password" id="pw" placeholder="Create a password" type="password"/>
-<div class="meterWrap">
-<div class="meterBar"><div class="meterFill" id="meterFill"></div></div>
-<div class="hint" id="meterText">Must be 7–30 chars and include: 1 uppercase, 1 number, 1 special.</div>
-</div>
-</div>
-<div>
-<label>Confirm Password</label>
-<input autocomplete="new-password" id="pw2" placeholder="Re-type password" type="password"/>
-</div>
-</div>
-<hr style="border:none;border-top:1px solid rgba(255,255,255,.10); margin: 18px 0;"/>
-<div class="invite-row">
-<div>
-<label>Contact Name</label>
-<input id="contact_name"/>
-</div>
-<div>
-<label>Business Name</label>
-<input id="business_name"/>
-</div>
-</div>
-<div class="invite-row">
-<div>
-<label>Phone</label>
-<input id="phone" placeholder="+1..."/>
-</div>
-<div>
-<label>Business Location</label>
-<input id="business_location" placeholder="City, State (or full address if you want)"/>
-</div>
-</div>
-<label>Mailing Address</label>
-<input id="mailing_address" placeholder="Street, City, State, ZIP"/>
-<div style="margin-top:10px;">
-<label style="display:flex; gap:10px; align-items:center; margin:0;">
-<input checked="" id="billing_same" style="width:auto;" type="checkbox"/>
-            Billing Address is the same as Mailing Address
-          </label>
-</div>
-<div id="billingWrap" style="display:none;">
-<label>Billing Address</label>
-<input id="billing_address" placeholder="Street, City, State, ZIP"/>
-</div>
-<!-- Cloudflare Turnstile CAPTCHA — TEST KEY, replace with real site key from Cloudflare Dashboard -->
-<div class="cf-turnstile" data-sitekey="0x4AAAAAAC1o4UuVJmbO1jR2" data-theme="dark" data-callback="onTurnstileSuccess" data-expired-callback="onTurnstileExpired" style="margin-top:10px;"></div>
 
-<button class="invite-btn" id="submitBtn" type="submit">Create Account</button>
-</form>
-</div>
-</div><script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
-  <script src="/assets/js/sns-portal-invite-mobile-app.js"></script>
-  <script src="/assets/js/sns-portal-invite-mobile-app2.js"></script>
-  <script src="/assets/js/mobile-nav.js"></script>
-  <script src="/assets/js/sns-portal-invite-mobile-desktop-toggle.js"></script>
+<main id="main" class="au-invite">
+  <div class="wrap au-invite__wrap">
+    <div class="au-invite__intro">
+      <h1 class="p-display">Create your account</h1>
+      <p class="lede au-lede">Set your password and confirm your business details. Accounts are invite-only, so open this page from the link in your invite email. How your details are handled is explained in the <a href="/resources/policies/#collect">privacy policy</a>.</p>
+    </div>
 
+    <div class="p-panel au-invite__card">
+      <form id="form">
+        <div class="p-panel__body au-body">
+          <section class="au-sec" aria-labelledby="secSignIn">
+            <h2 class="au-sec__title" id="secSignIn">Sign-in</h2>
+            <div class="p-fields">
+              <div class="p-field p-field--full">
+                <label class="p-label" for="email">Email</label>
+                <input class="p-input" id="email" type="email" disabled aria-describedby="emailHint" />
+                <span class="p-hint" id="emailHint">Filled in from your invite.</span>
+              </div>
+              <div class="p-field">
+                <label class="p-label" for="pw">Password</label>
+                <input class="p-input" id="pw" type="password" autocomplete="new-password" aria-describedby="meterText" />
+                <div class="meterWrap" aria-hidden="true">
+                  <div class="meterBar"><div id="meterFill" class="meterFill"></div></div>
+                </div>
+                <div id="meterText" class="hint">7 to 30 characters, with at least one uppercase letter, one number and one of !@#$%^&amp;*().</div>
+              </div>
+              <div class="p-field">
+                <label class="p-label" for="pw2">Confirm password</label>
+                <input class="p-input" id="pw2" type="password" autocomplete="new-password" />
+              </div>
+            </div>
+          </section>
+
+          <section class="au-sec" aria-labelledby="secBusiness">
+            <h2 class="au-sec__title" id="secBusiness">Business details</h2>
+            <div class="p-fields">
+              <div class="p-field">
+                <label class="p-label" for="contact_name">Contact name</label>
+                <input class="p-input" id="contact_name" autocomplete="name" />
+              </div>
+              <div class="p-field">
+                <label class="p-label" for="business_name">Business name</label>
+                <input class="p-input" id="business_name" autocomplete="organization" />
+              </div>
+              <div class="p-field">
+                <label class="p-label" for="phone">Phone <span class="p-opt">(optional)</span></label>
+                <input class="p-input" id="phone" type="tel" autocomplete="tel" placeholder="(555) 555-5555" />
+              </div>
+              <div class="p-field">
+                <label class="p-label" for="business_location">Business location</label>
+                <input class="p-input" id="business_location" autocomplete="address-level2" placeholder="City, State" />
+              </div>
+            </div>
+          </section>
+
+          <section class="au-sec" aria-labelledby="secAddress">
+            <h2 class="au-sec__title" id="secAddress">Addresses</h2>
+            <div class="p-fields">
+              <div class="p-field p-field--full">
+                <label class="p-label" for="mailing_address">Mailing address</label>
+                <input class="p-input" id="mailing_address" autocomplete="street-address" placeholder="Street, City, State, ZIP" />
+              </div>
+              <div class="p-field--full">
+                <label class="p-check">
+                  <input id="billing_same" type="checkbox" checked />
+                  <span>Billing address is the same as mailing address</span>
+                </label>
+              </div>
+              <div id="billingWrap" class="p-field--full" style="display:none;">
+                <div class="p-field">
+                  <label class="p-label" for="billing_address">Billing address</label>
+                  <input class="p-input" id="billing_address" placeholder="Street, City, State, ZIP" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Cloudflare Turnstile CAPTCHA -->
+          <div class="p-captcha au-captcha">
+            <div class="cf-turnstile" data-sitekey="0x4AAAAAAC1o4UuVJmbO1jR2" data-theme="light" data-callback="onTurnstileSuccess" data-expired-callback="onTurnstileExpired"></div>
+          </div>
+          <div id="msg" class="msg" role="alert"></div>
+        </div>
+
+        <div class="p-panel__foot au-invite__foot">
+          <p class="p-hint">All fields required unless noted.</p>
+          <button id="submitBtn" class="p-btn p-btn--primary" type="submit">Create account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <strong>Saku Network Solutions</strong>
+      <nav aria-label="Footer">
+        <a href="/sns-inquiry/">Start an inquiry</a>
+        <a href="/sns/">Services</a>
+        <a href="/credibility/">Credibility</a>
+        <a href="/resources/">Terms</a>
+        <a href="/resources/policies/">Policies</a>
+        <a href="/contact/">Contact</a>
+        <a href="/sns-login/">Client login</a>
+        <a class="admin" href="/sns-admin/">Admin login</a>
+        <a class="admin" href="#" id="viewDesktop">View desktop site</a>
+      </nav>
+    </div>
+    <table class="rev" aria-label="Page revision">
+      <tr><th scope="row">Sheet</th><td>Create account</td></tr>
+      <tr><th scope="row">Revised</th><td>2026-12-19</td></tr>
+      <tr><th scope="row">&copy;</th><td>2026 Saku Network Solutions</td></tr>
+    </table>
+  </div>
+  <div class="wordmark" aria-hidden="true"><span>Saku</span></div>
+</footer>
+
+<script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
+<!-- both scripts load as before the redesign; their handlers overlap -->
+<script src="/assets/js/sns-portal-invite-mobile-app.js"></script>
+<script src="/assets/js/sns-portal-invite-mobile-app2.js"></script>
+<script src="/assets/js/sns-portal-invite-mobile-desktop-toggle.js"></script>
+<script src="/assets/site/site.js"></script>
 </body>
 </html>

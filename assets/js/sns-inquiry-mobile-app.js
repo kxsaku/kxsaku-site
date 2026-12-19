@@ -372,7 +372,7 @@ form.addEventListener("submit", async (e) => {
 
   } catch (err) {
     console.error("Inquiry submit failed:", err);
-    showInline(`Failed: ${err?.message || "Unknown error"}`, true);
+    showInline(`Not sent. ${err?.message || "Something went wrong; please try again."}`, true);
     toast("Not sent", err?.message || "Something failed sending your inquiry.", "bad", 3600);
   } finally {
     isSubmitting = false;

@@ -77,11 +77,19 @@
       return "dot-gray";
     }
     function labelCat(cat){
-      if (cat === "active") return "ACTIVE";
-      if (cat === "trialing") return "TRIALING";
-      if (cat === "inactive") return "INACTIVE";
-      if (cat === "never") return "NEVER PURCHASED";
-      return (cat || "UNKNOWN").toString().toUpperCase();
+      if (cat === "active") return "Active";
+      if (cat === "trialing") return "Trialing";
+      if (cat === "inactive") return "Inactive";
+      if (cat === "never") return "Never purchased";
+      const t = (cat || "unknown").toString();
+      return t.charAt(0).toUpperCase() + t.slice(1);
+    }
+    // status chip (colour plus the word)
+    function chipClass(cat){
+      if (cat === "active") return "p-chip--ok";
+      if (cat === "trialing") return "p-chip--info";
+      if (cat === "inactive") return "p-chip--warn";
+      return "p-chip--muted";
     }
 
     async function callEdge(fnName, payload = {}){
@@ -110,7 +118,7 @@
         loginOverlay.style.display = "flex";
         loginErr.style.display = "none";
         loginErr.textContent = "";
-        loginHint.textContent = hintMsg || "Admin-only";
+        loginHint.textContent = hintMsg || "";
         document.getElementById("mainCard").style.display = "none";
       } else {
         loginOverlay.style.display = "none";
@@ -171,7 +179,7 @@
 
     async function logout(){
       await sb.auth.signOut();
-      whoami.textContent = "Signed in: —";
+      whoami.textContent = "Not signed in";
       allClients = [];
       render();
       lock(true);
@@ -232,9 +240,15 @@
       summaryPill.textContent = `${items.length} client${items.length === 1 ? "" : "s"}`;
 
       if (!items.length){
-        listEl.innerHTML = `
-          <div class="client" style="text-align:center; color: rgba(244,240,255,.72);">
-            No clients found.
+        listEl.innerHTML = allClients.length ? `
+          <div class="p-empty">
+            <p class="p-empty__title">No clients match</p>
+            <p class="p-empty__text">${searchBox.value.trim() ? "Nobody fits this subscription filter and search. Choose All or clear the search box." : "Nobody fits this subscription filter. Choose All."}</p>
+          </div>
+        ` : `
+          <div class="p-empty">
+            <p class="p-empty__title">No client accounts yet</p>
+            <p class="p-empty__text">Clients appear here once they accept an invite. Send invites from the Inquiries page.</p>
           </div>
         `;
         return;
@@ -248,24 +262,24 @@
         const phone = p.phone || "—";
         const cat = s.category || "unknown";
 
-        const tag = `<span class="tag"><span class="dot ${dotClass(cat)}"></span>${labelCat(cat)}</span>`;
+        const tag = `<span class="p-chip ${chipClass(cat)}">${sanitize(labelCat(cat))}</span>`;
 
         return `
-          <div class="client">
-            <div class="client-top">
+          <article class="p-card cl-card">
+            <div class="cl-card__top">
               <div>
-                <div class="name">${sanitize(name)}</div>
-                <div class="biz">${sanitize(biz)}</div>
-                <div class="phone">${sanitize(phone)}</div>
+                <h3 class="cl-card__name">${sanitize(name)}</h3>
+                <p class="cl-card__line">${sanitize(biz)}</p>
+                <p class="cl-card__line">${sanitize(phone)}</p>
               </div>
               <div>${tag}</div>
             </div>
 
-            <div class="client-actions">
-              <button class="btn btn-soft" type="button" data-view="${idx}">View</button>
-              <button class="btn btn-primary" type="button" data-copy="${idx}">Copy</button>
+            <div class="cl-card__actions">
+              <button class="p-btn p-btn--sm" type="button" data-view="${idx}">View details</button>
+              <button class="p-btn p-btn--sm" type="button" data-copy="${idx}">Copy JSON</button>
             </div>
-          </div>
+          </article>
         `;
       }).join("");
     }
@@ -276,51 +290,51 @@
       const s = clientObj?.subscription || {};
 
       const titleName = p.full_name || p.name || "Client";
-      const titleBiz = p.business_name ? ` · ${p.business_name}` : "";
+      const titleBiz = p.business_name ? ` – ${p.business_name}` : "";
       const cat = s.category || "unknown";
 
       sheetSub.innerHTML =
-        `<span class="tag"><span class="dot ${dotClass(cat)}"></span>${labelCat(cat)}</span>
-         <span style="color: rgba(244,240,255,.70);"> ${sanitize(titleName)}${sanitize(titleBiz)}</span>`;
+        `<span class="p-chip ${chipClass(cat)}">${sanitize(labelCat(cat))}</span>
+         <span>${sanitize(titleName)}${sanitize(titleBiz)}</span>`;
 
       const kv = [];
 
-      kv.push(["Full Name", p.full_name || p.name]);
+      kv.push(["Full name", p.full_name || p.name]);
       kv.push(["Email", p.email]);
       kv.push(["Phone", p.phone]);
-      kv.push(["Business Name", p.business_name]);
+      kv.push(["Business name", p.business_name]);
 
-      kv.push(["Business Location", p.business_location || p.location || p.city || ""]);
+      kv.push(["Business location", p.business_location || p.location || p.city || ""]);
       kv.push(["Address", p.address || p.street_address || ""]);
-      kv.push(["Address (2)", p.address2 || p.street_address_2 || ""]);
+      kv.push(["Address line 2", p.address2 || p.street_address_2 || ""]);
       kv.push(["City", p.city || ""]);
       kv.push(["State", p.state || ""]);
       kv.push(["ZIP", p.zip || p.postal_code || ""]);
 
-      kv.push(["Stripe Status", s.status]);
-      kv.push(["Subscription Category", s.category]);
-      kv.push(["Subscription Started", fmtDateTime(s.subscription_created_ts)]);
-      kv.push(["Next Payment Due", fmtDateTime(s.current_period_end_ts)]);
-      kv.push(["Lifetime Paid", fmtMoneyCents(s.total_paid_cents, s.currency)]);
-      kv.push(["First Paid", fmtDateTime(s.first_paid_ts)]);
-      kv.push(["Stripe Customer ID", s.stripe_customer_id]);
-      kv.push(["Stripe Subscription ID", s.stripe_subscription_id]);
+      kv.push(["Stripe status", s.status]);
+      kv.push(["Subscription category", s.category ? labelCat(s.category) : ""]);
+      kv.push(["Subscription started", fmtDateTime(s.subscription_created_ts)]);
+      kv.push(["Next payment due", fmtDateTime(s.current_period_end_ts)]);
+      kv.push(["Lifetime paid", fmtMoneyCents(s.total_paid_cents, s.currency)]);
+      kv.push(["First paid", fmtDateTime(s.first_paid_ts)]);
+      kv.push(["Stripe customer ID", s.stripe_customer_id]);
+      kv.push(["Stripe subscription ID", s.stripe_subscription_id]);
 
       kv.push(["User ID", p.user_id || p.id || s.user_id]);
-      kv.push(["Profile Created", fmtDateTime(p.created_at)]);
-      kv.push(["Profile Updated", fmtDateTime(p.updated_at)]);
+      kv.push(["Profile created", fmtDateTime(p.created_at)]);
+      kv.push(["Profile updated", fmtDateTime(p.updated_at)]);
 
       sheetGrid.innerHTML = kv
         .filter(([k, v]) => v != null && String(v).trim() !== "")
         .map(([k,v]) => `
-          <div class="kv">
-            <div class="k">${sanitize(k)}</div>
-            <div class="v">${sanitize(v)}</div>
+          <div>
+            <dt>${sanitize(k)}</dt>
+            <dd>${sanitize(v)}</dd>
           </div>
         `).join("") || `
-          <div class="kv">
-            <div class="k">No details</div>
-            <div class="v">No stored fields found for this client.</div>
+          <div>
+            <dt>No details</dt>
+            <dd>No stored fields found for this client.</dd>
           </div>
         `;
 
@@ -348,7 +362,7 @@
       const f = btn.getAttribute("data-filter") || "all";
       activeFilter = f;
 
-      [...chips.querySelectorAll(".chip")].forEach(b => b.classList.toggle("active", b === btn));
+      [...chips.querySelectorAll(".chip")].forEach(b => { b.classList.toggle("active", b === btn); b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
       render();
     });
 
