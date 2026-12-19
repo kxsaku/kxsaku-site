@@ -7,8 +7,6 @@ import { encryptMessage, getEncryptionKey } from "../_shared/crypto.ts";
 import { json } from "../_shared/response.ts";
 import { getEnv } from "../_shared/env.ts";
 
-
-
 type ReqBody = {
   message_id?: string;
   body?: string;
@@ -16,6 +14,10 @@ type ReqBody = {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return handleCorsPrefllight(req);
+
+  // Rate limit by client IP before any auth/DB work (persistent, DB-backed; fails open on DB error).
+  const rateLimitResponse = await checkRateLimitDB(req, { ...RATE_LIMITS.chat, keyPrefix: "client-chat-edit" }, getCorsHeaders(req));
+  if (rateLimitResponse) return rateLimitResponse;
 
   if (req.method !== "POST") return json(req, { error: "Method not allowed" }, 405);
 
@@ -32,10 +34,6 @@ serve(async (req) => {
     const sb = createClient(SB_URL, SB_SERVICE_ROLE_KEY, {
       auth: { persistSession: false },
     });
-
-    // DB-backed rate limiting (after client is available)
-    const rateLimitResponse = await checkRateLimitDB(req, sb, { ...RATE_LIMITS.chat, keyPrefix: "client-chat-edit" }, getCorsHeaders(req));
-    if (rateLimitResponse) return rateLimitResponse;
 
     // Identify caller
     const { data: userData, error: userErr } = await sb.auth.getUser(token);

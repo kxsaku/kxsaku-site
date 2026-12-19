@@ -6,8 +6,6 @@ import { ensureAdmin } from "../_shared/auth.ts";
 import { json } from "../_shared/response.ts";
 import { getEnv } from "../_shared/env.ts";
 
-
-
 type StripeInvoice = {
   id: string;
   amount_paid: number | null;
@@ -84,8 +82,8 @@ async function computeStripeMetrics(stripeCustomerId: string | null, stripeSubsc
 
         if (!currency && i.currency) currency = i.currency;
 
-        const paidAt = (i.status_transitions?.paid_at ?? null) ?? null;
-        const createdAt = (i.created ?? null) ?? null;
+        const paidAt = i.status_transitions?.paid_at ?? null;
+        const createdAt = i.created ?? null;
         const ts = paidAt || createdAt;
         if (ts) {
           if (firstPaid == null || ts < firstPaid) firstPaid = ts;
@@ -109,13 +107,13 @@ async function computeStripeMetrics(stripeCustomerId: string | null, stripeSubsc
 serve(async (req) => {
   if (req.method === "OPTIONS") return handleCorsPrefllight(req);
 
+  // Rate limit by client IP before any auth/DB work (persistent, DB-backed; fails open on DB error).
+  const rateLimitResponse = await checkRateLimitDB(req, { ...RATE_LIMITS.admin, keyPrefix: "admin-client-list" }, getCorsHeaders(req));
+  if (rateLimitResponse) return rateLimitResponse;
+
   try {
     // Verify caller is authenticated and is an admin (database-backed check)
     const { sb } = await ensureAdmin(req.headers.get("Authorization"));
-
-    // DB-backed rate limiting (after client is available)
-    const rateLimitResponse = await checkRateLimitDB(req, sb, { ...RATE_LIMITS.admin, keyPrefix: "admin-client-list" }, getCorsHeaders(req));
-    if (rateLimitResponse) return rateLimitResponse;
 
     const body = await req.json().catch(() => ({}));
     const includeStripe = body?.includeStripe !== false; // default true
@@ -255,6 +253,6 @@ serve(async (req) => {
     return json(req, { ok: true, clients });
   } catch (e) {
     console.error(e);
-    return json(req, { error: String(e?.message ?? e) }, 500);
+    return json(req, { error: String((e as Error)?.message ?? e) }, 500);
   }
 });

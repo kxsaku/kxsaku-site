@@ -6,14 +6,16 @@ import { checkRateLimitDB, RATE_LIMITS } from "../_shared/rate-limit-db.ts";
 import { json } from "../_shared/response.ts";
 import { getEnv } from "../_shared/env.ts";
 
-
-
 type ReqBody = {
   message_id?: string;
 };
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return handleCorsPrefllight(req);
+
+  // Rate limit by client IP before any auth/DB work (persistent, DB-backed; fails open on DB error).
+  const rateLimitResponse = await checkRateLimitDB(req, { ...RATE_LIMITS.chat, keyPrefix: "client-chat-delete" }, getCorsHeaders(req));
+  if (rateLimitResponse) return rateLimitResponse;
 
   if (req.method !== "POST") return json(req, { error: "Method not allowed" }, 405);
 
@@ -30,10 +32,6 @@ serve(async (req) => {
     const sb = createClient(SB_URL, SB_SERVICE_ROLE_KEY, {
       auth: { persistSession: false },
     });
-
-    // DB-backed rate limiting (after client is available)
-    const rateLimitResponse = await checkRateLimitDB(req, sb, { ...RATE_LIMITS.chat, keyPrefix: "client-chat-delete" }, getCorsHeaders(req));
-    if (rateLimitResponse) return rateLimitResponse;
 
     // Identify caller
     const { data: userData, error: userErr } = await sb.auth.getUser(token);
@@ -89,7 +87,7 @@ serve(async (req) => {
         body: "Deleted Message",
         created_at: upd.data.created_at,
         edited: !!upd.data.edited_at,
-        original_body: upd.data.original_body || null,
+        original_body: null, // never send the stored (encrypted) original to the client
         deleted: !!upd.data.deleted_at,
         delivered_at: upd.data.delivered_at || null,
       },

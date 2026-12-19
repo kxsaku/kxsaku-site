@@ -1,3 +1,5 @@
+-- SUPERSEDED by 003_rate_limit_hits.sql (2026-12-19): rate_limit_entries is not used by any
+-- function and does not exist in production. Kept for history only; do not apply.
 -- Rate limiting table for persistent rate limits across cold starts
 CREATE TABLE IF NOT EXISTS public.rate_limit_entries (
     id bigserial PRIMARY KEY,

@@ -6,19 +6,17 @@ import { checkRateLimitDB, RATE_LIMITS } from "../_shared/rate-limit-db.ts";
 import { json } from "../_shared/response.ts";
 import { getEnv } from "../_shared/env.ts";
 
-
-
 serve(async (req) => {
   if (req.method === "OPTIONS") return handleCorsPrefllight(req);
+
+  // Rate limit by client IP before any auth/DB work (persistent, DB-backed; fails open on DB error).
+  const rateLimitResponse = await checkRateLimitDB(req, { ...RATE_LIMITS.public, keyPrefix: "system-status-get" }, getCorsHeaders(req));
+  if (rateLimitResponse) return rateLimitResponse;
 
   try {
     const SUPABASE_URL = getEnv("SB_URL");
     const SUPABASE_SERVICE_ROLE_KEY = getEnv("SB_SERVICE_ROLE_KEY");
     const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-
-    // DB-backed rate limiting (after client is available)
-    const rateLimitResponse = await checkRateLimitDB(req, sb, { ...RATE_LIMITS.public, keyPrefix: "system-status-get" }, getCorsHeaders(req));
-    if (rateLimitResponse) return rateLimitResponse;
 
     const { data, error } = await sb
       .from("sns_system_status")
@@ -41,6 +39,8 @@ serve(async (req) => {
 
     return json(req, data);
   } catch (e) {
-    return json(req, { error: (e as any)?.message || String(e) }, 500);
+    // Public endpoint: log the detail, do not return internal URLs/DB errors.
+    console.error("system-status-get:", (e as any)?.message || e);
+    return json(req, { error: "Could not load system status." }, 500);
   }
 });

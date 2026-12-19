@@ -2,11 +2,9 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders, handleCorsPrefllight } from "../_shared/cors.ts";
-import { checkRateLimitDB, RATE_LIMITS } from "../_shared/rate-limit-db.ts";
+import { checkRateLimitDB } from "../_shared/rate-limit-db.ts";
 import { json } from "../_shared/response.ts";
 import { getEnv } from "../_shared/env.ts";
-
-
 
 type Body = {
   thread_id?: string;
@@ -14,6 +12,11 @@ type Body = {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return handleCorsPrefllight(req);
+
+  // 120/min: the client dashboard calls this from a scroll handler (900 ms throttle).
+  // Rate limit by client IP before any auth/DB work (persistent, DB-backed; fails open on DB error).
+  const rateLimitResponse = await checkRateLimitDB(req, { windowMs: 60000, maxRequests: 120, keyPrefix: "client-chat-mark-read" }, getCorsHeaders(req));
+  if (rateLimitResponse) return rateLimitResponse;
 
   if (req.method !== "POST") return json(req, { error: "Method not allowed" }, 405);
 
@@ -34,10 +37,6 @@ serve(async (req) => {
     const admin = createClient(SB_URL, SB_SERVICE_ROLE_KEY, {
       auth: { persistSession: false },
     });
-
-    // DB-backed rate limiting (after client is available)
-    const rateLimitResponse = await checkRateLimitDB(req, admin, { ...RATE_LIMITS.chat, keyPrefix: "client-chat-mark-read" }, getCorsHeaders(req));
-    if (rateLimitResponse) return rateLimitResponse;
 
     // Validate user identity from the JWT
     const { data: userData, error: userErr } = await admin.auth.getUser(token);

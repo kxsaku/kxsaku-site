@@ -6,7 +6,6 @@ import { ensureAdmin } from "../_shared/auth.ts";
 import { decryptMessage, getEncryptionKey } from "../_shared/crypto.ts";
 import { json } from "../_shared/response.ts";
 
-
 type ReqBody = {
   message_id?: string;
 };
@@ -14,15 +13,15 @@ type ReqBody = {
 serve(async (req) => {
   if (req.method === "OPTIONS") return handleCorsPrefllight(req);
 
+  // Rate limit by client IP before any auth/DB work (persistent, DB-backed; fails open on DB error).
+  const rateLimitResponse = await checkRateLimitDB(req, { ...RATE_LIMITS.admin, keyPrefix: "admin-chat-view-original" }, getCorsHeaders(req));
+  if (rateLimitResponse) return rateLimitResponse;
+
   if (req.method !== "POST") return json(req, { error: "Method not allowed" }, 405);
 
   try {
     // Verify caller is authenticated and is an admin (database-backed check)
     const { sb: admin } = await ensureAdmin(req.headers.get("Authorization"));
-
-    // DB-backed rate limiting (after client is available)
-    const rateLimitResponse = await checkRateLimitDB(req, admin, { ...RATE_LIMITS.admin, keyPrefix: "admin-chat-view-original" }, getCorsHeaders(req));
-    if (rateLimitResponse) return rateLimitResponse;
 
     const body = (await req.json().catch(() => ({}))) as ReqBody;
     const message_id = (body.message_id || "").trim();

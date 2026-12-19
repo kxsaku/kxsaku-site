@@ -6,8 +6,8 @@ import { ensureAdmin } from "../_shared/auth.ts";
 import { logAuditEvent } from "../_shared/audit.ts";
 import { encryptMessage, getEncryptionKey } from "../_shared/crypto.ts";
 import { json } from "../_shared/response.ts";
+import { toPublicUrl } from "../_shared/storage-url.ts";
 import { getEnv } from "../_shared/env.ts";
-
 
 async function resendEmail(args: {
   to: string;
@@ -39,7 +39,6 @@ async function resendEmail(args: {
   }
 }
 
-
 type AttachmentIn = {
   attachment_id?: string;
   storage_path: string;
@@ -63,15 +62,15 @@ type ReqBody = {
 serve(async (req) => {
   if (req.method === "OPTIONS") return handleCorsPrefllight(req);
 
+  // Rate limit by client IP before any auth/DB work (persistent, DB-backed; fails open on DB error).
+  const rateLimitResponse = await checkRateLimitDB(req, { ...RATE_LIMITS.chat, keyPrefix: "admin-chat-send" }, getCorsHeaders(req));
+  if (rateLimitResponse) return rateLimitResponse;
+
   if (req.method !== "POST") return json(req, { error: "Method not allowed" }, 405);
 
   try {
     // Verify caller is authenticated and is an admin (database-backed check)
     const { sb: admin, email: adminEmail } = await ensureAdmin(req.headers.get("Authorization"));
-
-    // DB-backed rate limiting (after client is available)
-    const rateLimitResponse = await checkRateLimitDB(req, admin, { ...RATE_LIMITS.chat, keyPrefix: "admin-chat-send" }, getCorsHeaders(req));
-    if (rateLimitResponse) return rateLimitResponse;
 
     const body = (await req.json().catch(() => ({}))) as ReqBody;
     const user_id = (body.user_id || "").trim();
@@ -289,7 +288,7 @@ serve(async (req) => {
 
         if (path) {
           const signed = await admin.storage.from(bucket).createSignedUrl(path, 60 * 60);
-          if (!signed.error) signed_url = signed.data?.signedUrl || null;
+          if (!signed.error) signed_url = toPublicUrl(signed.data?.signedUrl || null);
         }
 
         outAttachments.push({

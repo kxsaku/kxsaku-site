@@ -47,6 +47,10 @@ async function verifyStripeSignature(req: Request, body: string) {
 }
 
 serve(async (req) => {
+  // Rate limit by client IP before any auth/DB work (persistent, DB-backed; fails open on DB error).
+  const rateLimitResponse = await checkRateLimitDB(req, { ...RATE_LIMITS.webhook, keyPrefix: "stripe-webhooks" }, {});
+  if (rateLimitResponse) return rateLimitResponse;
+
   try {
     const SB_URL = getEnv("SB_URL");
     const SB_SERVICE_ROLE_KEY = getEnv("SB_SERVICE_ROLE_KEY");
@@ -61,9 +65,6 @@ serve(async (req) => {
 
     const sb = createClient(SB_URL, SB_SERVICE_ROLE_KEY);
 
-    // DB-backed rate limiting for webhook endpoints (higher limit since Stripe sends bursts)
-    const rateLimitResponse = await checkRateLimitDB(req, sb, { ...RATE_LIMITS.webhook, keyPrefix: "stripe-webhooks" }, {});
-    if (rateLimitResponse) return rateLimitResponse;
     const stripe = new Stripe(getEnv("STRIPE_SECRET_KEY"), {
       apiVersion: "2023-10-16",
       httpClient: Stripe.createFetchHttpClient(),

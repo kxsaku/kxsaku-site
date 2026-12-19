@@ -10,16 +10,16 @@ import { stripePost } from "../_shared/stripe.ts";
 serve(async (req) => {
   if (req.method === "OPTIONS") return handleCorsPrefllight(req);
 
+  // Rate limit by client IP before any auth/DB work (persistent, DB-backed; fails open on DB error).
+  const rateLimitResponse = await checkRateLimitDB(req, { ...RATE_LIMITS.auth, keyPrefix: "create-checkout-session" }, getCorsHeaders(req));
+  if (rateLimitResponse) return rateLimitResponse;
+
   try {
     const SITE_URL = getEnv("SITE_URL").replace(/\/+$/, "");
     const PRICE_ID = getEnv("STRIPE_PRICE_ID");
 
     // Verify caller is authenticated
     const { sb, email, userId } = await ensureAuthenticated(req.headers.get("Authorization"));
-
-    // DB-backed rate limiting (after client is available)
-    const rateLimitResponse = await checkRateLimitDB(req, sb, { ...RATE_LIMITS.auth, keyPrefix: "create-checkout-session" }, getCorsHeaders(req));
-    if (rateLimitResponse) return rateLimitResponse;
 
     // Look up existing Stripe customer ID (if any)
     const { data: subRow, error: subErr } = await sb

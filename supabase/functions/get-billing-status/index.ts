@@ -6,16 +6,11 @@ import { checkRateLimitDB, RATE_LIMITS } from "../_shared/rate-limit-db.ts";
 import { json } from "../_shared/response.ts";
 import { getEnv } from "../_shared/env.ts";
 
-const sbRL = createClient(
-  Deno.env.get("SB_URL")!,
-  Deno.env.get("SB_SERVICE_ROLE_KEY")!,
-);
-
 serve(async (req) => {
   if (req.method === "OPTIONS") return handleCorsPrefllight(req);
 
-  // Rate limiting
-  const rateLimitResponse = await checkRateLimitDB(req, sbRL, { ...RATE_LIMITS.public, keyPrefix: "get-billing-status" }, getCorsHeaders(req));
+  // Rate limit by client IP before any auth/DB work (persistent, DB-backed; fails open on DB error).
+  const rateLimitResponse = await checkRateLimitDB(req, { ...RATE_LIMITS.public, keyPrefix: "get-billing-status" }, getCorsHeaders(req));
   if (rateLimitResponse) return rateLimitResponse;
 
   try {

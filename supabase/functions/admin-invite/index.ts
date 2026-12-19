@@ -7,20 +7,18 @@ import { logAuditEvent } from "../_shared/audit.ts";
 import { json } from "../_shared/response.ts";
 import { getEnv } from "../_shared/env.ts";
 
-
-
 serve(async (req) => {
   if (req.method === "OPTIONS") return handleCorsPrefllight(req);
+
+  // Rate limit by client IP before any auth/DB work (persistent, DB-backed; fails open on DB error).
+  const rateLimitResponse = await checkRateLimitDB(req, { ...RATE_LIMITS.admin, keyPrefix: "admin-invite" }, getCorsHeaders(req));
+  if (rateLimitResponse) return rateLimitResponse;
 
   try {
     const SITE_URL = getEnv("SITE_URL").replace(/\/+$/, "");
 
     // Verify caller is authenticated and is an admin (database-backed check)
     const { sb, email: adminEmail } = await ensureAdmin(req.headers.get("Authorization"));
-
-    // DB-backed rate limiting (after client is available)
-    const rateLimitResponse = await checkRateLimitDB(req, sb, { ...RATE_LIMITS.admin, keyPrefix: "admin-invite" }, getCorsHeaders(req));
-    if (rateLimitResponse) return rateLimitResponse;
 
     const body = await req.json().catch(() => ({}));
     const inviteEmailRaw = String(body.email ?? "").trim();
@@ -69,6 +67,6 @@ serve(async (req) => {
     return json(req, { ok: true, invited_user_id: invitedUserId ?? null });
   } catch (e) {
     console.error(e);
-    return json(req, { error: String(e?.message ?? e) }, 500);
+    return json(req, { error: String((e as Error)?.message ?? e) }, 500);
   }
 });

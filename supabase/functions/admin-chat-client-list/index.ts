@@ -5,7 +5,6 @@ import { checkRateLimitDB, RATE_LIMITS } from "../_shared/rate-limit-db.ts";
 import { ensureAdmin } from "../_shared/auth.ts";
 import { json } from "../_shared/response.ts";
 
-
 type ClientRow = {
   user_id: string;
   email: string | null;
@@ -26,13 +25,14 @@ type ThreadRow = {
 serve(async (req) => {
   if (req.method === "OPTIONS") return handleCorsPrefllight(req);
 
+  // chat tier (60/min): the admin chat page reloads this list on every incoming message.
+  // Rate limit by client IP before any auth/DB work (persistent, DB-backed; fails open on DB error).
+  const rateLimitResponse = await checkRateLimitDB(req, { ...RATE_LIMITS.chat, keyPrefix: "admin-chat-client-list" }, getCorsHeaders(req));
+  if (rateLimitResponse) return rateLimitResponse;
+
   try {
     // Verify caller is authenticated and is an admin (database-backed check)
     const { sb } = await ensureAdmin(req.headers.get("Authorization"));
-
-    // DB-backed rate limiting (after client is available)
-    const rateLimitResponse = await checkRateLimitDB(req, sb, { ...RATE_LIMITS.admin, keyPrefix: "admin-chat-client-list" }, getCorsHeaders(req));
-    if (rateLimitResponse) return rateLimitResponse;
 
     // Pull clients from your existing profile table
     const { data: profiles, error: pErr } = await sb
@@ -66,7 +66,6 @@ serve(async (req) => {
     if (!tErr && Array.isArray(threads)) {
       threadRows = threads as ThreadRow[];
     }
-
 
     const threadByUser = new Map<string, ThreadRow>();
     for (const t of threadRows) threadByUser.set(t.user_id, t);

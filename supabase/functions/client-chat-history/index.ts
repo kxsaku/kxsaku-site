@@ -5,9 +5,8 @@ import { getCorsHeaders, handleCorsPrefllight } from "../_shared/cors.ts";
 import { checkRateLimitDB, RATE_LIMITS } from "../_shared/rate-limit-db.ts";
 import { decryptMessage, getEncryptionKey } from "../_shared/crypto.ts";
 import { json } from "../_shared/response.ts";
+import { signStorageUrls } from "../_shared/storage-url.ts";
 import { getEnv } from "../_shared/env.ts";
-
-
 
 type AttachmentOut = {
   id: string;
@@ -23,6 +22,10 @@ type AttachmentOut = {
 serve(async (req) => {
   if (req.method === "OPTIONS") return handleCorsPrefllight(req);
 
+  // Rate limit by client IP before any auth/DB work (persistent, DB-backed; fails open on DB error).
+  const rateLimitResponse = await checkRateLimitDB(req, { ...RATE_LIMITS.chat, keyPrefix: "client-chat-history" }, getCorsHeaders(req));
+  if (rateLimitResponse) return rateLimitResponse;
+
   if (req.method !== "POST") return json(req, { error: "Method not allowed" }, 405);
 
   try {
@@ -36,10 +39,6 @@ serve(async (req) => {
     const sb = createClient(SB_URL, SB_SERVICE_ROLE_KEY, {
       auth: { persistSession: false },
     });
-
-    // DB-backed rate limiting (after client is available)
-    const rateLimitResponse = await checkRateLimitDB(req, sb, { ...RATE_LIMITS.chat, keyPrefix: "client-chat-history" }, getCorsHeaders(req));
-    if (rateLimitResponse) return rateLimitResponse;
 
     // Identify caller
     const { data: userData, error: userErr } = await sb.auth.getUser(token);
@@ -91,17 +90,19 @@ serve(async (req) => {
     const byMessageId = new Map<string, AttachmentOut[]>();
 
     const validAtts = (atts || []).filter((a) => a.storage_path);
-    const signedResults = await Promise.all(
-      validAtts.map((a) => {
-        const bucket = (a as any).storage_bucket || "chat-attachments";
-        return sb.storage.from(bucket).createSignedUrl(a.storage_path as string, 60 * 60);
-      })
+    // One createSignedUrls call per bucket; URLs rewritten to the public API host.
+    const signedUrls = await signStorageUrls(
+      sb,
+      validAtts.map((a) => ({
+        bucket: (a as any).storage_bucket || "chat-attachments",
+        path: a.storage_path as string,
+      })),
+      60 * 60,
     );
 
     for (let i = 0; i < validAtts.length; i++) {
       const a = validAtts[i];
-      const signed = signedResults[i];
-      const signedUrl = signed.error ? null : (signed.data?.signedUrl ?? null);
+      const signedUrl = signedUrls[i];
 
       const out: AttachmentOut = {
         id: String(a.id),

@@ -7,14 +7,17 @@ import { checkRateLimitDB } from "../_shared/rate-limit-db.ts";
 import { json } from "../_shared/response.ts";
 import { getEnv } from "../_shared/env.ts";
 
-
-
 type ReqBody = {
   action?: "heartbeat" | "offline";
 };
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return handleCorsPrefllight(req);
+
+  // 120/min: heartbeat endpoint (sns-mobile app pings every 30 s).
+  // Rate limit by client IP before any auth/DB work (persistent, DB-backed; fails open on DB error).
+  const rateLimitResponse = await checkRateLimitDB(req, { windowMs: 60000, maxRequests: 120, keyPrefix: "client-presence" }, getCorsHeaders(req));
+  if (rateLimitResponse) return rateLimitResponse;
 
   try {
     const SB_URL = getEnv("SB_URL");
@@ -23,10 +26,6 @@ serve(async (req) => {
     const admin = createClient(SB_URL, SB_SERVICE_ROLE_KEY, {
       auth: { persistSession: false },
     });
-
-    // DB-backed rate limiting — 120/min for heartbeat endpoint (called every ~30s per client)
-    const rateLimitResponse = await checkRateLimitDB(req, admin, { windowMs: 60000, maxRequests: 120, keyPrefix: "client-presence" }, getCorsHeaders(req));
-    if (rateLimitResponse) return rateLimitResponse;
 
     // Verify user
     const authHeader = req.headers.get("authorization") || "";

@@ -7,8 +7,6 @@ import { encryptMessage, getEncryptionKey } from "../_shared/crypto.ts";
 import { json } from "../_shared/response.ts";
 import { getEnv } from "../_shared/env.ts";
 
-
-
 type AttachmentIn = {
   attachment_id?: string;
   storage_path?: string;
@@ -26,6 +24,10 @@ type ReqBody = {
 serve(async (req) => {
   if (req.method === "OPTIONS") return handleCorsPrefllight(req);
 
+  // Rate limit by client IP before any auth/DB work (persistent, DB-backed; fails open on DB error).
+  const rateLimitResponse = await checkRateLimitDB(req, { ...RATE_LIMITS.chat, keyPrefix: "client-chat-send" }, getCorsHeaders(req));
+  if (rateLimitResponse) return rateLimitResponse;
+
   try {
     const SB_URL = getEnv("SB_URL");
     const SB_SERVICE_ROLE_KEY = getEnv("SB_SERVICE_ROLE_KEY");
@@ -33,10 +35,6 @@ serve(async (req) => {
     const admin = createClient(SB_URL, SB_SERVICE_ROLE_KEY, {
       auth: { persistSession: false },
     });
-
-    // DB-backed rate limiting (after client is available)
-    const rateLimitResponse = await checkRateLimitDB(req, admin, { ...RATE_LIMITS.chat, keyPrefix: "client-chat-send" }, getCorsHeaders(req));
-    if (rateLimitResponse) return rateLimitResponse;
 
     // Verify user
     const authHeader = req.headers.get("authorization") || "";

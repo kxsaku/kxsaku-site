@@ -10,15 +10,15 @@ import { stripePost } from "../_shared/stripe.ts";
 serve(async (req) => {
   if (req.method === "OPTIONS") return handleCorsPrefllight(req);
 
+  // Rate limit by client IP before any auth/DB work (persistent, DB-backed; fails open on DB error).
+  const rateLimitResponse = await checkRateLimitDB(req, { ...RATE_LIMITS.auth, keyPrefix: "create-portal-session" }, getCorsHeaders(req));
+  if (rateLimitResponse) return rateLimitResponse;
+
   try {
     const SITE_URL = getEnv("SITE_URL").replace(/\/+$/, "");
 
     // Verify caller is authenticated
     const { sb, userId } = await ensureAuthenticated(req.headers.get("Authorization"));
-
-    // DB-backed rate limiting (after client is available)
-    const rateLimitResponse = await checkRateLimitDB(req, sb, { ...RATE_LIMITS.auth, keyPrefix: "create-portal-session" }, getCorsHeaders(req));
-    if (rateLimitResponse) return rateLimitResponse;
 
     const { data: subRow, error: subErr } = await sb
       .from("billing_subscriptions")

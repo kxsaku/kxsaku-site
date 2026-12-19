@@ -5,16 +5,15 @@ import { checkRateLimitDB, RATE_LIMITS } from "../_shared/rate-limit-db.ts";
 import { ensureAdmin } from "../_shared/auth.ts";
 import { json } from "../_shared/response.ts";
 
-
 serve(async (req) => {
   if (req.method === "OPTIONS") return handleCorsPrefllight(req);
 
+  // Rate limit by client IP before any auth/DB work (persistent, DB-backed; fails open on DB error).
+  const rateLimitResponse = await checkRateLimitDB(req, { ...RATE_LIMITS.admin, keyPrefix: "system-status-set" }, getCorsHeaders(req));
+  if (rateLimitResponse) return rateLimitResponse;
+
   try {
     const { sb } = await ensureAdmin(req.headers.get("authorization"));
-
-    // DB-backed rate limiting (after client is available)
-    const rateLimitResponse = await checkRateLimitDB(req, sb, { ...RATE_LIMITS.admin, keyPrefix: "system-status-set" }, getCorsHeaders(req));
-    if (rateLimitResponse) return rateLimitResponse;
 
     const body = await req.json().catch(() => ({}));
     const mode = String(body?.mode || "normal").toLowerCase();

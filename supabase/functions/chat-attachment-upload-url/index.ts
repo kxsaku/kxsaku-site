@@ -4,7 +4,7 @@ import { getCorsHeaders, handleCorsPrefllight } from "../_shared/cors.ts";
 import { checkRateLimitDB, RATE_LIMITS } from "../_shared/rate-limit-db.ts";
 import { ensureAuthenticated } from "../_shared/auth.ts";
 import { json } from "../_shared/response.ts";
-
+import { toPublicUrl } from "../_shared/storage-url.ts";
 
 type ReqBody = {
   thread_id: string;
@@ -16,15 +16,15 @@ type ReqBody = {
 serve(async (req) => {
   if (req.method === "OPTIONS") return handleCorsPrefllight(req);
 
+  // Rate limit by client IP before any auth/DB work (persistent, DB-backed; fails open on DB error).
+  const rateLimitResponse = await checkRateLimitDB(req, { ...RATE_LIMITS.chat, keyPrefix: "chat-attachment-upload-url" }, getCorsHeaders(req));
+  if (rateLimitResponse) return rateLimitResponse;
+
   if (req.method !== "POST") return json(req, { error: "Method not allowed" }, 405);
 
   try {
     // Authenticate the caller (validates JWT, returns service-role client)
     const { sb: admin, email: callerEmail, userId: callerId } = await ensureAuthenticated(req.headers.get("Authorization"));
-
-    // DB-backed rate limiting (after client is available)
-    const rateLimitResponse = await checkRateLimitDB(req, admin, { ...RATE_LIMITS.chat, keyPrefix: "chat-attachment-upload-url" }, getCorsHeaders(req));
-    if (rateLimitResponse) return rateLimitResponse;
 
     const body = (await req.json()) as ReqBody;
     const threadId = (body.thread_id || "").trim();
@@ -101,7 +101,7 @@ serve(async (req) => {
         attachment_id: ins.data.id,
         path,
         token: up.data.token,
-        signed_upload_url: up.data.signedUrl,
+        signed_upload_url: toPublicUrl(up.data.signedUrl),
       },
     });
   } catch (e) {

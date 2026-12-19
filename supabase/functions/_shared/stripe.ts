@@ -9,9 +9,10 @@ import { getEnv } from "./env.ts";
  * @param path - The Stripe API path (e.g., "checkout/sessions")
  * @param params - URL-encoded parameters
  * @returns The parsed JSON response from Stripe
- * @throws Error if the Stripe request fails
+ * @throws Error if the Stripe request fails (Stripe's own error body is logged, not put in the message)
  */
-export async function stripePost(path: string, params: URLSearchParams): Promise<unknown> {
+// deno-lint-ignore no-explicit-any
+export async function stripePost(path: string, params: URLSearchParams): Promise<any> {
   const sk = getEnv("STRIPE_SECRET_KEY");
   const res = await fetch(`https://api.stripe.com/v1/${path}`, {
     method: "POST",
@@ -22,7 +23,10 @@ export async function stripePost(path: string, params: URLSearchParams): Promise
     body: params.toString(),
   });
 
-  const data = await res.json();
-  if (!res.ok) throw new Error(`Stripe error (${res.status}): ${JSON.stringify(data)}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    console.error(`Stripe ${path} failed (${res.status}):`, JSON.stringify(data?.error ?? data));
+    throw new Error(`Payment provider error (${res.status}). Please try again.`);
+  }
   return data;
 }

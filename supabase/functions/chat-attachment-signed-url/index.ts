@@ -4,22 +4,22 @@ import { getCorsHeaders, handleCorsPrefllight } from "../_shared/cors.ts";
 import { checkRateLimitDB, RATE_LIMITS } from "../_shared/rate-limit-db.ts";
 import { ensureAuthenticated } from "../_shared/auth.ts";
 import { json } from "../_shared/response.ts";
-
+import { toPublicUrl } from "../_shared/storage-url.ts";
 
 type ReqBody = { attachment_id?: string };
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return handleCorsPrefllight(req);
 
+  // Rate limit by client IP before any auth/DB work (persistent, DB-backed; fails open on DB error).
+  const rateLimitResponse = await checkRateLimitDB(req, { ...RATE_LIMITS.chat, keyPrefix: "chat-attachment-signed-url" }, getCorsHeaders(req));
+  if (rateLimitResponse) return rateLimitResponse;
+
   if (req.method !== "POST") return json(req, { error: "Method not allowed" }, 405);
 
   try {
     // Authenticate the caller (validates JWT, returns service-role client)
     const { sb, email, userId } = await ensureAuthenticated(req.headers.get("Authorization"));
-
-    // DB-backed rate limiting (after client is available)
-    const rateLimitResponse = await checkRateLimitDB(req, sb, { ...RATE_LIMITS.chat, keyPrefix: "chat-attachment-signed-url" }, getCorsHeaders(req));
-    if (rateLimitResponse) return rateLimitResponse;
 
     // Check admin status via database flag (consistent with ensureAdmin pattern)
     const { data: prof } = await sb
@@ -63,7 +63,7 @@ serve(async (req) => {
 
     if (signed.error) return json(req, { error: signed.error.message }, 400);
 
-    return json(req, { ok: true, url: signed.data.signedUrl }, 200);
+    return json(req, { ok: true, url: toPublicUrl(signed.data.signedUrl) }, 200);
   } catch (e) {
     return json(req, { error: (e as any)?.message || String(e) }, 500);
   }
