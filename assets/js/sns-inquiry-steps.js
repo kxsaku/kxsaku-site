@@ -104,14 +104,16 @@ function validateStep(step) {
     let d = digits;
     if (d.length === 11 && d.startsWith('1')) d = d.slice(1);
     const fakes = ['0000000000','1111111111','2222222222','3333333333','4444444444','5555555555','6666666666','7777777777','8888888888','9999999999','1234567890'];
-    if (d.length !== 10 || fakes.includes(d)) {
+    // US area codes never start with 0 or 1 (the server checks the same)
+    if (d.length !== 10 || fakes.includes(d) || !/^[2-9]/.test(d)) {
       markInvalid(document.getElementById('phone'), 'Enter a valid 10-digit US phone number.');
       notify('Invalid phone', 'Enter a valid 10-digit US phone number.');
       return false;
     }
     // Email validation
     const email = document.getElementById('email').value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    // same rule as the server (inquiry-otp): at least two letters after the last dot
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
       markInvalid(document.getElementById('email'), 'Enter a valid email address.');
       notify('Invalid email', 'Enter a valid email address.');
       return false;

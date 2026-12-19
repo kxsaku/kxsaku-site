@@ -59,7 +59,7 @@ function otpClearMsg() {
   otpMsg.className = "otp-msg";
 }
 
-function openOtpModal(phoneForResend, onVerify) {
+function openOtpModal(phoneForResend, payload, onVerify) {
   otpModal.classList.add("open");
   otpModal.setAttribute("aria-hidden", "false");
   otpCode.value = "";
@@ -96,7 +96,10 @@ function openOtpModal(phoneForResend, onVerify) {
   otpResend.onclick = async () => {
     otpResend.disabled = true;
     try {
-      await sendOtp(phoneForResend);
+      // A new token if the widget has one ready; without one the server still allows a few resends
+      // for a number that passed the check a moment ago
+      const tok = await freshToken(8000);
+      try { await sendOtp(phoneForResend, tok, payload); } finally { if (tok) spendToken(); }
       otpShowMsg("New code sent.", false);
       toast("Code resent", "Check your phone.", "good", 2600);
     } catch (e) {
@@ -124,8 +127,9 @@ async function callOtpFunction(body) {
   return data;
 }
 
-async function sendOtp(phone, captcha_token) {
-  await callOtpFunction({ action: "send", phone, captcha_token });
+// The form goes with the code request, so the server turns down a bad form before any text is sent
+async function sendOtp(phone, captcha_token, payload) {
+  await callOtpFunction({ action: "send", phone, captcha_token, payload });
 }
 
 async function verifyOtpAndSubmit(phone, code, payload) {
@@ -137,7 +141,78 @@ let turnstileToken = null;
 window.onTurnstileSuccess = function(token) { turnstileToken = token; };
 window.onTurnstileExpired = function() { turnstileToken = null; };
 
+// Turnstile tokens are single-use: after a code request the widget is reset, and the next request
+// waits for the new token (the widget re-solves on its own in a second or two).
+function freshToken(timeoutMs){
+  const read = () => turnstileToken || (window.turnstile ? window.turnstile.getResponse() : null) || null;
+  return new Promise(resolve => {
+    const now = read();
+    if (now) return resolve(now);
+    const started = Date.now();
+    const t = setInterval(() => {
+      const v = read();
+      if (v || Date.now() - started >= timeoutMs) { clearInterval(t); resolve(v); }
+    }, 250);
+  });
+}
+
+function spendToken(){
+  turnstileToken = null;
+  try { if (window.turnstile) window.turnstile.reset(); } catch (_) { /* widget not loaded */ }
+}
+
 let isSubmitting = false;
+
+/* ===== Step 3 field errors (same pattern as steps 1-2 in sns-inquiry-steps.js: p.p-error "<field>-err",
+   aria-describedby, aria-invalid; sns-inquiry-steps.js clears them when the visitor edits the field) ===== */
+const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const STEP3_FIELDS = [
+  ["goals", "Please describe your network goals."],
+  ["budget", "Please select a budget range."],
+  ["timeline", "Please select a timeline."],
+];
+
+function describedBy(el) {
+  return (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+}
+
+function clearFieldError(el) {
+  el.removeAttribute("aria-invalid");
+  const errId = `${el.id}-err`;
+  const err = document.getElementById(errId);
+  if (err) err.remove();
+  const ids = describedBy(el).filter(id => id !== errId);
+  if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
+  else el.removeAttribute("aria-describedby");
+}
+
+function setFieldError(el, msg) {
+  clearFieldError(el);
+  el.setAttribute("aria-invalid", "true");
+  const err = document.createElement("p");
+  err.className = "p-error";
+  err.id = `${el.id}-err`;
+  err.textContent = msg;
+  el.after(err);
+  el.setAttribute("aria-describedby", [...describedBy(el), err.id].join(" "));
+}
+
+// Marks every empty step 3 field, focuses the first. Returns the problem messages.
+function validateStep3() {
+  const problems = [];
+  for (const [id, msg] of STEP3_FIELDS) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    if (!(el.value || "").trim()) { setFieldError(el, msg); problems.push({ el, msg }); }
+    else clearFieldError(el);
+  }
+  if (problems.length) {
+    const first = problems[0].el;
+    first.focus({ preventScroll: true });
+    first.scrollIntoView({ block: "center", behavior: prefersReducedMotion.matches ? "auto" : "smooth" });
+  }
+  return problems.map(p => p.msg);
+}
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -155,25 +230,26 @@ form.addEventListener("submit", async (e) => {
   }
 
   try {
-    // Verify Turnstile CAPTCHA token
-    const cfToken = turnstileToken || (typeof turnstile !== "undefined" ? turnstile.getResponse() : null);
+    // Step 3 required fields first, before the CAPTCHA and before any network call
+    const problems = validateStep3();
+    if (problems.length) {
+      showMsg(problems[0]);
+      toast("Missing field", problems[0], "bad", 3500);
+      return;
+    }
+
+    // Turnstile token (after an earlier try the widget is re-solving: give it a moment)
+    const cfToken = await freshToken(4000);
     if (!cfToken) {
       showMsg("Please complete the CAPTCHA verification.");
       toast("CAPTCHA required", "Complete the verification to continue.", "bad", 3500);
-      submitBtn.disabled = false;
-      isSubmitting = false;
       return;
     }
 
     const fd = new FormData(form);
-
-    // Validate step 3 required fields
     const goals = (fd.get("goals") || "").toString().trim();
     const budget = fd.get("budget");
     const timeline = fd.get("timeline");
-    if (!goals) { showMsg("Please describe your network goals."); submitBtn.disabled = false; isSubmitting = false; return; }
-    if (!budget) { showMsg("Please select a budget range."); submitBtn.disabled = false; isSubmitting = false; return; }
-    if (!timeline) { showMsg("Please select a timeline."); submitBtn.disabled = false; isSubmitting = false; return; }
 
     // Phone
     const phoneRaw = (fd.get("phone") || "").toString();
@@ -200,12 +276,12 @@ form.addEventListener("submit", async (e) => {
       extra_notes: (fd.get("extraNotes") || "").toString().trim() || null,
     };
 
-    // Send OTP (include Turnstile token for backend verification)
-    await sendOtp(phoneE164, cfToken);
+    // Send OTP (Turnstile token + form for backend checks); the token is used up either way
+    try { await sendOtp(phoneE164, cfToken, payload); } finally { spendToken(); }
     toast("Code sent", `Text sent to ${phoneDisplay}`, "good", 3000);
 
     // Verify + submit
-    openOtpModal(phoneE164, async (code) => {
+    openOtpModal(phoneE164, payload, async (code) => {
       await verifyOtpAndSubmit(phoneE164, code, payload);
       toast("Inquiry sent", "We'll be in touch.", "good", 2500);
       window.location.href = "/sns-inquiry-success/index.html";

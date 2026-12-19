@@ -38,7 +38,159 @@ let turnstileToken = null;
 window.onTurnstileSuccess = function(token) { turnstileToken = token; };
 window.onTurnstileExpired = function() { turnstileToken = null; };
 
+// Turnstile tokens are single-use: after a code request the widget is reset, and the next request
+// waits for the new token (the widget re-solves on its own in a second or two).
+function freshToken(timeoutMs){
+  const read = () => turnstileToken || (window.turnstile ? window.turnstile.getResponse() : null) || null;
+  return new Promise(resolve => {
+    const now = read();
+    if (now) return resolve(now);
+    const started = Date.now();
+    const t = setInterval(() => {
+      const v = read();
+      if (v || Date.now() - started >= timeoutMs) { clearInterval(t); resolve(v); }
+    }, 250);
+  });
+}
+
+function spendToken(){
+  turnstileToken = null;
+  try { if (window.turnstile) window.turnstile.reset(); } catch (_) { /* widget not loaded */ }
+}
+
 let isSubmitting = false;
+
+/* ===== Field checks (same required fields and wording as the desktop form) ===== */
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+// same rule as the server (inquiry-otp): at least two letters after the last dot
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const FAKE_PHONES = new Set([
+  "0000000000","1111111111","2222222222","3333333333","4444444444",
+  "5555555555","6666666666","7777777777","8888888888","9999999999",
+  "1234567890",
+]);
+const PHONE_MSG = "Enter a valid 10-digit US phone number.";
+const SERVICES_MSG = "Pick at least one option to continue.";
+// In page order: the first problem found is the first one on screen
+const CONTACT_FIELDS = ["contactName", "businessName", "email", "phone", "location", "companySize"];
+const DETAIL_FIELDS = [
+  ["goals", "Please describe your network goals."],
+  ["budget", "Please select a budget range."],
+  ["timeline", "Please select a timeline."],
+];
+
+function phoneDigits(raw){
+  let d = String(raw || "").replace(/\D/g, "");
+  if (d.length === 11 && d.startsWith("1")) d = d.slice(1);
+  return d;
+}
+
+function fieldLabel(el){
+  const label = el.id && document.querySelector(`label[for="${el.id}"]`);
+  // the label text without its required star or "(optional)" note
+  return label ? label.textContent.replace(/\(optional\)/i, "").replace(/\*\s*$/, "").trim() : "this field";
+}
+
+function describedBy(el){
+  return (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+}
+
+// Error written under the field (p.p-error, id "<field>-err") and linked to it with aria-describedby
+function clearFieldError(el){
+  if (!el || !el.id) return;
+  el.removeAttribute("aria-invalid");
+  const errId = `${el.id}-err`;
+  const err = document.getElementById(errId);
+  if (err) err.remove();
+  const ids = describedBy(el).filter(id => id !== errId);
+  if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
+  else el.removeAttribute("aria-describedby");
+}
+
+function setFieldError(el, msg){
+  clearFieldError(el);
+  el.setAttribute("aria-invalid", "true");
+  const err = document.createElement("p");
+  err.className = "p-error";
+  err.id = `${el.id}-err`;
+  err.textContent = msg;
+  const wrap = el.closest(".p-field");
+  const hint = wrap && wrap.querySelector(".p-hint");
+  // after the control, ahead of any hint line
+  if (hint && hint.parentNode === el.parentNode) hint.before(err);
+  else el.after(err);
+  el.setAttribute("aria-describedby", [...describedBy(el), err.id].join(" "));
+}
+
+// Services group: .is-invalid draws the red cards and the visible error line (inquiry.css, as on desktop);
+// the same words go in a screen-reader-only p-error linked to the group
+function clearGroupError(group){
+  if (!group) return;
+  group.classList.remove("is-invalid");
+  clearFieldError(group);
+}
+
+function setGroupError(group, msg){
+  clearGroupError(group);
+  group.classList.add("is-invalid");
+  const err = document.createElement("p");
+  err.className = "p-error p-sr";
+  err.id = `${group.id}-err`;
+  err.textContent = msg;
+  group.appendChild(err);
+  group.setAttribute("aria-describedby", [...describedBy(group), err.id].join(" "));
+}
+
+function focusField(el, scrollTarget){
+  el.focus({ preventScroll: true });
+  (scrollTarget || el).scrollIntoView({ block: "center", behavior: reduceMotion.matches ? "auto" : "smooth" });
+}
+
+// Checks every required field, marks each problem in place, focuses the first. Returns the problem messages.
+function validateForm(){
+  const problems = [];
+  const group = document.getElementById("helpWith");
+
+  for (const id of CONTACT_FIELDS) {
+    const el = document.getElementById(id);
+    const v = (el.value || "").trim();
+    let msg = "";
+    if (!v) msg = `Please fill in ${fieldLabel(el)}.`;
+    else if (id === "email" && !EMAIL_RE.test(v)) msg = "Enter a valid email address.";
+    else if (id === "phone") {
+      const d = phoneDigits(v);
+      // US area codes never start with 0 or 1 (the server checks the same)
+      if (d.length !== 10 || FAKE_PHONES.has(d) || !/^[2-9]/.test(d)) msg = PHONE_MSG;
+    }
+    if (msg) { setFieldError(el, msg); problems.push({ el, msg }); }
+    else clearFieldError(el);
+  }
+
+  if (group) {
+    if (!form.querySelector('input[name="help_with"]:checked')) {
+      setGroupError(group, SERVICES_MSG);
+      problems.push({ el: group.querySelector('input[name="help_with"]'), scroll: group, msg: SERVICES_MSG });
+    } else clearGroupError(group);
+  }
+
+  for (const [id, text] of DETAIL_FIELDS) {
+    const el = document.getElementById(id);
+    if (!(el.value || "").trim()) { setFieldError(el, text); problems.push({ el, msg: text }); }
+    else clearFieldError(el);
+  }
+
+  if (problems.length) focusField(problems[0].el, problems[0].scroll);
+  return problems.map(p => p.msg);
+}
+
+// A corrected field drops its error state
+function clearOnEdit(e){
+  const el = e.target;
+  if (el.name === "help_with") { clearGroupError(document.getElementById("helpWith")); return; }
+  if (el.getAttribute && el.getAttribute("aria-invalid") === "true") clearFieldError(el);
+}
+form.addEventListener("input", clearOnEdit);
+form.addEventListener("change", clearOnEdit);
 
 function showInline(text, isError = true){
   msgEl.style.display = "block";
@@ -73,7 +225,7 @@ function otpClearMsg(){
   otpMsg.classList.remove("bad","good");
 }
 
-function openOtpModal(phoneForResend, onVerify){
+function openOtpModal(phoneForResend, payload, onVerify){
   if (!otpModal || !otpCode || !otpCancel || !otpVerify || !otpResend || !otpMsg) {
     showInline("OTP UI failed to load. Refresh the page.", true);
     return;
@@ -115,7 +267,10 @@ function openOtpModal(phoneForResend, onVerify){
   otpResend.onclick = async () => {
     otpResend.disabled = true;
     try{
-      await sendOtp(phoneForResend);
+      // A new token if the widget has one ready; without one the server still allows a few resends
+      // for a number that passed the check a moment ago
+      const tok = await freshToken(8000);
+      try { await sendOtp(phoneForResend, tok, payload); } finally { if (tok) spendToken(); }
       otpShowMsg("Code resent.", false);
       toast("Code resent", "Check your phone for the new 6-digit code.", "good", 2600);
     } catch(e){
@@ -145,8 +300,9 @@ async function callOtpFunction(body){
   return data;
 }
 
-async function sendOtp(phone, captcha_token){
-  await callOtpFunction({ action: "send", phone, captcha_token });
+// The form goes with the code request, so the server turns down a bad form before any text is sent
+async function sendOtp(phone, captcha_token, payload){
+  await callOtpFunction({ action: "send", phone, captcha_token, payload });
 }
 
 async function verifyOtpAndSubmit(phone, code, payload){
@@ -162,45 +318,31 @@ form.addEventListener("submit", async (e) => {
   clearInline();
 
   try {
-    // Verify Turnstile CAPTCHA token
-    const cfToken = turnstileToken || (typeof turnstile !== "undefined" ? turnstile.getResponse() : null);
+    // Every required field first: nothing goes to the CAPTCHA or the network until the form is complete
+    const problems = validateForm();
+    if (problems.length) {
+      const summary = problems.length === 1 ? problems[0] : `Fix the ${problems.length} highlighted fields above.`;
+      showInline(summary, true);
+      toast("Not sent", summary, "bad", 3600);
+      return;
+    }
+
+    // Turnstile token (after an earlier try the widget is re-solving: give it a moment)
+    const cfToken = await freshToken(4000);
     if (!cfToken) {
       showInline("Please complete the CAPTCHA verification.", true);
       toast("CAPTCHA required", "Complete the verification to continue.", "bad", 3500);
-      submitBtn.disabled = false;
-      isSubmitting = false;
       return;
     }
 
     const fd = new FormData(form);
 
-    // Normalize / validate phone
-    const phoneRaw = (fd.get("phone") || "").toString();
-    const digits = phoneRaw.replace(/\D/g, "");
-    let d = digits;
-    if (d.length === 11 && d.startsWith("1")) d = d.slice(1);
-
-    const obviousFake = new Set([
-      "0000000000","1111111111","2222222222","3333333333","4444444444",
-      "5555555555","6666666666","7777777777","8888888888","9999999999",
-      "1234567890",
-    ]);
-
-    if (d.length !== 10 || obviousFake.has(d)) {
-      showInline("Please enter a valid US phone number (10 digits).", true);
-      toast("Not sent", "Invalid phone number.", "bad", 3200);
-      return;
-    }
-
+    // Phone (already checked above)
+    const d = phoneDigits(fd.get("phone"));
     const phoneDisplay = `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`;
     const phoneE164 = `+1${d}`;
 
     const helpWith = fd.getAll("help_with");
-    if (!helpWith.length) {
-      showInline("Please select at least one option.", true);
-      toast("Not sent", "Select at least one option.", "bad", 3200);
-      return;
-    }
 
     const payload = {
       contact_name: (fd.get("contactName") || "").toString().trim(),
@@ -217,12 +359,12 @@ form.addEventListener("submit", async (e) => {
       extra_notes: (fd.get("extraNotes") || "").toString().trim() || null,
     };
 
-    // 1) Send OTP (include Turnstile token for backend verification)
-    await sendOtp(phoneE164, cfToken);
+    // 1) Send OTP (Turnstile token + form for backend checks); the token is used up either way
+    try { await sendOtp(phoneE164, cfToken, payload); } finally { spendToken(); }
     toast("Code sent", `Text sent to ${phoneDisplay}. Enter the 6-digit code.`, "good", 2800);
 
     // 2) Verify + submit
-    openOtpModal(phoneE164, async (code) => {
+    openOtpModal(phoneE164, payload, async (code) => {
       await verifyOtpAndSubmit(phoneE164, code, payload);
       toast("Sent", "Inquiry submitted successfully.", "good", 2200);
       window.location.href = "/sns-inquiry-success/index.html";

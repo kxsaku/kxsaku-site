@@ -113,17 +113,17 @@
             <div class="p-fields">
               <div class="p-field">
                 <label class="p-label" for="contactName">Full name</label>
-                <input class="p-input" id="contactName" name="contactName" type="text" required autocomplete="name" />
+                <input class="p-input" id="contactName" maxlength="200" name="contactName" type="text" required autocomplete="name" />
               </div>
 
               <div class="p-field">
                 <label class="p-label" for="businessName">Business name</label>
-                <input class="p-input" id="businessName" name="businessName" type="text" required autocomplete="organization" />
+                <input class="p-input" id="businessName" maxlength="200" name="businessName" type="text" required autocomplete="organization" />
               </div>
 
               <div class="p-field">
                 <label class="p-label" for="email">Email</label>
-                <input class="p-input" id="email" name="email" type="email" required autocomplete="email" placeholder="you@company.com" />
+                <input class="p-input" id="email" maxlength="254" name="email" type="email" required autocomplete="email" placeholder="you@company.com" />
               </div>
 
               <div class="p-field">
@@ -134,7 +134,7 @@
 
               <div class="p-field">
                 <label class="p-label" for="location">Location</label>
-                <input class="p-input" id="location" name="location" type="text" required autocomplete="address-level2" placeholder="City, State" />
+                <input class="p-input" id="location" maxlength="200" name="location" type="text" required autocomplete="address-level2" placeholder="City, State" />
               </div>
 
               <div class="p-field">
@@ -258,7 +258,7 @@
             <div class="p-fields">
               <div class="p-field p-field--full">
                 <label class="p-label" for="goals">What should your network do?</label>
-                <textarea class="p-textarea" id="goals" name="goals" required placeholder='Example: "Support 20 staff, separate guest Wi-Fi, file storage with backups, room to grow."'></textarea>
+                <textarea class="p-textarea" id="goals" maxlength="5000" name="goals" required placeholder='Example: "Support 20 staff, separate guest Wi-Fi, file storage with backups, room to grow."'></textarea>
               </div>
 
               <div class="p-field">
@@ -286,12 +286,12 @@
 
               <div class="p-field p-field--full">
                 <label class="p-label" for="currentSetup">Current setup <span class="p-opt">(optional)</span></label>
-                <textarea class="p-textarea" id="currentSetup" name="currentSetup" placeholder="Existing gear, cabling, racks, ISP equipment, known pain points..."></textarea>
+                <textarea class="p-textarea" id="currentSetup" maxlength="5000" name="currentSetup" placeholder="Existing gear, cabling, racks, ISP equipment, known pain points..."></textarea>
               </div>
 
               <div class="p-field p-field--full">
                 <label class="p-label" for="extraNotes">Anything else <span class="p-opt">(optional)</span></label>
-                <textarea class="p-textarea" id="extraNotes" name="extraNotes" placeholder="Access restrictions, building requirements, existing quotes..."></textarea>
+                <textarea class="p-textarea" id="extraNotes" maxlength="5000" name="extraNotes" placeholder="Access restrictions, building requirements, existing quotes..."></textarea>
               </div>
             </div>
 

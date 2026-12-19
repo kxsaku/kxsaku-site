@@ -62,17 +62,17 @@
 
           <div class="p-field">
             <label class="p-label" for="contactName">Your name *</label>
-            <input id="contactName" name="contactName" type="text" class="p-input" required autocomplete="name" />
+            <input id="contactName" maxlength="200" name="contactName" type="text" class="p-input" required autocomplete="name" />
           </div>
 
           <div class="p-field">
             <label class="p-label" for="businessName">Business or organization name *</label>
-            <input id="businessName" name="businessName" type="text" class="p-input" required autocomplete="organization" />
+            <input id="businessName" maxlength="200" name="businessName" type="text" class="p-input" required autocomplete="organization" />
           </div>
 
           <div class="p-field">
             <label class="p-label" for="email">Email *</label>
-            <input id="email" name="email" type="email" class="p-input" required autocomplete="email" />
+            <input id="email" maxlength="254" name="email" type="email" class="p-input" required autocomplete="email" />
           </div>
 
           <div class="p-field">
@@ -95,7 +95,7 @@
 
           <div class="p-field">
             <label class="p-label" for="location">Office location (city, state) *</label>
-            <input id="location" name="location" type="text" class="p-input" required autocomplete="address-level2" />
+            <input id="location" maxlength="200" name="location" type="text" class="p-input" required autocomplete="address-level2" />
           </div>
 
           <div class="p-field">
@@ -112,7 +112,7 @@
 
           <h2 class="iq-sec">What you need</h2>
 
-          <fieldset class="p-fieldset p-field--full" aria-describedby="helpWithHint">
+          <fieldset class="p-fieldset p-field--full iq-choices" id="helpWith" aria-describedby="helpWithHint">
             <legend class="p-legend">What do you need help with? *</legend>
             <div class="p-choices" id="helpWithGrid">
                 <label class="p-choice">
@@ -180,7 +180,7 @@
           <div class="p-field p-field--full">
             <label class="p-label" for="currentSetup">Current situation</label>
             <textarea
-              id="currentSetup"
+              id="currentSetup" maxlength="5000"
               name="currentSetup"
               class="p-textarea"
               placeholder="Do you already have networking gear, cabling, a rack, ISP modem/router, or a server? Any pain points today?"
@@ -190,7 +190,7 @@
           <div class="p-field p-field--full">
             <label class="p-label" for="goals">What do you want your network to do? *</label>
             <textarea
-              id="goals"
+              id="goals" maxlength="5000"
               name="goals"
               class="p-textarea"
               required
@@ -224,7 +224,7 @@
           <div class="p-field p-field--full">
             <label class="p-label" for="extraNotes">Anything else I should know?</label>
             <textarea
-              id="extraNotes"
+              id="extraNotes" maxlength="5000"
               name="extraNotes"
               class="p-textarea"
               placeholder="Access restrictions, building requirements, photos of network closet/rack, existing quotes, or any constraints that matter."
