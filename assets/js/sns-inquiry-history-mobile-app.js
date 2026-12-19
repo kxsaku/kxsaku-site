@@ -29,7 +29,7 @@
 
     function showWarn(msg) {
       warn.style.display = "block";
-      warn.textContent = msg;
+      warn.textContent = "Error: " + msg;
     }
 
     function fmtDate(iso) {
@@ -111,7 +111,10 @@
         const tdWO = document.createElement("td");
         tdWO.setAttribute("data-label", "Work order");
         tdWO.className = "p-table__primary";
-        tdWO.textContent = r.work_order || "—";
+        const wo = document.createElement("span");   // slashed zeros for the number
+        wo.className = "p-code";
+        wo.textContent = r.work_order || "—";
+        tdWO.appendChild(wo);
 
         const tdSvc = document.createElement("td");
         tdSvc.setAttribute("data-label", "Services");

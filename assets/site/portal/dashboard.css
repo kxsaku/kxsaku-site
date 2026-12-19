@@ -26,7 +26,7 @@
 #subState > div{ display:inline; }
 
 /* ---------- most recent inquiry ---------- */
-.dash-inq__box{ padding:.35rem clamp(1rem, 2vw, 1.35rem) .75rem; }
+.dash-inq__box{ padding:.35rem var(--p-inset) .75rem; }
 .dash-inq__skel{ padding:.75rem 0 .4rem; }
 .dash-kv dt{ font-size:.88rem; }
 .dash-empty{ justify-items:start; text-align:left; gap:.75rem; padding:.9rem 0 .65rem; }
@@ -34,21 +34,21 @@
 
 /* ---------- messages ---------- */
 .dash-chat{ display:flex; flex-direction:column; overflow:hidden;
-  height:clamp(34rem, calc(100dvh - var(--p-top-h) - 12rem), 52rem); }
-@media (max-width:1100px){ .dash-chat{ height:clamp(32rem, 75dvh, 44rem); } }
+  height:clamp(34rem, calc(100vh - var(--p-top-h) - 12rem), 52rem); height:clamp(34rem, calc(100svh - var(--p-top-h) - 12rem), 52rem); }   /* svh: no jump while a phone's toolbar shows and hides */
+@media (max-width:1100px){ .dash-chat{ height:clamp(32rem, 75vh, 44rem); height:clamp(32rem, 75svh, 44rem); } }
 .dash-chat__meta{ display:flex; flex-wrap:wrap; align-items:center; gap:.25rem 1rem; margin-top:.3rem; font-size:.86rem; color:var(--ink-2); }
 .dash-chat__state:empty{ display:none; }
 .dash-chat__tag{ display:inline-flex; align-items:center; gap:.4rem; }
 .chatDot{ width:.55rem; height:.55rem; border-radius:50%; border:1.5px solid currentColor; flex-shrink:0; }
-.chatDot.on{ background:#2c8a4c; border-color:#2c8a4c; }
+.chatDot.on{ background:var(--green); border-color:var(--green); }
 .chatDot.new{ background:var(--orange); border-color:var(--orange-dark); }
 .dash-chat__tag:has(.chatDot.new){ color:var(--ink); font-weight:700; }
 
 .chatWrap{ position:relative; flex:1; min-height:0; display:flex; flex-direction:column; }
-.dash-chat__search{ padding:.75rem clamp(.9rem, 2vw, 1.2rem); border-bottom:1px solid var(--rule); background:var(--p-paper-2); }
+.dash-chat__search{ padding:.75rem var(--p-inset); border-bottom:1px solid var(--rule); background:var(--p-paper-2); }
 .dash-chat__search .p-input{ max-width:26rem; }
 .chatBody{ background:var(--plate); }
-.chatBody:focus-visible{ outline-offset:-3px; }
+html.p-portal .dash .chatBody:focus-visible{ outline-offset:-3px; }   /* inside the log, so the panel does not cut the ring off */
 .dash-chat__empty{ margin:auto; padding:2rem 1rem; max-width:36ch; text-align:center; color:var(--ink-2); }
 
 /* messages the script builds (.chatMsg also carries .p-msg classes) */
@@ -68,15 +68,15 @@
 .chatJump{ order:999; position:sticky; bottom:.6rem; align-self:center; height:0; margin-top:-.65rem; display:flex; align-items:flex-end; z-index:2;
   opacity:0; visibility:hidden; transition:opacity var(--p-fast), visibility 0s linear var(--p-fast); }
 .chatJump.on{ opacity:1; visibility:visible; transition:opacity var(--p-fast); }
-.chatJump .p-btn{ background:var(--black); color:var(--plate); border-color:var(--black); box-shadow:0 8px 18px -8px rgba(0,0,0,.6); }
-@media (hover:hover){ .chatJump .p-btn:hover{ background:#000; border-color:#000; } }
+.chatJump .p-btn{ background:var(--black); color:var(--plate); border-color:var(--black); box-shadow:0 8px 18px -8px rgba(13,11,8,.6); }
+@media (hover:hover){ .chatJump .p-btn:hover{ background:#0d0b08; border-color:#0d0b08; } }
 
 .dash-chat__typing{ padding-top:.4rem; background:var(--plate); }
 .p-composer .p-btn{ align-self:end; }
 .chatAttachTray{ background:var(--plate); }
 .chatChipName{ max-width:15rem; }
 .p-attach__x svg{ width:1rem; height:1rem; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
-.dash-chat__foot{ display:grid; gap:.3rem; padding:.55rem clamp(.9rem, 2vw, 1.2rem) .75rem; border-top:1px solid var(--rule); background:var(--p-paper-3); }
+.dash-chat__foot{ display:grid; gap:.3rem; padding:.55rem var(--p-inset) .75rem; border-top:1px solid var(--rule); background:var(--p-paper-3); }
 .dash-chat__foot .p-hint{ font-size:.82rem; }
 .dash-chat__hint{ color:var(--ink); font-weight:700; }
 .dash-chat__hint:empty{ display:none; }

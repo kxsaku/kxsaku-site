@@ -173,9 +173,9 @@
         const percent = Math.min(100, (score / 5) * 100);
         meterFill.style.width = percent + "%";
 
-        let color = "#b3311d";   /* redesign: portal red / amber / green on paper */
+        let color = "var(--p-red)";   /* portal red / amber / green on paper (tokens; the amber has no token of its own) */
         let label = "Weak";
-        if (score >= 4) { color = "#2c8a4c"; label = "Strong"; }
+        if (score >= 4) { color = "var(--green)"; label = "Strong"; }
         else if (score >= 3) { color = "#8f6a00"; label = "Fine"; }
 
         meterFill.style.background = color;

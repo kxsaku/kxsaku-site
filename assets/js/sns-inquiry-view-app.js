@@ -115,7 +115,7 @@
 
       setText("createdAt", fmtDate(data.created_at));
       setText("status", data.status || "assigned");
-      setText("priority", data.priority_flag || "none");
+      setText("priority", ({ red: "High", yellow: "Medium", green: "Low" })[data.priority_flag] || "None");   // priority in words; the stored value is unchanged
 
       setText("contactName", data.contact_name);
       setText("businessName", data.business_name);

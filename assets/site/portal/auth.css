@@ -3,7 +3,7 @@
    the page scripts write themselves (#msg, the password meter) live here. */
 
 /* ---------- client login ---------- */
-.au-auth{ min-height:min(calc(100dvh - 4.25rem), 52rem); padding-block:clamp(2rem, 6vw, 4.5rem); }
+.au-auth{ min-height:min(calc(100vh - 4.25rem), 52rem); min-height:min(calc(100svh - 4.25rem), 52rem); padding-block:clamp(2rem, 6vw, 4.5rem); }
 .au-auth__inner{ width:min(27rem, 100%); display:grid; gap:1.1rem; }
 .au-auth .au-card{ width:100%; }
 .au-foot{ margin-top:.25rem; }
@@ -47,11 +47,11 @@
 /* ---------- inline message (#msg): hidden until the script sets style.display.
    Login writes only text (always a problem); the invite scripts add .err / .ok. ---------- */
 .msg{
-  display:none; padding:.75rem .95rem; border-radius:3px; border:1px solid #e0a095;
-  background:#fae3de; color:var(--paper-ink); font-size:.95rem; font-weight:600; line-height:1.45;
+  display:none; padding:.75rem .95rem; border-radius:3px; border:1px solid var(--p-err-line);
+  background:var(--p-err-bg); color:var(--paper-ink); font-size:.95rem; font-weight:600; line-height:1.45;
 }
 .msg:not(.ok)::before{ content:"Error: "; font-weight:800; }
-.msg.ok{ background:#e3f1e7; border-color:#86bf98; }
+.msg.ok{ background:var(--p-ok-bg); border-color:var(--p-ok-line); }
 .msg:empty{ display:none !important; }
 
 /* ---------- touch screens: 44px hit areas for the page's own links (portal.css covers the shared header and footer) ---------- */

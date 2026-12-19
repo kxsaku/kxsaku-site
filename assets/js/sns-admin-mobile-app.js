@@ -38,14 +38,14 @@ async function callEdge(fnName, payload = {}) {
 inviteBtn?.addEventListener("click", async () => {
   inviteMsg.textContent = "";
   const email = (inviteEmailEl.value || "").trim().toLowerCase();
-  if (!email) return (inviteMsg.textContent = "Enter an email.");
+  if (!email) return (inviteMsg.textContent = "Error: Enter an email.");
 
   inviteBtn.disabled = true;
   try {
     await callEdge("admin-invite", { email });
     inviteMsg.textContent = `Invite sent to ${email}`;
   } catch (e) {
-    inviteMsg.textContent = e?.message || String(e);
+    inviteMsg.textContent = "Error: " + (e?.message || String(e));
   } finally {
     inviteBtn.disabled = false;
   }
@@ -137,8 +137,8 @@ function applySearchAndRender(){
     <tr data-rowid="${sanitize(r.id)}">
       <td class="p-check-cell" data-label="Select"><label class="adm-check"><input type="checkbox" data-id="${sanitize(r.id)}" aria-label="Select ${sanitize(fmtWO(r.work_order) || "inquiry")}"></label></td>
       <td data-label="Date" class="adm-date">${sanitize(fmtDate(r.created_at))}</td>
-      <td data-label="Work order" class="p-table__primary p-nowrap">${sanitize(fmtWO(r.work_order))}</td>
-      <td data-label="Priority"><span class="p-flag ${flagClass(r.priority_flag)}">${sanitize(titleCase(r.priority_flag || "none"))}</span></td>
+      <td data-label="Work order" class="p-table__primary p-nowrap"><span class="p-code">${sanitize(fmtWO(r.work_order))}</span></td>
+      <td data-label="Priority"><span class="p-flag ${flagClass(r.priority_flag)}">${sanitize(priorityLabel(r.priority_flag))}</span></td>
       <td data-label="Status" class="status ${statusClass(r.status)}"><span class="p-chip ${statusChip(r.status)}">${sanitize(titleCase(r.status || "assigned"))}</span></td>
       <td data-label="Contact">${sanitize(r.contact_name || "")}</td>
       <td data-label="Business">${sanitize(r.business_name || "")}</td>
@@ -246,6 +246,11 @@ function statusChip(v) {
   if (v === "completed") return "p-chip--ok";
   if (!v || v === "assigned") return "p-chip--info";
   return "p-chip--muted";
+}
+
+// priority in words: the stored values stay red / yellow / green / none, only the label changes
+function priorityLabel(v) {
+  return ({ red: "High", yellow: "Medium", green: "Low" })[v] || "None";
 }
 
 function titleCase(v) {
@@ -457,7 +462,7 @@ document.addEventListener("mouseover", (e) => {
     <p class="adm-ql__title">Quick look</p>
     <dl class="adm-ql__list">
       <div><dt>Date</dt><dd>${sanitize(date)}</dd></div>
-      <div><dt>Work order</dt><dd>${sanitize(workOrder)}</dd></div>
+      <div><dt>Work order</dt><dd><span class="p-code">${sanitize(workOrder)}</span></dd></div>
       <div><dt>Status</dt><dd>${sanitize(status)}</dd></div>
       <div><dt>Priority</dt><dd>${sanitize(priority)}</dd></div>
       <div><dt>Contact</dt><dd>${sanitize(contact)}</dd></div>

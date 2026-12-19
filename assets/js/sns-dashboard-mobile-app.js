@@ -68,7 +68,7 @@ async function loadInquiry(email){
     .limit(1);
 
   if (error) {
-    inqStatus.textContent = "Could not load inquiry.";
+    inqStatus.textContent = "Error: could not load inquiry.";
     inqBox.innerHTML = "";
     return;
   }
@@ -119,7 +119,7 @@ async function loadSubscription(userId) {
     console.error("get-billing-status failed:", e);
 
     // Safe UI fallback
-    subState.innerHTML = `<div>Subscription unavailable.</div>`;
+    subState.innerHTML = `<div>Error: subscription unavailable.</div>`;
     elSubStatus.textContent = "Unknown";
     elPayStatus.textContent = "—";
     elPaidAmount.textContent = "—";
@@ -199,7 +199,7 @@ subscribeBtn.addEventListener("click", async () => {
     if (!j.url) throw new Error("No checkout URL returned.");
     window.location.href = j.url;
   } catch (e) {
-    alert(e.message || String(e));
+    alert("Error: " + (e.message || String(e)));
     subscribeBtn.disabled = false;
   }
 });
@@ -211,7 +211,7 @@ manageBtn.addEventListener("click", async () => {
     if (!j.url) throw new Error("No portal URL returned.");
     window.location.href = j.url;
   } catch (e) {
-    alert(e.message || String(e));
+    alert("Error: " + (e.message || String(e)));
     manageBtn.disabled = false;
   }
 });
@@ -276,7 +276,7 @@ if (user) {
     console.error("loadSubscription failed:", e);
 
     // Hard-fail UI so it doesn't sit on Loading forever
-    subState.innerHTML = `<div>Subscription unavailable.</div>`;
+    subState.innerHTML = `<div>Error: subscription unavailable.</div>`;
     elSubStatus.textContent = "Unknown";
     elPayStatus.textContent = "—";
     elPaidAmount.textContent = "—";

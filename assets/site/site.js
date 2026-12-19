@@ -98,13 +98,17 @@
   try { var t0s = +sessionStorage.getItem("sns-t0"); if (t0s && flowT0 - t0s < 6 * 3600e3) flowT0 = t0s; else sessionStorage.setItem("sns-t0", String(flowT0)); } catch (e) {}
   function flowTime() { return (Date.now() - flowT0) / 1000 + 40; }
   var flows = [];          // {draw(t), live()} drawn together on one clock
+  // Quality ladder (R3: never fewer than 24 frames a second). A device that can't keep up gets a softer
+  // field (fewer shader pixels), never fewer frames. Q scales the ground's pixel budget; the clock below moves qi.
+  var Q = [1, .72, .52, .38, .28], qi = 0, groundResize = null, headResize = [];
 
   // the page ground
   (function () {
     var cv = document.createElement("canvas");
     cv.className = "ground"; cv.setAttribute("aria-hidden", "true");
     document.body.insertBefore(cv, document.body.firstChild);
-    var f = Flow.make(cv, { colors: ["#111213", "#191b1c", "#272a2c", "#3b3f42"], scale: 1.6, grain: 0, lift: .4, speed: 2, seed: 0, ridge: .055 });
+    // the board greys (warm hue at almost no chroma, the same family as the paper and ink)
+    var f = Flow.make(cv, { colors: ["#131211", "#1b1a19", "#2a2928", "#3f3e3d"], scale: 1.6, grain: 0, lift: .4, speed: 2, seed: 0, ridge: .055 });
     if (!f) { cv.remove(); return; }
     var lost = false;
     cv.addEventListener("webglcontextlost", function () { lost = true; cv.remove(); });
@@ -116,20 +120,25 @@
     window.addEventListener("pagehide", function () { try { sessionStorage.setItem("sns-sy", String(sT)); } catch (e) {} });
     function size() {
       var w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
-      // a soft field: about one shader pixel per 1.5 screen pixels is plenty; the grain sits on top at full resolution
-      var k = Math.min(1, Math.sqrt((portal ? 420000 : 900000) / (w * h)));   // the portal stays open for long: lighter
+      // a soft field: about one shader pixel per 1.5 screen pixels is plenty; the grain sits on top at full resolution.
+      // The portal stays open for long, so it is lighter: a smaller pixel budget (the same frame rate). Q[qi] lowers it further on slow devices.
+      var k = Math.min(1, Math.sqrt((portal ? 420000 : 900000) * Q[qi] / (w * h)));
       var cw = Math.max(2, Math.round(w * k)), ch = Math.max(2, Math.round(h * k));
       if (cv.width !== cw) cv.width = cw;
       if (cv.height !== ch) cv.height = ch;
     }
     size();
+    groundResize = function () { if (!lost) size(); };
     window.addEventListener("resize", function () { size(); f.draw(flowTime(), sY); });
     var forced = window.matchMedia("(forced-colors: active)");
+    var lt = 0;
     flows.push({
       draw: function (t) {
         var y = window.scrollY || 0, dy = y - lastY; lastY = y;
         if (Math.abs(dy) < window.innerHeight * 1.5) sT += dy * 0.00018;   // a jump (anchor, restored scroll) doesn't drag it
-        sY += (sT - sY) * 0.08; f.draw(t, sY);
+        // follow by time, not per drawn frame: 0.08 per frame at 30 fps, whatever the frame rate
+        var dt = lt ? Math.min(.25, Math.max(0, t - lt)) : 1 / 30; lt = t;
+        sY += (sT - sY) * (1 - Math.pow(0.92, dt * 30)); f.draw(t, sY);
       },
       live: function () { return !lost && !forced.matches; }
     });
@@ -150,7 +159,8 @@
     var vis = true;
     function layout() {
       if (lost) return;
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // the mask is the letter edges, so it stays sharp; only at the very last quality step does it drop to 1x
+      var dpr = qi === Q.length - 1 ? 1 : Math.min(window.devicePixelRatio || 1, 2);
       var cs = getComputedStyle(span), fs = parseFloat(cs.fontSize), pad = Math.ceil(fs * 0.35);
       var hr = h1.getBoundingClientRect();
       var W = Math.ceil(hr.width + pad * 2), H = Math.ceil(hr.height + pad * 2);
@@ -189,16 +199,41 @@
       if (mq.addEventListener) mq.addEventListener("change", function once() { mq.removeEventListener("change", once); layout(); watchDpr(); });
     })();
     if (window.IntersectionObserver) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; }).observe(h1);
+    headResize.push(layout);
     flows.push({ draw: function (t) { f.draw(t); }, live: function () { return vis && !lost; } });
   });
 
-  // one clock for both; about 30 frames a second is smooth for something this slow. Still for reduced motion.
+  // one clock for both, on every page: about 30 frames a second (25-33 on 50-165 Hz screens), never fewer than 24.
+  // GAP leaves 4 ms of slack so one late vsync doesn't turn a frame into a 50 ms gap. If the gaps between drawn frames
+  // stay longer than 1/24 s, the ground (and at the last step the headline) is drawn with fewer pixels: a softer field,
+  // not fewer frames. After about 10 s of steady frames it tries one step sharper; once it has had to step back down,
+  // it stays there for the rest of the visit (no back and forth). Still for reduced motion.
   if (!reduce && flows.length) {
-    var lastF = 0;
+    var GAP = 1000 / 30 - 4, FLOOR = 1000 / 24;
+    var lastF = 0, startF = 0, slow = 0, good = 0, raised = false, settled = false;
+    var setQ = function (n) {
+      qi = n; slow = good = 0;
+      if (groundResize) groundResize();
+      if (n === Q.length - 1 || n === Q.length - 2) headResize.forEach(function (fn) { fn(); });   // into or out of the last step
+    };
+    document.addEventListener("visibilitychange", function () { lastF = 0; });   // back from another tab: not a slow frame
     (function tick(ts) {
       requestAnimationFrame(tick);
-      if (document.hidden || ts - lastF < (portal ? 62 : 31)) return;
+      if (document.hidden) { lastF = 0; return; }
+      if (lastF && ts - lastF < GAP) return;
+      var gap = lastF ? ts - lastF : 0;
+      if (!startF) startF = ts;
       lastF = ts;
+      // judge only real frame gaps: not the first 2 s of a page (loading), not a tab switch or a one-off stall
+      if (gap && gap < 1500 && ts - startF > 2000) {
+        if (gap > FLOOR) {
+          good = 0;
+          if (++slow >= 4 && qi < Q.length - 1) { if (raised) settled = true; setQ(qi + 1); }
+        } else {
+          slow = 0;
+          if (qi > 0 && !settled && ++good >= 300) { raised = true; setQ(qi - 1); }
+        }
+      }
       var t = flowTime();
       flows.forEach(function (fl) { if (fl.live()) fl.draw(t); });
     })(0);
@@ -498,8 +533,8 @@
       '<linearGradient id="sw-shield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9c4b9"/><stop offset="1" stop-color="#8d887f"/></linearGradient>' +
       '<linearGradient id="sw-plug" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1ede4"/><stop offset="1" stop-color="#c8c2b6"/></linearGradient>' +
       '<pattern id="sw-brush" width="4" height="3" patternUnits="userSpaceOnUse"><path d="M0 .5h4" stroke="rgba(255,255,255,.025)" stroke-width="1"/></pattern>' +
-      '<filter id="sw-shadow" x="-10%" y="-30%" width="120%" height="180%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#2b1e10" flood-opacity=".35"/></filter>' +
-      '<filter id="tile-shadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#2b1e10" flood-opacity=".14"/></filter>' +
+      '<filter id="sw-shadow" x="-10%" y="-30%" width="120%" height="180%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#291f0f" flood-opacity=".35"/></filter>' +
+      '<filter id="tile-shadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#291f0f" flood-opacity=".14"/></filter>' +
       '<filter id="led-glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
 
     // line icons on a 48 box
@@ -575,7 +610,7 @@
           var lk = el("rect", { x: px + 3, y: ly, width: 6, height: 3.4, rx: .8, fill: plugged[n] ? "#4fd17a" : "#1d2a20" }, g);
           var ac = el("rect", { x: px + 23, y: ly, width: 6, height: 3.4, rx: .8, fill: "#e9a32b", opacity: plugged[n] ? .25 : 0 }, g);
           if (plugged[n]) { lk.setAttribute("filter", "url(#led-glow)"); portLed[n] = ac; ledAct.push(ac); }
-          var pn = el("text", { x: px + 16, y: r ? 96 : 11, class: "sw-silk", "text-anchor": "middle" }, g);
+          var pn = el("text", { x: px + 16, y: r ? 96 : 11, class: "sw-silk code", "text-anchor": "middle" }, g);
           pn.textContent = n + 1;
           if (r === 1) pn.setAttribute("y", 97);
         }
@@ -593,7 +628,7 @@
         el("rect", { x: sx, y: 30, width: 26, height: 18, rx: 1, fill: "url(#sw-shield)" }, g);
         el("rect", { x: sx + 3, y: 33, width: 20, height: 12, fill: "#0b0a09" }, g);
         el("rect", { x: sx + 10, y: 52, width: 6, height: 3.4, rx: .8, fill: i ? "#1d2a20" : "#4fd17a", filter: i ? null : "url(#led-glow)" }, g);
-        var st = el("text", { x: sx + 13, y: 25, class: "sw-silk", "text-anchor": "middle" }, g); st.textContent = "SFP " + (17 + i);
+        var st = el("text", { x: sx + 13, y: 25, class: "sw-silk code", "text-anchor": "middle" }, g); st.textContent = "SFP " + (17 + i);
       });
     }
     function tile(x, y, w, h, d, k, small) {
@@ -613,7 +648,10 @@
       var t = el("text", { x: small ? x + w / 2 : x + 52, y: small ? y + 52 : y + h / 2 - 3, class: small ? "lbl sm b" : "lbl b", "text-anchor": small ? "middle" : "start" }, g);
       t.textContent = small ? ln.t.replace(" network", "") : ln.t;
       var s = el("text", { x: small ? x + w / 2 : x + 52, y: small ? y + 67 : y + h / 2 + 15, class: "sub", "text-anchor": small ? "middle" : "start" }, g);
-      s.textContent = small ? ln.s.replace(", internet only", "") : ln.s;
+      // the VLAN id is code-like (slashed zero); the words after it stay in the body face
+      var txt = small ? ln.s.replace(", internet only", "") : ln.s, mv = /^(VLAN \d+)(.*)$/.exec(txt);
+      if (mv) { el("tspan", { class: "code" }, s).textContent = mv[1]; if (mv[2]) s.appendChild(document.createTextNode(mv[2])); }
+      else s.textContent = txt;
     }
 
     var ins = [], outs = [], blockAt;
@@ -867,7 +905,10 @@
         rows.forEach(function (r, k) {
           r.y += ((38 + k * 31) - r.y) * 0.12;
           r.g.setAttribute("transform", "translate(0 " + r.y.toFixed(1) + ")");
-          r.g.setAttribute("opacity", Math.min(1, (ts - r.born) / 300).toFixed(2));
+          // the new row comes in on top of the last one: it stays hidden until that row has slid out of its slot
+          var clear = (k === 0 && rows[1]) ? rows[1].y - 38 >= 26 : true;
+          if (r.shown == null && clear) r.shown = ts;
+          r.g.setAttribute("opacity", (r.shown == null ? 0 : Math.min(1, (ts - r.shown) / 300)).toFixed(2));
           if (!r.done && ts - r.born > 1900 + (k * 120)) { r.done = true; r.chip.setAttribute("fill", "#4fd17a"); r.ct.textContent = "Done"; closed++; num1.textContent = closed; }
         });
         while (rows.length > 5) rows.pop().g.remove();
@@ -1000,11 +1041,12 @@
   var svg = bundleSvg;
   if (!svg) return;
   var NS = "http://www.w3.org/2000/svg";
+  // colours mirror the site.css tokens (--cat6, --cat6-dark, --yellow, --orange, --orange-dark, --orange-hi, --green, --green-dark)
   var cables = [
     { c: "#1f5bd0", d: "#163f93", h: "#5b8be6" },
     { c: "#1f5bd0", d: "#163f93", h: "#5b8be6" },
     { c: "#f1bf2a", d: "#b88a0c", h: "#f8d76e" },
-    { c: "#e46c17", d: "#a94a0a", h: "#f5944d" },
+    { c: "#e46c17", d: "#a94a0a", h: "#f89157" },
     { c: "#2c8a4c", d: "#1c5e32", h: "#55ad72" },
     { c: "#fbfaf6", d: "#9a8f7e", h: "#ffffff" }
   ];
@@ -1057,7 +1099,7 @@
   if (linkPaths.length === 3) {
     linkPaths[0].setAttribute("stroke", "#a94a0a");
     linkPaths[1].setAttribute("stroke", "#e46c17");
-    linkPaths[2].setAttribute("stroke", "#f5944d");
+    linkPaths[2].setAttribute("stroke", "#f89157");
   }
   var state = { t: reduce ? 1 : 0, target: 0, end: null,
     pos: cables.map(function () { return 0; }), vel: cables.map(function () { return 0; }),

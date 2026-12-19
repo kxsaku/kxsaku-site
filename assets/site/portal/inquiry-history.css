@@ -3,7 +3,7 @@
    history scripts drive (#warn, #empty and the rows they build) live here. */
 
 /* the phone page's signed-in line sits on the board like a subtitle (same colour as portal.css .p-head .p-sub) */
-.hist .p-head .hist-who{ color:#cfc8bb; }
+.hist .p-head .hist-who{ color:var(--board-sub); }
 
 /* ---------- the list panel ----------
    The script never says "loading" itself: the line shows until rows, the empty state or a warning appear.
@@ -13,7 +13,7 @@
 .hist-panel:has(#empty[style*="block"]) .hist-loading,
 .hist-panel:has(#warn[style*="block"]) .hist-loading{ display:none; }
 .hist-panel:not(:has(#rows > tr)) .p-table-wrap{ display:none; }
-.hist-warn{ margin:clamp(1rem, 2vw, 1.35rem); }
+.hist-warn{ margin:var(--p-inset); }
 
 .hist-col-date{ width:13rem; }
 .hist-col-wo{ width:10rem; }

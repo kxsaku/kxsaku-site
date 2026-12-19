@@ -6,17 +6,17 @@
 /* ---------- layout ---------- */
 .adm-stack{ display:grid; gap:clamp(.9rem, 2vw, 1.35rem); }
 .adm-backlink{ display:inline-flex; align-items:center; gap:.4rem; min-height:var(--p-ctl); margin:-.35rem 0 .35rem; font-weight:700; font-size:.95rem; color:var(--ink-2); text-decoration:none; }
-.adm-backlink svg{ width:1.1rem; height:1.1rem; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.adm-backlink svg{ width:1.1rem; height:1.1rem; margin-left:-.35rem; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .adm-backlink:hover{ color:var(--ink); text-decoration:underline; text-decoration-color:var(--cat6); }
 /* phone pages: who is signed in sits under the title */
 .adm-who{ overflow-wrap:anywhere; }
 
 /* ---------- inline messages written by the scripts (shown with style.display; empty = hidden) ---------- */
-.adm-err,.adm-ok{ margin:.85rem clamp(1rem, 2vw, 1.35rem) 0; }
+.adm-err,.adm-ok{ margin:.85rem var(--p-inset) 0; }
 .adm-err::before{ content:"Error: "; font-weight:800; }
 .adm-ok::before{ content:"Done: "; font-weight:800; }
 .p-auth__body .adm-err,.iv-notes .adm-err,.iv-notes .adm-ok{ margin:0; }
-.adm-meta{ padding:.75rem clamp(1rem, 2vw, 1.35rem); border-top:1px solid var(--rule); font-variant-numeric:tabular-nums; }
+.adm-meta{ padding:.75rem var(--p-inset); border-top:1px solid var(--rule); font-variant-numeric:tabular-nums; }
 .adm-meta:empty{ display:none; }
 
 /* ---------- invite ---------- */
@@ -44,7 +44,7 @@
 .adm-table .p-actions .p-btn + .p-btn{ margin-left:.3rem; }
 .adm-check{ display:inline-grid; place-items:center; width:2rem; height:2rem; margin:-.4rem; cursor:pointer; }
 .adm-check input{ margin:0 !important; cursor:pointer; }
-.adm-table tbody tr:has(input[data-id]:checked){ background:#e9effb; }
+.adm-table tbody tr:has(input[data-id]:checked){ background:var(--p-info-bg); }
 .adm-table tbody tr.adm-empty-row:hover,.adm-table tbody tr.adm-loading:hover{ background:transparent; }
 .adm-table tbody tr.adm-empty-row td,.adm-table tbody tr.adm-loading td{ padding:0; }
 .adm-eye svg{ width:1.15rem; height:1.15rem; }
@@ -63,13 +63,13 @@
 @media (min-width:701px) and (max-width:960px){
   /* the column heads go, but the select-all box stays: it is the only one on this page */
   .adm-table thead{ display:block; }
-  .adm-table thead tr{ display:flex; align-items:center; padding:.5rem 1.1rem; background:var(--p-paper-3); border-bottom:1.5px solid var(--paper-ink); }
+  .adm-table thead tr{ display:flex; align-items:center; padding:.5rem var(--p-inset); background:var(--p-paper-3); border-bottom:1.5px solid var(--paper-ink); }
   .adm-table thead th:not(.p-check-cell){ display:none; }
   .adm-table thead th.p-check-cell{ position:static; display:flex; align-items:center; gap:.6rem; width:auto; padding:0; border:0; background:transparent; }
   .adm-table thead .adm-check{ display:inline-flex; align-items:center; gap:.6rem; width:auto; height:auto; min-height:2.25rem; margin:0; }
   .adm-table thead .adm-check::after{ content:"Select all"; font-weight:700; font-size:.92rem; color:var(--ink); }
   .adm-table,.adm-table tbody,.adm-table tr,.adm-table td{ display:block; width:100%; }
-  .adm-table tr{ padding:.75rem 1.1rem; border-bottom:1px solid var(--rule); }
+  .adm-table tr{ padding:.75rem var(--p-inset); border-bottom:1px solid var(--rule); }
   .adm-table td{ display:grid; grid-template-columns:minmax(7rem, 24%) minmax(0, 1fr); gap:.75rem; padding:.3rem 0; border:0; }
   .adm-table td[data-label]::before{ content:attr(data-label); font-size:.82rem; font-weight:700; color:var(--ink-2); }
   .adm-table td[data-label] > *{ grid-column:2; justify-self:start; }
@@ -105,12 +105,12 @@
 .adm-ql{
   position:fixed; z-index:95; display:none; pointer-events:none; max-width:min(26rem, calc(100vw - 2rem));
   padding:.8rem 1rem .9rem; border-radius:var(--p-radius); background:var(--black); color:var(--plate);
-  border:1px solid rgba(233,228,218,.18); box-shadow:0 18px 36px -14px rgba(0,0,0,.75);
+  border:1px solid rgba(233,228,218,.18); box-shadow:0 18px 36px -14px rgba(13,11,8,.75);
 }
-.adm-ql__title{ margin:0 0 .45rem; font-size:.82rem; font-weight:800; color:#c9c1b2; }
+.adm-ql__title{ margin:0 0 .45rem; font-size:.82rem; font-weight:800; color:#c9c1b3; }
 .adm-ql__list{ display:grid; gap:.2rem; margin:0; font-size:.9rem; line-height:1.4; }
 .adm-ql__list > div{ display:grid; grid-template-columns:6.5rem minmax(0, 1fr); gap:.75rem; }
-.adm-ql__list dt{ color:#c9c1b2; }
+.adm-ql__list dt{ color:#c9c1b3; }
 .adm-ql__list dd{ margin:0; overflow-wrap:anywhere; }
 
 /* ---------- client list ---------- */
@@ -127,7 +127,7 @@
 /* phone: filter buttons wrap; the details sheet uses label-and-value rows */
 .cl-chips{ display:flex; flex-wrap:wrap; gap:.45rem; }
 .cl-kv-rows > div{ grid-template-columns:minmax(6.5rem, 34%) minmax(0, 1fr); }
-.cl-list{ display:grid; gap:.7rem; padding:1rem clamp(1rem, 2vw, 1.35rem); }
+.cl-list{ display:grid; gap:.7rem; padding:1rem var(--p-inset); }
 .cl-list:empty{ display:none; }
 .cl-card{ display:grid; gap:.65rem; }
 .cl-card__top{ display:flex; align-items:flex-start; justify-content:space-between; gap:.75rem; }
@@ -136,7 +136,7 @@
 .cl-card__actions{ display:flex; gap:.5rem; }
 .cl-card__actions .p-btn{ flex:1; }
 .cl-sheet-sub{ display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .6rem; margin:.3rem 0 0; font-size:.92rem; color:var(--ink-2); }
-.cl-meta-row{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; padding:.85rem clamp(1rem, 2vw, 1.35rem); border-top:1px solid var(--rule); }
+.cl-meta-row{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; padding:.85rem var(--p-inset); border-top:1px solid var(--rule); }
 /* detail list inside the modal / sheet */
 .cl .p-modal__card--wide{ --p-modal-w:54rem; }
 .cl-kv{ grid-template-columns:repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); gap:.5rem; }
@@ -172,6 +172,11 @@ body:not(:has(#loginOverlay[style*="flex"])) .iv #err[style*="none"] + #content[
 }
 .iv-actions .p-toolgroup{ width:100%; }
 .iv-actions .p-toolbar{ border-bottom:0; flex-direction:column; align-items:stretch; gap:1rem; }
+/* status, priority and manage buttons: every row shares one set of columns, so the rows stack on the same edges
+   and end on the panel's (or the search box's) right edge; the widest labels take two columns */
+:is(.iv-actions, .adm--m .adm-toolbar) .p-toolgroup__row{ display:grid; grid-template-columns:repeat(auto-fill, minmax(6.5rem, 1fr)); }
+.adm--m .adm-toolbar .p-toolgroup{ flex:1 1 100%; min-width:0; }
+:is(.iv-actions, .adm--m .adm-toolbar) :is(#deleteSelectedBtn, #resetWorkOrdersBtn, #deleteBtn){ grid-column:span 2; }
 .iv-notes .p-textarea{ min-height:10rem; }
 .iv-notes__foot{ display:flex; justify-content:flex-end; }
 /* errors from loading the page sit on the board, above the panels */

@@ -6,6 +6,9 @@
    Prefix: cc-. Body classes: .cc (both), .cc--desk (desktop page), .cc--m (phone page). */
 
 .cc{ --cc-h:max(32rem, calc(100dvh - var(--p-top-h) - 14rem)); }
+/* the stable small viewport, so the chat doesn't grow and shrink as a phone's toolbar shows and hides
+   (a custom property can't fall back line by line, hence @supports) */
+@supports (height:100svh){ .cc{ --cc-h:max(32rem, calc(100svh - var(--p-top-h) - 14rem)); } }
 
 /* ---------- header and drawer: shared parts are in portal.css (.p-top--nav-keep, .p-top--wide, .p-drawer__label) ---------- */
 .cc-drawer__who{ margin:0; font-size:.88rem; color:var(--ink-2); overflow-wrap:anywhere; }
@@ -60,7 +63,7 @@ body:not([data-mode="chat"]) .cc-convo__search{ display:none; }
 #menu:not(.on){ display:none; }
 .cc-menu{ min-width:13.5rem; }
 .cc-menu button:disabled{ opacity:.45; cursor:not-allowed; background:transparent; }
-.cc-err{ display:none; flex-basis:100%; margin:0; padding:.55rem .75rem; border:1px solid #e0a095; border-radius:3px; background:#fae3de; color:var(--paper-ink);
+.cc-err{ display:none; flex-basis:100%; margin:0; padding:.55rem .75rem; border:1px solid var(--p-err-line); border-radius:3px; background:var(--p-err-bg); color:var(--paper-ink);
   font-size:.9rem; font-weight:600; line-height:1.4; overflow-wrap:anywhere; }
 .cc-err::before{ content:"Error: "; font-weight:800; color:var(--p-red); }
 
@@ -76,7 +79,7 @@ body:not([data-mode="chat"]) .cc-convo__search{ display:none; }
 .cc-search:not(.on){ display:none; }
 .cc-search{ max-height:min(22rem, 45%); overflow:auto; overscroll-behavior:contain; flex-shrink:0; background:var(--p-paper-2); border-bottom:1px solid var(--rule);
   box-shadow:0 10px 18px -14px rgba(23,19,14,.5); }
-.cc-search .sr-row{ display:grid; gap:.15rem; width:100%; padding:.65rem clamp(.9rem, 2vw, 1.2rem); border:0; border-bottom:1px solid var(--rule); background:transparent;
+.cc-search .sr-row{ display:grid; gap:.15rem; width:100%; padding:.65rem var(--p-inset); border:0; border-bottom:1px solid var(--rule); background:transparent;
   font:inherit; color:inherit; text-align:left; cursor:pointer; transition:background-color var(--p-fast); }
 .cc-search .sr-row:focus-visible{ outline-offset:-3px; }
 .cc-search .sr-row:last-child{ border-bottom:0; }
@@ -87,7 +90,7 @@ body:not([data-mode="chat"]) .cc-convo__search{ display:none; }
 .cc-search .sr-ghost{ font-size:.82rem; color:var(--ink-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .cc-search .sr-ghost:empty{ display:none; }
 .cc-search .sr-hit{ font-size:.93rem; overflow-wrap:anywhere; }
-.cc-search .sr-mark{ background:var(--yellow); color:var(--black); padding:0 .1em; border-radius:2px; }
+.cc-search .sr-mark{ background:var(--yellow); color:var(--black); padding:.04em .16em; margin:0 -.16em; border-radius:2px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }   /* same as portal.css .p-hit: past the letters, text stays put */
 
 /* typing line: shown while the client types */
 .cc-typing:not(.on){ display:none; }
@@ -96,7 +99,7 @@ body:not([data-mode="chat"]) .cc-convo__search{ display:none; }
 /* jump to newest */
 .cc-jump{ position:absolute; left:50%; bottom:6.25rem; transform:translateX(-50%); z-index:3; }
 .cc-jump:not(.on){ display:none; }
-.cc-jump .p-btn{ box-shadow:0 8px 18px -8px rgba(0,0,0,.55); }
+.cc-jump .p-btn{ box-shadow:0 2px 0 var(--cat6-dark), 0 8px 18px -8px rgba(7,40,105,.6); }   /* the blue button's own dark edge and a blue-tinted shadow */
 
 /* home view (no client open) */
 .cc-msgs.homeMode{ justify-content:center; }
@@ -112,7 +115,7 @@ body:not([data-mode="chat"]) .cc-convo__search{ display:none; }
 .cc-msgs .msg{ --ink:var(--paper-ink); --ink-2:var(--paper-ink-2); --rule:var(--paper-rule);
   position:relative; display:flex; flex-direction:column; align-self:flex-start; max-width:min(38rem, 80%); min-width:9rem;
   padding:.6rem .85rem .45rem; border-radius:10px 10px 10px 3px; background:#fff; border:1px solid var(--paper-rule); color:var(--paper-ink); }
-.cc-msgs .msg.admin{ --ink:#e9e4da; --ink-2:#c9c1b2; --rule:rgba(233,228,218,.22); --p-focus:#7ea7f7;
+.cc-msgs .msg.admin{ --ink:var(--board-ink); --ink-2:#c9c1b3; --rule:rgba(233,228,218,.22); --p-focus:var(--board-focus);
   align-self:flex-end; border-radius:10px 10px 3px 10px; background:var(--black); border-color:var(--black); color:var(--plate); }
 .cc-msgs .msg.deleted{ background:transparent; border:1px dashed var(--p-line); color:var(--ink-2); }
 .cc-msgs .msg.deleted .text{ font-style:italic; }
@@ -130,7 +133,7 @@ body:not([data-mode="chat"]) .cc-convo__search{ display:none; }
   transition:background-color var(--p-fast), color var(--p-fast); }
 .cc-msgs .msg .mini-icon svg{ width:1rem; height:1rem; }
 .cc-msgs .msg .mini-btn{ min-height:2rem; padding:.2rem .55rem; border:1px solid color-mix(in srgb, var(--ink) 40%, transparent); border-radius:3px; background:transparent; color:var(--ink);
-  font:inherit; font-size:.78rem; font-weight:700; cursor:pointer; transition:background-color var(--p-fast); }
+  font:inherit; font-size:.78rem; font-weight:700; white-space:nowrap; cursor:pointer; transition:background-color var(--p-fast); }
 @media (hover:hover){
   .cc-msgs .msg .mini-icon:hover{ background:color-mix(in srgb, var(--ink) 12%, transparent); color:var(--ink); }
   .cc-msgs .msg .mini-btn:hover{ background:color-mix(in srgb, var(--ink) 10%, transparent); }
@@ -148,7 +151,7 @@ body:not([data-mode="chat"]) .cc-convo__search{ display:none; }
 .cc-msgs .rqMeta{ display:flex; flex-wrap:wrap; gap:.3rem; font-size:.74rem; font-weight:700; color:var(--ink-2); }
 .cc-msgs .rqText{ display:block; font-size:.86rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .cc-msgs .replyQuote:focus-visible{ outline-offset:2px; }
-.cc-msgs:focus-visible{ outline-offset:-3px; }
+html.p-portal .cc-msgs:focus-visible{ outline-offset:-3px; }   /* beats portal.css html.p-portal :focus-visible, so the ring sits inside the log */
 
 /* attachments inside a message */
 .cc-msgs .atts{ display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.45rem; }
@@ -179,7 +182,7 @@ body:not([data-mode="chat"]) .cc-convo__search{ display:none; }
 .cc-composer__box{ flex:1; min-width:0; }
 .cc-composer .p-textarea{ display:block; height:auto; min-height:var(--p-ctl); max-height:10rem; resize:none; field-sizing:content; }
 .cc-composer .p-btn{ flex-shrink:0; }
-.cc-tray{ padding:.65rem clamp(.9rem, 2vw, 1.2rem) 0; border-top:1px solid var(--rule); }
+.cc-tray{ padding:.65rem var(--p-inset) 0; border-top:1px solid var(--rule); }
 .cc-tray .p-attachments{ padding:0; }
 .cc-tray .p-attach__x svg{ width:.95rem; height:.95rem; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
 .cc-convo:has(#chatAttachTray[style*="block"]) .cc-composer{ border-top:0; }
@@ -187,7 +190,7 @@ body:not([data-mode="chat"]) .cc-convo__search{ display:none; }
 /* drop zone while dragging files over the page */
 .cc-drop{ position:absolute; inset:.6rem; z-index:6; }
 .cc-drop__inner{ display:flex; align-items:center; justify-content:center; height:100%; border:2px dashed var(--cat6); border-radius:6px;
-  background:rgba(233,239,251,.95); color:#163f93; font-weight:800; font-size:1.05rem; }
+  background:color-mix(in srgb, var(--p-info-bg) 95%, transparent); color:var(--cat6-dark); font-weight:800; font-size:1.05rem; }
 
 /* modes the script sets on body */
 body[data-mode="home"] #composerBar,
@@ -209,7 +212,7 @@ body[data-mode="broadcast"] #clientSearch{ display:none !important; }
 .cc-origtext:empty::before{ content:"Empty"; color:var(--paper-ink-2); font-style:italic; }
 .cc-origtext.red{ color:var(--p-red); }
 .cc-del-warn{ margin:0; font-weight:700; }
-.cc-picklist{ max-height:min(50vh, 26rem); overflow:auto; border:1px solid var(--rule); border-radius:3px; background:#fff; }
+.cc-picklist{ max-height:min(50vh, 26rem); max-height:min(50svh, 26rem); overflow:auto; border:1px solid var(--rule); border-radius:3px; background:#fff; }
 .cc-picklist .pickItem{ display:block; width:100%; min-height:var(--p-ctl); padding:.65rem .85rem; border:0; border-bottom:1px solid var(--rule); background:transparent;
   font:inherit; font-size:.95rem; color:var(--paper-ink); text-align:left; cursor:pointer; overflow-wrap:anywhere; transition:background-color var(--p-fast); }
 .cc-picklist .pickItem:last-child{ border-bottom:0; }
@@ -244,14 +247,15 @@ button.noteItem:hover{ background:#fff; }
 .cc-notes__body{ flex:1; min-height:12rem; resize:none; line-height:1.6; }
 .cc-notes__saved{ position:absolute; right:1.8rem; bottom:1.75rem; padding:.2rem .5rem; border-radius:3px; background:#dcefe2; color:#1d5e34; font-size:.8rem; font-weight:800;
   transition:opacity .2s; pointer-events:none; }
-.cc-notes__busy{ position:absolute; inset:0; z-index:4; display:none; align-items:center; justify-content:center; background:rgba(235,231,222,.72); }
+.cc-notes__busy{ position:absolute; inset:0; z-index:4; display:none; align-items:center; justify-content:center; background:color-mix(in srgb, var(--plate) 72%, transparent); }
 .cc-notes__busy.on{ display:flex; }
 .cc-notes__busycard{ display:flex; align-items:center; gap:.6rem; padding:.7rem 1rem; border-radius:3px; background:#fff; color:var(--paper-ink); font-weight:700; box-shadow:var(--p-shadow); }
 .cc-notes__busycard .p-spin{ color:var(--cat6); }
 
 /* ---------- phone page ---------- */
-.cc--m .cc-main{ width:min(100% - 1rem, 48rem); padding-block:.5rem .75rem; }
+.cc--m .cc-main{ width:min(100% - 2*var(--gutter), 48rem); padding-block:.5rem .75rem; }   /* on the page gutter, the same edge as the header and footer */
 .cc--m{ --cc-h:calc(100dvh - var(--p-top-h) - 1.25rem); }
+@supports (height:100svh){ .cc--m{ --cc-h:calc(100svh - var(--p-top-h) - 1.25rem); } }
 .cc-tabs{ display:grid; grid-template-columns:1fr 1fr; gap:0; padding:0 .5rem; background:var(--plate); flex-shrink:0; }
 .cc-tabs .mobile-tab{ justify-content:center; }
 .cc-tabs .mobile-tab.active{ color:var(--ink); border-bottom-color:var(--orange); }
@@ -274,7 +278,7 @@ button.noteItem:hover{ background:#fff; }
 .cc--m .cc-home__sub{ margin-inline:0; }
 .cc--m .cc-notes__shell{ grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr); }
 .cc--m .cc-notes__side{ border-right:0; border-bottom:1px solid var(--rule); padding:.75rem; gap:.6rem; }
-.cc--m .cc-notes__list{ flex:none; max-height:24vh; margin:0 -.75rem -.75rem; }
+.cc--m .cc-notes__list{ flex:none; max-height:24vh; max-height:24svh; margin:0 -.75rem -.75rem; }
 .cc--m .cc-notes__main{ padding:.75rem; }
 .cc--m .cc-notes__body{ min-height:8rem; }
 .cc--m .cc-notes__titleinput{ flex-basis:100%; }

@@ -78,14 +78,14 @@ $("#contactForm").addEventListener("submit", async (e) => {
   const message = $("#message").value.trim();
 
   if(!subject || !message){
-    toast("Missing info", "Add a subject + message.", "warn");
+    toast("Warning: Missing info", "Add a subject + message.", "warn");
     return;
   }
 
   // Verify Turnstile CAPTCHA token
   const cfToken = turnstileToken || (typeof turnstile !== "undefined" ? turnstile.getResponse() : null);
   if (!cfToken) {
-    toast("CAPTCHA required", "Please complete the verification.", "warn");
+    toast("Warning: CAPTCHA required", "Please complete the verification.", "warn");
     return;
   }
 
@@ -121,7 +121,7 @@ $("#contactForm").addEventListener("submit", async (e) => {
   } catch(err){
     // If backend isn't configured yet, user can still contact via mailto.
     console.error(err);
-    toast("Not sent", "Send failed. Use the email button for now.", "err");
+    toast("Error: Not sent", "Send failed. Use the email button for now.", "err");
   } finally{
     btn.disabled = false;
     btn.style.opacity = "1";
