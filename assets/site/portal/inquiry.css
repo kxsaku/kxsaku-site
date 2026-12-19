@@ -50,7 +50,8 @@
 
 /* step 2 left empty: the group says so in words as well as colour */
 .iq-choices.is-invalid .p-choice__ui{ border-color:var(--p-red); }
-.iq-choices.is-invalid::after{ content:"Error: pick at least one option to continue."; display:block; margin-top:.75rem; font-size:.875rem; font-weight:700; color:var(--p-red); }
+/* error sits directly under the question, above the first card, so a toast at the bottom never hides it */
+.iq-choices.is-invalid .p-choices::before{ content:"Error: pick at least one option to continue."; grid-column:1 / -1; font-size:.875rem; font-weight:700; color:var(--p-red); }
 
 .iq-captcha{ margin-top:-.25rem; }
 
