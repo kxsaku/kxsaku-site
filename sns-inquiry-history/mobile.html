@@ -10,7 +10,11 @@
 <meta name="theme-color" content="#1e1d1c">
 <meta name="color-scheme" content="light only">
 <meta name="darkreader-lock">
-<link rel="icon" href="/favicon.ico">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/site/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Saku Network">
 <link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
 <!-- no unstyled flash: the body stays hidden until site.css shows it; if site.css never arrives it shows after 3 s
      (the page CSP blocks the onerror fallback the public pages use) -->
@@ -51,31 +55,29 @@
 <header class="p-top">
   <div class="p-top__row">
     <a class="p-brand" href="/home/" aria-label="Saku Network Solutions, home">
-      <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-        <rect x="2.5" y="2.5" width="35" height="35" rx="5"/>
-        <path d="M20 20 23.5 11.5M20 20l-7-4.5M20 20l8 3M20 20l-6 7.5M20 20l5.5 7"/>
-        <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
-        <circle cx="24.5" cy="9.5" r="2.4"/><circle cx="11" cy="15" r="2.4"/><circle cx="30" cy="23.5" r="2.4"/>
-        <circle cx="12.5" cy="29.5" r="2.4"/><circle cx="27" cy="29" r="2.4"/>
+      <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round">
+        <rect x="2.5" y="2.5" width="35" height="35" rx="3.4"/>
+        <path d="M19.54 18.33L21.78 12.68M16.73 19.27L13.33 17.17M20.94 19.98L26.52 18.75M17.16 22.18L12.76 27.1M20.14 22.26L24.51 27.68"/>
+        <circle cx="18.69" cy="20.47" r="2.3"/><circle cx="22.63" cy="10.54" r="2.3"/><circle cx="11.37" cy="15.97" r="2.3"/><circle cx="28.77" cy="18.26" r="2.3"/><circle cx="11.23" cy="28.81" r="2.3"/><circle cx="25.96" cy="29.47" r="2.3"/>
       </svg>
       <span class="p-brand__name">Saku Network Solutions<small>Client portal</small></span>
     </a>
-    <button class="p-iconbtn p-top__menu" id="openMenu" type="button" aria-label="Open menu">
+    <button class="p-iconbtn p-top__menu" id="openMenu" type="button" aria-label="Open menu" aria-controls="menu" aria-expanded="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
   </div>
 </header>
 
 <main id="main" class="p-shell hist hist--m">
+  <a id="backBtn" class="p-btn p-btn--ghost p-btn--sm hist-back" href="/sns-dashboard/">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    Dashboard
+  </a>
   <div class="p-head">
     <div>
       <h1 class="p-title">Inquiry history</h1>
       <p class="p-sub">Every inquiry sent with your account email, newest first.</p>
       <p class="hist-who" id="who">Loading&#8230;</p>
-    </div>
-    <div class="p-head__actions">
-      <button id="backBtn" class="p-btn p-btn--sm" type="button">Back to dashboard</button>
-      <button id="logoutBtn" class="p-btn p-btn--sm" type="button">Log out</button>
     </div>
   </div>
 
@@ -117,9 +119,9 @@
 </footer>
 
 <script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
-<script type="module" src="/assets/js/sns-inquiry-history-mobile-app.js"></script>
+<script type="module" src="/assets/js/sns-inquiry-history-app.js"></script>
 <script src="/assets/js/mobile-nav.js"></script>
-<script src="/assets/js/sns-inquiry-history-mobile-desktop-toggle.js"></script>
+<script src="/assets/js/desktop-toggle.js"></script>
 <script src="/assets/site/site.js"></script>
 </body>
 </html>

@@ -1,8 +1,10 @@
     import { createClient } from "/vendor/supabase-esm.js";
+    import { friendlyError, serviceLabels, fmtWO, signOutSafely } from "/assets/js/sns-portal-common.js";
+    // One script for both layouts: index.html (desktop) and mobile.html (phone, drawer menu).
 
     // MUST MATCH YOUR OTHER PAGES
     const SUPABASE_URL = "https://api.kxsaku.com";
-    const SUPABASE_ANON_KEY = "eyJhbGciOiAiSFMyNTYiLCAidHlwIjogIkpXVCJ9.eyJyb2xlIjogImFub24iLCAiaXNzIjogInN1cGFiYXNlIiwgImlhdCI6IDE3NzUyNDk4NTksICJleHAiOiAyMDkwNjA5ODU5fQ.jZdjxM_NH1gBhAYNBCV9tXEAPrLr36-JqhdduwWGBEI"; // <-- replace with the same anon key used on sns-dashboard
+    const SUPABASE_ANON_KEY = "eyJhbGciOiAiSFMyNTYiLCAidHlwIjogIkpXVCJ9.eyJyb2xlIjogImFub24iLCAiaXNzIjogInN1cGFiYXNlIiwgImlhdCI6IDE3NzUyNDk4NTksICJleHAiOiAyMDkwNjA5ODU5fQ.jZdjxM_NH1gBhAYNBCV9tXEAPrLr36-JqhdduwWGBEI";
 
     const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -13,12 +15,15 @@
 
     const backBtn = document.getElementById("backBtn");
     const logoutBtn = document.getElementById("logoutBtn");
+    const logoutBtnMenu = document.getElementById("logoutBtnMenu");   // phone drawer
 
-    backBtn.addEventListener("click", () => window.location.href = "/sns-dashboard/index.html");
-    logoutBtn.addEventListener("click", async () => {
-      await sb.auth.signOut();
-      window.location.href = "/sns-login/index.html";
-    });
+    if (backBtn && backBtn.tagName === "BUTTON") backBtn.addEventListener("click", () => window.location.href = "/sns-dashboard/");
+    async function doLogout(){
+      await signOutSafely(sb);
+      window.location.href = "/sns-login/";
+    }
+    logoutBtn?.addEventListener("click", doLogout);
+    logoutBtnMenu?.addEventListener("click", doLogout);
 
     function showWarn(msg) {
       warn.style.display = "block";
@@ -74,7 +79,8 @@
         who.textContent = "Not signed in";
         warn.style.display = "block";
         warn.innerHTML = 'You are signed out. <a href="/sns-login/">Log in</a> to see your inquiry history.';
-        logoutBtn.style.display = "none";
+        if (logoutBtn) logoutBtn.style.display = "none";
+        if (logoutBtnMenu) logoutBtnMenu.style.display = "none";
         // Do NOT bounce back to dashboard. Just stop here.
         return;
       }
@@ -89,7 +95,8 @@
         .order("created_at", { ascending: false });
 
       if (error) {
-        showWarn(error.message || "Failed to load inquiries.");
+        warn.style.display = "block";
+        warn.textContent = "Your inquiries did not load. " + await friendlyError(error);
         return;
       }
 
@@ -114,13 +121,13 @@
         tdWO.className = "p-table__primary";
         const wo = document.createElement("span");   // slashed zeros for the number
         wo.className = "p-code";
-        wo.textContent = r.work_order || "—";
+        wo.textContent = fmtWO(r.work_order) || "—";
         tdWO.appendChild(wo);
 
         const tdSvc = document.createElement("td");
         tdSvc.setAttribute("data-label", "Services");
         tdSvc.className = "muted";
-        tdSvc.textContent = svcText(r.services) || "—";
+        tdSvc.textContent = serviceLabels(r.services) || "—";
 
         const tdStatus = document.createElement("td");
         tdStatus.setAttribute("data-label", "Status");

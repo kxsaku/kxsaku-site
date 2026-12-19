@@ -5,6 +5,7 @@
   var doc = document.documentElement;
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var fine = window.matchMedia("(pointer: fine)").matches;
+  var coarse = window.matchMedia("(pointer: coarse)").matches;
   // portal and admin pages (html.p-portal) only take the ground: no reveals, run, smooth scroll or page glide
   var portal = doc.classList.contains("p-portal");
   if (!portal) doc.classList.add("motion");
@@ -110,10 +111,13 @@
     cv.className = "ground"; cv.setAttribute("aria-hidden", "true");
     document.body.insertBefore(cv, document.body.firstChild);
     // the board greys (warm hue at almost no chroma, the same family as the paper and ink)
-    var f = Flow.make(cv, { colors: ["#131211", "#1b1a19", "#2a2928", "#3f3e3d"], scale: 1.6, grain: 0, lift: .4, speed: 2, seed: 0, ridge: .055 });
+    var GOPTS = { colors: ["#131211", "#1b1a19", "#2a2928", "#3f3e3d"], scale: 1.6, grain: 0, lift: .4, speed: 2, seed: 0, ridge: .055 };
+    var f = Flow.make(cv, GOPTS);
     if (!f) { cv.remove(); return; }
     var lost = false;
-    cv.addEventListener("webglcontextlost", function () { lost = true; cv.remove(); });
+    // iOS drops WebGL in background tabs and under memory pressure: keep the canvas and build the flow again when it comes back
+    cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); lost = true; });
+    cv.addEventListener("webglcontextrestored", function () { f = Flow.make(cv, GOPTS); lost = !f; if (f) { size(); f.draw(flowTime(), sY); } });
     // scrolling nudges the field a little. Only the steps count (kept for the whole visit), so a page
     // opened at the top continues exactly where the last one left off.
     var sT = 0, lastY = window.scrollY || 0;
@@ -124,14 +128,15 @@
       var w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
       // a soft field: about one shader pixel per 1.5 screen pixels is plenty; the grain sits on top at full resolution.
       // The portal stays open for long, so it is lighter: a smaller pixel budget (the same frame rate). Q[qi] lowers it further on slow devices.
-      var k = Math.min(1, Math.sqrt((portal ? 420000 : 900000) * Q[qi] / (w * h)));
+      // touch screens (phones, tablets) get a smaller budget: the field is soft, so it looks the same and costs a fraction
+      var k = Math.min(1, Math.sqrt((portal ? 420000 : coarse ? 160000 : 900000) * Q[qi] / (w * h)));
       var cw = Math.max(2, Math.round(w * k)), ch = Math.max(2, Math.round(h * k));
       if (cv.width !== cw) cv.width = cw;
       if (cv.height !== ch) cv.height = ch;
     }
     size();
     groundResize = function () { if (!lost) size(); };
-    window.addEventListener("resize", function () { size(); f.draw(flowTime(), sY); });
+    window.addEventListener("resize", function () { if (lost) return; size(); f.draw(flowTime(), sY); });
     var forced = window.matchMedia("(forced-colors: active)");
     var lt = 0;
     flows.push({
@@ -153,14 +158,19 @@
     var cv = document.createElement("canvas");
     cv.className = "flow-text"; cv.setAttribute("aria-hidden", "true");
     h1.appendChild(cv);
-    var f = Flow.make(cv, { masked: true, colors: ["#e8763a", "#f4873f", "#ffa462", "#ffd6b6"], scale: 2.4, grain: .07, lift: .2, speed: 2.6, seed: 7.3 });
+    var FOPTS = { masked: true, colors: ["#e8763a", "#f4873f", "#ffa462", "#ffd6b6"], scale: 2.4, grain: .07, lift: .2, speed: 2.6, seed: 7.3 };
+    var f = Flow.make(cv, FOPTS);
     if (!f) { cv.remove(); return; }
     var lost = false;
-    cv.addEventListener("webglcontextlost", function () { lost = true; cv.remove(); h1.classList.remove("flow-on"); });
-    var mc = document.createElement("canvas"), mx = mc.getContext("2d");
+    cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); lost = true; h1.classList.remove("flow-on"); });
+    cv.addEventListener("webglcontextrestored", function () { f = Flow.make(cv, FOPTS); lost = !f; if (f) layout(); });
+    var mc, mx;
     var vis = true;
     function layout() {
       if (lost) return;
+      // a fresh CPU-backed 2D canvas for every mask: WebKit at 2x and 3x re-used a GPU-backed one and uploaded the letters
+      // at twice their size (iPhone, iPad, Retina Safari). The mask is only redrawn on layout, so this costs nothing.
+      mc = document.createElement("canvas"); mx = mc.getContext("2d", { willReadFrequently: true });
       // the mask is the letter edges, so it stays sharp; only at the very last quality step does it drop to 1x
       var dpr = qi === Q.length - 1 ? 1 : Math.min(window.devicePixelRatio || 1, 2);
       var cs = getComputedStyle(span), fs = parseFloat(cs.fontSize), pad = Math.ceil(fs * 0.35);
@@ -231,9 +241,28 @@
       if (n === Q.length - 1 || n === Q.length - 2) headResize.forEach(function (fn) { fn(); });   // into or out of the last step
     };
     document.addEventListener("visibilitychange", function () { lastF = lastT = 0; });   // back from another tab: not a slow frame
+    // Rest when nobody is touching the page: on the portal (forms and dashboards stay open for minutes) after 12 s, and on
+    // touch screens after 20 s, the last frame stays as a still picture (not a slow animation) and the GPU sleeps. The next
+    // touch, key, scroll or wheel wakes it, and the clock skips the rest, so the flow carries on from the same frame.
+    // Phone portal pages also rest while a drawer, sheet or dialog covers the page.
+    var IDLE = portal ? 12000 : coarse ? 20000 : 0, lastInput = Date.now(), idleSince = 0;
+    if (IDLE) ["pointerdown", "keydown", "scroll", "wheel", "touchstart", "touchmove", "focusin"].forEach(function (ev) {
+      window.addEventListener(ev, function () { lastInput = Date.now(); }, { passive: true, capture: true });
+    });
+    var covered = function () {
+      return portal && coarse && !!document.querySelector(".p-drawer.open, .p-drawer.is-open, .p-modal.open, .p-modal.is-open, .p-modal[style*='flex']");
+    };
     (function tick(ts) {
       requestAnimationFrame(tick);
       if (document.hidden) { lastF = lastT = 0; return; }
+      if (IDLE) {
+        var now = Date.now();
+        if (now - lastInput > IDLE || covered()) { if (!idleSince) idleSince = now; lastF = lastT = 0; return; }
+        if (idleSince) {                       // waking up: skip the rested time so the field moves on from the still frame
+          flowT0 += now - idleSince; idleSince = 0;
+          try { sessionStorage.setItem("sns-t0", String(flowT0)); } catch (e) {}
+        }
+      }
       if (lastT) {
         var step = ts - lastT;
         if (step > 3 && step < 100) { steps.push(step); if (steps.length > 32) steps.shift(); if (steps.length >= 8) vsync = Math.min.apply(null, steps); }
@@ -262,6 +291,49 @@
       flows.forEach(function (fl) { if (fl.live()) fl.draw(t); });
     })(0);
   }
+
+  /* ---------------- the public header on phones, tablets and short screens ---------------- */
+  (function () {
+    var topEl = document.querySelector("header.top");
+    if (!topEl) return;
+    var row = topEl.querySelector(".top-row"), nav = topEl.querySelector(".nav"), brand = row && row.querySelector(".brand");
+    var login = nav && nav.querySelector(".login");
+    // the header's height, for anchors and for the sticky bars that sit under it (--top-h in site.css)
+    function setH() { doc.style.setProperty("--top-h", topEl.offsetHeight + "px"); }
+    // phones: "Client login" sits on the brand row, so a returning client never has to swipe the tab strip to find it.
+    // Where it doesn't fit beside the name (very narrow screens) it stays at the end of the strip.
+    var rowMq = window.matchMedia("(max-width: 819px)");
+    function placeLogin() {
+      if (!login || !row || !brand) return;
+      if (rowMq.matches) {
+        if (login.parentNode !== row) { row.insertBefore(login, nav); login.classList.add("login--row"); }
+        if (login.offsetTop > brand.offsetTop + brand.offsetHeight / 2) { nav.appendChild(login); login.classList.remove("login--row"); }
+      } else if (login.parentNode !== nav) { nav.appendChild(login); login.classList.remove("login--row"); }
+    }
+    placeLogin(); setH();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { placeLogin(); setH(); });
+    var rq = false;
+    window.addEventListener("resize", function () { if (!rq) { rq = true; requestAnimationFrame(function () { rq = false; placeLogin(); setH(); }); } });
+    if (window.ResizeObserver) new ResizeObserver(setH).observe(topEl);
+    // phones and short (landscape) screens: the header slides away while you read down the page and comes back as soon as
+    // you scroll up, so it never takes a quarter of a landscape screen. It stays while focus is inside it.
+    var tuckMq = window.matchMedia("(max-width: 900px), (max-height: 500px)");
+    var lastY = window.scrollY || 0, acc = 0, tucked = false;
+    function tuck(on) {
+      if (on === tucked) return; tucked = on;
+      topEl.classList.toggle("tuck", on); doc.classList.toggle("top-tucked", on);
+    }
+    function onS() {
+      var y = window.scrollY || 0, dy = y - lastY, h = topEl.offsetHeight; lastY = y;
+      if (!tuckMq.matches || y < h || topEl.contains(document.activeElement)) { acc = 0; tuck(false); return; }
+      acc = (acc > 0) === (dy > 0) ? acc + dy : dy;
+      if (acc > 24 && y > h * 2) tuck(true);
+      else if (acc < -12) tuck(false);
+    }
+    var sq = false;
+    window.addEventListener("scroll", function () { if (!sq) { sq = true; requestAnimationFrame(function () { sq = false; onS(); }); } }, { passive: true });
+    topEl.addEventListener("focusin", function () { acc = 0; tuck(false); });
+  })();
 
   if (portal) return;
 
@@ -345,6 +417,8 @@
   var top = document.querySelector(".top");
   var heroText = document.querySelector(".hero .hero-grid > div, .page-hero .wrap");
   var bundleSvg = document.getElementById("bundle");
+  // the hero parallax only works side by side: stacked (phones), text and cables would slide into each other
+  var stacked = window.matchMedia("(max-width: 700px)");
   // the run ends in a jack on the closing panel
   $$(".board .close").forEach(function (c) {
     var j = document.createElement("span"); j.className = "close-jack"; j.setAttribute("aria-hidden", "true");
@@ -391,9 +465,12 @@
     });
     lit.forEach(function (s) { s.classList.toggle("lit", s.getBoundingClientRect().top < line + 40); });
     if (top) top.classList.toggle("scrolled", y > 12);
-    if (!reduce && y < vh * 1.2) {
+    if (!reduce && !stacked.matches && y < vh * 1.2) {
       if (bundleSvg) bundleSvg.style.transform = "translate3d(0," + (y * -0.12).toFixed(1) + "px,0)";
       if (heroText) heroText.style.transform = "translate3d(0," + (y * 0.06).toFixed(1) + "px,0)";
+    } else if (stacked.matches) {
+      if (bundleSvg && bundleSvg.style.transform) bundleSvg.style.transform = "";
+      if (heroText && heroText.style.transform) heroText.style.transform = "";
     }
     if (window.__snsLink) window.__snsLink();
   }
@@ -669,9 +746,9 @@
       el("rect", { x: x, y: y, width: w, height: 5, rx: 2.5, fill: ln.c }, g);
       var ic = icon(g, ln.ic, small ? x + w / 2 - 11 : x + 16, small ? y + 12 : y + h / 2 - 9, small ? .92 : 1);
       ic.setAttribute("style", "--ic:" + ln.c);
-      var t = el("text", { x: small ? x + w / 2 : x + 52, y: small ? y + 52 : y + h / 2 - 3, class: small ? "lbl sm b" : "lbl b", "text-anchor": small ? "middle" : "start" }, g);
+      var t = el("text", { x: small ? x + w / 2 : x + 52, y: small ? y + 54 : y + h / 2 - 3, class: small ? "lbl sm b" : "lbl b", "text-anchor": small ? "middle" : "start" }, g);
       t.textContent = small ? ln.t.replace(" network", "") : ln.t;
-      var s = el("text", { x: small ? x + w / 2 : x + 52, y: small ? y + 67 : y + h / 2 + 15, class: "sub", "text-anchor": small ? "middle" : "start" }, g);
+      var s = el("text", { x: small ? x + w / 2 : x + 52, y: small ? y + 72 : y + h / 2 + 15, class: "sub", "text-anchor": small ? "middle" : "start" }, g);
       // the VLAN id is code-like (slashed zero); the words after it stay in the body face
       var txt = small ? ln.s.replace(", internet only", "") : ln.s, mv = /^(VLAN \d+)(.*)$/.exec(txt);
       if (mv) { el("tspan", { class: "code" }, s).textContent = mv[1]; if (mv[2]) s.appendChild(document.createTextNode(mv[2])); }
@@ -702,7 +779,7 @@
         var cx = 36 + i * 72;
         var p = G(colX(d.col) + 16, 20);
         ins.push(el("path", { d: "M" + cx + " 80 C" + cx + " 130 " + p[0] + " 140 " + p[0] + " " + p[1] }, L));
-        tile(cx - 33, 6, 66, 74, d, .78, true);
+        tile(cx - 34, 6, 68, 76, d, .78, true);
       });
       lanes.forEach(function (ln, j) {
         var cx = 62 + j * 118, a = G((colX(ln.cols[0]) + colX(ln.cols[1]) + 32) / 2, 109);
@@ -737,7 +814,8 @@
         else if (k.blocked) {
           k.c.remove();
           var ring = el("circle", { cx: blockAt[0], cy: blockAt[1] + 8 * swK, r: 4, class: "deny" }, P);
-          var tx = el("text", { x: blockAt[0], y: blockAt[1] - 10 * swK - 4, class: "deny-t", "text-anchor": "middle" }, P);
+          // narrow: the larger phone label is kept inside the drawing's right edge
+          var tx = el("text", { x: narrow ? Math.min(blockAt[0], 264) : blockAt[0], y: blockAt[1] - 10 * swK - 4, class: "deny-t", "text-anchor": "middle" }, P);
           tx.textContent = "Guest to staff: blocked";
           notes.push({ ring: ring, tx: tx, t0: ts });
           fwLed.setAttribute("fill", tok("--red-lit")); setTimeout(function () { fwLed.setAttribute("fill", "#5b8be6"); }, 600);
@@ -765,11 +843,33 @@
   });
 
   // terms: contents rail marks the clause you are reading and fills as you go
-  $$(".terms").forEach(function (t) {
+  $$(".terms").forEach(function (t, ti) {
     var links = $$(".toc a", t), clauses = $$(".clause", t), bar = t.querySelector(".toc-bar");
+    // phones and tablets (no rail beside the text): a small bar under the header says which section you are in;
+    // tapping it goes back to the contents with that section's link focused
+    var toc = t.querySelector(".toc"), grid = t.querySelector(".doc-grid"), now = null, nowB = null;
+    if (toc && grid && links.length) {
+      if (!toc.id) toc.id = "toc-" + ti;
+      now = document.createElement("button");
+      now.type = "button"; now.className = "toc-now tape tape--ink"; now.setAttribute("aria-controls", toc.id);
+      now.innerHTML = "<span>On this page</span> <b></b>";
+      nowB = now.querySelector("b");
+      grid.parentNode.insertBefore(now, grid);
+      now.addEventListener("click", function () {
+        var on = toc.querySelector("a.on") || links[0];
+        toc.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+        setTimeout(function () { try { on.focus({ preventScroll: true, focusVisible: true }); } catch (e) { on.focus(); } }, reduce ? 0 : 450);
+      });
+    }
     function update() {
       var line = window.innerHeight * 0.35, cur = 0;
       clauses.forEach(function (c, i) { if (c.getBoundingClientRect().top < line) cur = i; });
+      if (now) {
+        var lt = links[cur] && links[cur].lastChild;
+        nowB.textContent = lt ? lt.textContent.trim() : "";
+        var past = toc.getBoundingClientRect().bottom < 0 && t.querySelector(".doc").getBoundingClientRect().bottom > window.innerHeight * 0.5;
+        now.classList.toggle("show", past);
+      }
       links.forEach(function (a, i) { a.classList.toggle("on", i === cur); if (i === cur) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
       clauses.forEach(function (c, i) { c.classList.toggle("on", i === cur); });
       var doc = t.querySelector(".doc").getBoundingClientRect();
@@ -794,14 +894,17 @@
       g.innerHTML = g.innerHTML.replace(/url\(#heat-(g|r)\)/g, "url(#heat-$1-" + i + ")");
       c.appendChild(g); box.appendChild(c); li.querySelector("div").appendChild(box);
       onEnter(box, function () {
-        try {                                   // crop to this drawing so it fills the phone width
-          var sh = g.querySelector(":scope > .sheet");   // a paper sheet: frame the sheet itself, evenly (the stamp may overhang)
-          var bb = sh ? sh.getBBox() : g.getBBox(), pad = sh ? 16 : 10;
-          var x0 = Math.max(0, bb.x - pad), y0 = Math.max(0, bb.y - pad);
-          var x1 = Math.min(480, bb.x + bb.width + pad), y1 = Math.min(360, bb.y + bb.height + pad);
-          if (bb.width > 40) c.setAttribute("viewBox", x0 + " " + y0 + " " + (x1 - x0) + " " + (y1 - y0));
-        } catch (e) {}
-        g.classList.add("on");
+        // measured once Overpass is in (the fallback face is wider), so the crop fits the real letters
+        (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () {
+          try {                                   // crop to this drawing so it fills the phone width
+            var sh = g.querySelector(":scope > .sheet");   // a paper sheet: frame the sheet itself, evenly (the stamp may overhang)
+            var bb = sh ? sh.getBBox() : g.getBBox(), pad = sh ? 16 : 10, padB = sh ? 16 : 36;   // more room below for a caption's descenders
+            var x0 = Math.max(0, bb.x - pad), y0 = Math.max(0, bb.y - pad);
+            var x1 = Math.min(480, bb.x + bb.width + pad), y1 = Math.min(400, bb.y + bb.height + padB);
+            if (bb.width > 40) c.setAttribute("viewBox", x0 + " " + y0 + " " + (x1 - x0) + " " + (y1 - y0));
+          } catch (e) {}
+          g.classList.add("on");
+        });
       }, "0px 0px -20% 0px");
     });
     var wide = window.matchMedia("(min-width: 961px)"), cur = -1;
@@ -854,77 +957,49 @@
     onEnter(u, function () { u.classList.add("in"); });
   });
 
-  // work history: the screen shows the job you are reading
-  $$(".job-side").forEach(function (side) {
-    var jobs = $$(".jobs .job"), groups = $$(".jv", side), svg = side.querySelector(".jobviz");
-    var cur = -1, t0 = {};
-    function set(i) {
-      if (i === cur) return; cur = i;
-      jobs.forEach(function (j, k) { j.classList.toggle("on", k === i); });
-      groups.forEach(function (g, k) { g.classList.toggle("on", k === i); });
-      t0[i] = performance.now();
-    }
-    function pick() {
-      var line = window.innerHeight * 0.45, i = 0;
-      jobs.forEach(function (j, k) { if (j.getBoundingClientRect().top < line) i = k; });
-      set(i);
-    }
-    var q = false;
-    window.addEventListener("scroll", function () { if (!q) { q = true; requestAnimationFrame(function () { q = false; pick(); }); } }, { passive: true });
-    pick();
-
+  // work history: the screen shows the job you are reading.
+  // Each scene is built into whatever <svg> holds its group (g.jv[data-i]); rigJobs returns one frame function per scene.
+  function rigJobs(svg) {
+    var R = {};
+    var g0 = svg.querySelector('.jv[data-i="0"]'), g1 = svg.querySelector('.jv[data-i="1"]'), g2 = svg.querySelector('.jv[data-i="2"]');
     // 0: ports coming up one by one in a closet
-    var pg = side.querySelector(".jv-ports"), ports = [];
-    for (var r = 0; r < 2; r++) for (var c = 0; c < 12; c++) {
-      var x = 34 + c * 21.5 + (c >= 6 ? 6 : 0), y = 62 + r * 34;
-      el("rect", { x: x, y: y, width: 16, height: 13, rx: 1.5, fill: "#0b0a09", stroke: "#8a857c", "stroke-width": .8 }, pg);
-      var led = el("rect", { x: x + 5, y: r ? y + 17 : y - 6, width: 6, height: 3, rx: 1, fill: "#1d2a20" }, pg);
-      ports.push(led);
-    }
-    var num0 = groups[0].querySelector(".jv-num"), prog = groups[0].querySelector(".jv-prog");
-    // 1: a maintenance window: devices across sites queued, then upgraded and checked
-    var tg = side.querySelector(".jv-tickets"), num1 = groups[1].querySelector(".jv-num");
-    var issues = ["Core switch firmware", "Edge switch firmware", "Firewall security patch", "Router OS upgrade", "Access point firmware", "Old switch swapped out", "Config backed up", "Failover tested"];
-    var rows = [], made = 0, closed = 0, nextT = 0;
-    function addTicket(now) {
-      var g = el("g", { class: "jv-tk" }, tg);
-      el("rect", { class: "bg", x: 20, y: 0, width: 280, height: 26, rx: 3 }, g);
-      var id = el("text", { class: "id", x: 30, y: 17 }, g); id.textContent = "Site " + "ABCDEF".charAt(made % 6);
-      var tx = el("text", { x: 82, y: 17 }, g); tx.textContent = issues[made % issues.length];
-      var chip = el("rect", { class: "chip", x: 238, y: 6, width: 54, height: 14, rx: 7, fill: "#e9a32b" }, g);
-      var ct = el("text", { class: "chip-t", x: 265, y: 16.5, "text-anchor": "middle" }, g); ct.textContent = "Queued";
-      rows.unshift({ g: g, chip: chip, ct: ct, born: now, y: 38, done: false });
-      made++;
-    }
-    // 2: a field network linking up across terrain
-    var mg = side.querySelector(".jv-mesh"), st2 = groups[2].querySelector(".jv-state");
-    var nodes = [[52, 138], [118, 70], [196, 118], [268, 58], [262, 158]], links = [[0, 1], [1, 2], [1, 3], [2, 3], [2, 4], [0, 2]];
-    var lk = links.map(function (l) {
-      var a = nodes[l[0]], b = nodes[l[1]], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      var p = el("path", { class: "lk", d: "M" + a + "L" + b, "stroke-dasharray": len, "stroke-dashoffset": len }, mg);
-      return { p: p, len: len, a: a, b: b };
-    });
-    var pulses = nodes.map(function (n) { return el("circle", { class: "pl", cx: n[0], cy: n[1], r: 4, opacity: 0 }, mg); });
-    var dots = lk.map(function () { return el("circle", { r: 2.2, fill: "#4fd17a", opacity: 0 }, mg); });   // traffic once linked
-    nodes.forEach(function (n) {
-      el("path", { d: "M" + n[0] + " " + (n[1] - 14) + "V" + (n[1] + 4) + "M" + (n[0] - 5) + " " + (n[1] + 4) + "L" + n[0] + " " + (n[1] - 6) + "L" + (n[0] + 5) + " " + (n[1] + 4), stroke: "#f3ede2", "stroke-width": 1.4, fill: "none" }, mg);
-      el("circle", { class: "nd", cx: n[0], cy: n[1] - 14, r: 2.6 }, mg);
-    });
-
-    liveWhileVisible(svg, function (ts, still) {
-      if (still) {
-        ports.forEach(function (l) { l.setAttribute("fill", "#4fd17a"); }); num0.textContent = 24; prog.setAttribute("width", 280);
-        lk.forEach(function (k) { k.p.setAttribute("stroke-dashoffset", 0); }); st2.textContent = "up";
-        if (!rows.length) for (var k = 0; k < 5; k++) addTicket(0);
-        num1.textContent = rows.length;
-        rows.forEach(function (r, k) { r.g.setAttribute("transform", "translate(0 " + (38 + k * 31) + ")"); r.chip.setAttribute("fill", "#4fd17a"); r.ct.textContent = "Done"; });
-        return;
+    if (g0) (function () {
+      var pg = g0.querySelector(".jv-ports"), ports = [];
+      for (var r = 0; r < 2; r++) for (var c = 0; c < 12; c++) {
+        var x = 34 + c * 21.5 + (c >= 6 ? 6 : 0), y = 62 + r * 34;
+        el("rect", { x: x, y: y, width: 16, height: 13, rx: 1.5, fill: "#0b0a09", stroke: "#8a857c", "stroke-width": .8 }, pg);
+        ports.push(el("rect", { x: x + 5, y: r ? y + 17 : y - 6, width: 6, height: 3, rx: 1, fill: "#1d2a20" }, pg));
       }
-      if (cur === 0) {
-        var e = (ts - t0[0]) / 1000, n = Math.min(24, Math.floor(e * 4.2));
+      var num0 = g0.querySelector(".jv-num"), prog = g0.querySelector(".jv-prog");
+      R[0] = function (ts, t0, still) {
+        if (still) { ports.forEach(function (l) { l.setAttribute("fill", "#4fd17a"); }); num0.textContent = 24; prog.setAttribute("width", 280); return; }
+        var e = (ts - t0) / 1000, n = Math.min(24, Math.floor(e * 4.2));
         ports.forEach(function (l, k) { l.setAttribute("fill", k < n ? "#4fd17a" : "#1d2a20"); l.setAttribute("opacity", k < n && Math.random() < .03 ? .45 : 1); });
         num0.textContent = n; prog.setAttribute("width", (280 * n / 24).toFixed(1));
-      } else if (cur === 1) {
+      };
+    })();
+    // 1: a maintenance window: devices across sites queued, then upgraded and checked
+    if (g1) (function () {
+      var tg = g1.querySelector(".jv-tickets"), num1 = g1.querySelector(".jv-num");
+      var issues = ["Core switch firmware", "Edge switch firmware", "Firewall security patch", "Router OS upgrade", "Access point firmware", "Old switch swapped out", "Config backed up", "Failover tested"];
+      var rows = [], made = 0, closed = 0, nextT = 0;
+      function addTicket(now) {
+        var g = el("g", { class: "jv-tk" }, tg);
+        el("rect", { class: "bg", x: 20, y: 0, width: 280, height: 26, rx: 3 }, g);
+        var id = el("text", { class: "id", x: 30, y: 17 }, g); id.textContent = "Site " + "ABCDEF".charAt(made % 6);
+        var tx = el("text", { class: "tk-t", x: 82, y: 17 }, g); tx.textContent = issues[made % issues.length];
+        var chip = el("rect", { class: "chip", x: 238, y: 6, width: 54, height: 14, rx: 7, fill: "#e9a32b" }, g);
+        var ct = el("text", { class: "chip-t", x: 265, y: 16.5, "text-anchor": "middle" }, g); ct.textContent = "Queued";
+        rows.unshift({ g: g, chip: chip, ct: ct, born: now, y: 38, done: false });
+        made++;
+      }
+      R[1] = function (ts, t0, still) {
+        if (still) {
+          if (!rows.length) for (var k = 0; k < 5; k++) addTicket(0);
+          num1.textContent = rows.length;
+          rows.forEach(function (r, k) { r.g.setAttribute("transform", "translate(0 " + (38 + k * 31) + ")"); r.chip.setAttribute("fill", "#4fd17a"); r.ct.textContent = "Done"; });
+          return;
+        }
         if (ts > nextT) { addTicket(ts); nextT = ts + 1500; }
         rows.forEach(function (r, k) {
           r.y += ((38 + k * 31) - r.y) * 0.12;
@@ -936,9 +1011,27 @@
           if (!r.done && ts - r.born > 1900 + (k * 120)) { r.done = true; r.chip.setAttribute("fill", "#4fd17a"); r.ct.textContent = "Done"; closed++; num1.textContent = closed; }
         });
         while (rows.length > 5) rows.pop().g.remove();
-      } else if (cur === 2) {
+      };
+    })();
+    // 2: a field network linking up across terrain
+    if (g2) (function () {
+      var mg = g2.querySelector(".jv-mesh"), st2 = g2.querySelector(".jv-state");
+      var nodes = [[52, 138], [118, 70], [196, 118], [268, 58], [262, 158]], links = [[0, 1], [1, 2], [1, 3], [2, 3], [2, 4], [0, 2]];
+      var lk = links.map(function (l) {
+        var a = nodes[l[0]], b = nodes[l[1]], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        var p = el("path", { class: "lk", d: "M" + a + "L" + b, "stroke-dasharray": len, "stroke-dashoffset": len }, mg);
+        return { p: p, len: len, a: a, b: b };
+      });
+      var pulses = nodes.map(function (n) { return el("circle", { class: "pl", cx: n[0], cy: n[1], r: 4, opacity: 0 }, mg); });
+      var dots = lk.map(function () { return el("circle", { r: 2.2, fill: "#4fd17a", opacity: 0 }, mg); });   // traffic once linked
+      nodes.forEach(function (n) {
+        el("path", { d: "M" + n[0] + " " + (n[1] - 14) + "V" + (n[1] + 4) + "M" + (n[0] - 5) + " " + (n[1] + 4) + "L" + n[0] + " " + (n[1] - 6) + "L" + (n[0] + 5) + " " + (n[1] + 4), stroke: "#f3ede2", "stroke-width": 1.4, fill: "none" }, mg);
+        el("circle", { class: "nd", cx: n[0], cy: n[1] - 14, r: 2.6 }, mg);
+      });
+      R[2] = function (ts, t0, still) {
+        if (still) { lk.forEach(function (k) { k.p.setAttribute("stroke-dashoffset", 0); }); st2.textContent = "up"; return; }
         // links come up once per visit to this job, then stay up and carry traffic (no blinking resets)
-        var e2 = (ts - t0[2]) / 1000;
+        var e2 = (ts - t0) / 1000;
         lk.forEach(function (k, i) {
           var f = Math.max(0, Math.min(1, (e2 - .4 - i * .45) / .6));
           k.p.setAttribute("stroke-dashoffset", (k.len * (1 - f)).toFixed(1));
@@ -955,7 +1048,51 @@
           var ph = ((ts / 1000) + i * .53) % 3.2 / 3.2;      // a slow, quiet heartbeat per node
           p.setAttribute("r", (4 + ph * 12).toFixed(1)); p.setAttribute("opacity", (e2 > 3.6 ? (1 - ph) * .5 : 0).toFixed(2));
         });
-      }
+      };
+    })();
+    return R;
+  }
+  $$(".job-side").forEach(function (side) {
+    var jobs = $$(".jobs .job"), groups = $$(".jv", side), svg = side.querySelector(".jobviz");
+    // phones, and screens too short for a screen that follows you: each job gets its own copy of its scene, right under
+    // its heading, played as it scrolls in (site.css shows these or the shared screen, never both). Cloned before the
+    // scenes are built, so each copy starts clean.
+    var stage = side.querySelector(".job-stage");
+    if (stage) jobs.forEach(function (job, i) {
+      if (!groups[i]) return;
+      var box = stage.cloneNode(true);
+      box.classList.remove("rv-plate", "in", "at-once");   // the copy is not one of the reveal targets: shown as it is
+      box.classList.add("job-stage--inline");
+      $$(".jv", box).forEach(function (g) { if (g.getAttribute("data-i") !== String(i)) g.remove(); else g.classList.add("on"); });
+      var head = job.querySelector("header");
+      if (head) head.parentNode.insertBefore(box, head.nextSibling); else job.appendChild(box);
+      var isvg = box.querySelector(".jobviz"), R1 = rigJobs(isvg)[i], started = false, it0 = 0;
+      if (!R1) return;
+      onEnter(box, function () { started = true; it0 = performance.now(); }, "0px 0px -15% 0px");
+      liveWhileVisible(isvg, function (ts, still) {
+        if (still) { R1(ts, 0, true); return; }
+        if (started) R1(ts, it0);
+      });
+    });
+    var cur = -1, t0 = {};
+    function set(i) {
+      if (i === cur) return; cur = i;
+      jobs.forEach(function (j, k) { j.classList.toggle("on", k === i); });
+      groups.forEach(function (g, k) { g.classList.toggle("on", k === i); });
+      t0[i] = performance.now();
+    }
+    function pick() {
+      var line = window.innerHeight * 0.45, i = 0;
+      jobs.forEach(function (j, k) { if (j.getBoundingClientRect().top < line) i = k; });
+      set(i);
+    }
+    var q = false;
+    window.addEventListener("scroll", function () { if (!q) { q = true; requestAnimationFrame(function () { q = false; pick(); }); } }, { passive: true });
+    pick();
+    var R = rigJobs(svg);
+    liveWhileVisible(svg, function (ts, still) {
+      if (still) { [0, 1, 2].forEach(function (k) { if (R[k]) R[k](ts, 0, true); }); return; }
+      if (R[cur]) R[cur](ts, t0[cur]);
     });
   });
 
@@ -988,7 +1125,15 @@
         b.textContent = "Copied"; b.classList.add("done");
         setTimeout(function () { b.textContent = label; b.classList.toggle("done", false); }, 1800);
       }
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(b.getAttribute("data-copy")).then(done, function () {});
+      // no clipboard access (permission, older iOS): select the address so it can be copied by hand, and say how
+      function fallback() {
+        var t = b.parentNode.querySelector("a span") || b.parentNode.querySelector("a");
+        try { if (t) window.getSelection().selectAllChildren(t); } catch (e) {}
+        b.textContent = coarse ? "Press and hold to copy" : "Address selected";
+        setTimeout(function () { b.textContent = label; }, 2400);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(b.getAttribute("data-copy")).then(done, fallback);
+      else fallback();
     });
   });
   (function () {
@@ -1004,8 +1149,19 @@
     var nav = document.querySelector(".top .nav"), cur = nav && nav.querySelector('[aria-current="page"]');
     if (!nav || !cur || nav.scrollWidth <= nav.clientWidth) return;
     var prev = cur.previousElementSibling;                // show the tab before it whole, never a sliver
-    nav.scrollLeft = Math.max(0, (prev ? prev.offsetLeft : cur.offsetLeft) - nav.offsetLeft);
-    function edge() { nav.classList.toggle("scrolled", nav.scrollLeft > 4); }
+    var max = nav.scrollWidth - nav.clientWidth, want = Math.max(0, (prev ? prev.offsetLeft : cur.offsetLeft) - nav.offsetLeft);
+    if (want > max) {
+      // the strip ends before that tab can reach the left edge: scroll to the end, unless that leaves a sliver of a tab
+      // at the left; then start on that tab, whole, as long as the current one still shows in full
+      want = max;
+      var tabs = Array.prototype.slice.call(nav.children), curR = cur.offsetLeft - nav.offsetLeft + cur.offsetWidth;
+      tabs.forEach(function (t) {
+        var s0 = t.offsetLeft - nav.offsetLeft, s1 = s0 + t.offsetWidth;
+        if (s0 < max && s1 > max && s1 - max < 40 && curR - s0 + 6 <= nav.clientWidth - 24) want = Math.max(0, s0 - 6);
+      });
+    }
+    nav.scrollLeft = want;
+    function edge() { nav.classList.toggle("scrolled", nav.scrollLeft > 4); nav.classList.toggle("at-end", nav.scrollLeft >= nav.scrollWidth - nav.clientWidth - 2); }
     nav.addEventListener("scroll", edge, { passive: true }); edge();
   })();
 
@@ -1026,10 +1182,24 @@
       // the glow drifts toward the service you are on
       stage.style.setProperty("--gx", (i % 3) * 18 - 18 + "%"); stage.style.setProperty("--gy", Math.floor(i / 3) * 20 - 10 + "%");
     }
+    // phones: opening a service closes the open one above it; the page is moved by the same amount, so the row you
+    // tapped stays under your finger, and the new answer glides open (as the FAQ does)
+    function glide(panel) {
+      if (reduce || !panel || !panel.animate) return;
+      var h = panel.scrollHeight;
+      panel.style.overflow = "hidden";
+      panel.animate([{ height: "0px", opacity: 0 }, { height: h + "px", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.22,.8,.24,1)" })
+        .onfinish = function () { panel.style.overflow = ""; };
+    }
     btns.forEach(function (b, i) {
       b.addEventListener("click", function () {
-        if (!wide.matches && b.getAttribute("aria-expanded") === "true") { b.setAttribute("aria-expanded", "false"); return; }
+        if (wide.matches) { show(i); return; }
+        var y0 = b.getBoundingClientRect().top;
+        if (b.getAttribute("aria-expanded") === "true") { b.setAttribute("aria-expanded", "false"); return; }
         show(i);
+        var dy = b.getBoundingClientRect().top - y0;
+        if (Math.abs(dy) > 1) window.scrollBy({ top: dy, left: 0, behavior: "instant" });
+        glide(b.nextElementSibling);
       });
       b.addEventListener("pointerenter", function (e) { if (wide.matches && e.pointerType === "mouse") show(i); });
       b.addEventListener("focus", function () { if (wide.matches) show(i); });
@@ -1235,6 +1405,31 @@
     var range = box.querySelector(".cmp-range"), touched = false;
     function set(v) { box.style.setProperty("--x", v + "%"); }
     range.addEventListener("input", function () { touched = true; set(range.value); });
+    // touch: the whole photo is the slider. iOS only moves a range from its own small thumb, so a swipe across the photo
+    // or a tap on it moves the divider here (the range stays for the keyboard and screen readers; on coarse pointers CSS
+    // lets touches through to the box). A swipe up or down still scrolls the page (touch-action: pan-y on .compare).
+    var down = null, dragging = false;
+    function fromX(e) {
+      var r = box.getBoundingClientRect(), v = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100));
+      touched = true; range.value = v; set(v.toFixed(2));
+    }
+    box.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse") return;
+      down = { x: e.clientX, y: e.clientY, id: e.pointerId }; dragging = false;
+    });
+    box.addEventListener("pointermove", function (e) {
+      if (!down || e.pointerId !== down.id) return;
+      // a sideways drag moves the divider; a vertical one is the page scrolling (the browser then cancels this pointer)
+      if (!dragging && Math.abs(e.clientX - down.x) > 6 && Math.abs(e.clientX - down.x) > Math.abs(e.clientY - down.y)) {
+        dragging = true; try { box.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      if (dragging) fromX(e);
+    });
+    box.addEventListener("pointerup", function (e) {
+      if (down && !dragging && Math.abs(e.clientX - down.x) < 8 && Math.abs(e.clientY - down.y) < 8) fromX(e);   // a tap jumps there
+      down = null; dragging = false;
+    });
+    box.addEventListener("pointercancel", function () { down = null; dragging = false; });
     if (reduce) return;
     onEnter(box, function () {               // one gentle sweep to show it moves
       var t0 = performance.now(), D = 2600;

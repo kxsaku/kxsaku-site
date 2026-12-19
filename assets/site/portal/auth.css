@@ -35,8 +35,11 @@
 .au-invite__foot .p-btn{ margin-left:auto; }
 @media (max-width:640px){ .au-invite__foot .p-btn{ flex:1 1 100%; } }
 .au-body .p-check{ min-height:var(--p-ctl); padding-block:.6rem; }
-/* create account is disabled when the invite link carries no session, and while the request runs */
-#submitBtn:disabled{ opacity:.5; cursor:not-allowed; }
+/* create account is disabled only while the request runs (p-btn--async draws the spinner); a dead invite link hides the form instead */
+.au-dead{ margin-top:1.25rem; scroll-margin-top:calc(var(--top-h, 5rem) + 1rem); }
+.au-dead p{ margin:0; }
+.au-dead[hidden]{ display:none; }
+.au-invite:has(#inviteDead:not([hidden])) .au-invite__wrap{ grid-template-columns:minmax(0, 44rem); }
 
 /* password meter: the script sets the fill width and colour (strength is also given in words in #meterText) */
 .meterWrap{ margin-top:.15rem; }

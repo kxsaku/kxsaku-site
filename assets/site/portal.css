@@ -49,7 +49,9 @@
 }
 
 /* ---------- page ---------- */
-html.p-portal{ scroll-padding-top:calc(var(--p-top-h) + 1rem); }
+html.p-portal{ scroll-padding-top:calc(var(--p-top-h) + 1rem); -webkit-tap-highlight-color:transparent; }
+/* pages with the public header (.top): it is two rows on phones, so anchors leave room for its real height */
+@media (max-width:900px){ html.p-portal:has(> body > .top){ scroll-padding-top:calc(var(--top-h, 5.75rem) + 1rem); } }
 html.p-portal body{ font-size:1rem; line-height:1.55; }
 html.p-portal :focus-visible{ outline:3px solid var(--p-focus); outline-offset:2px; }
 /* the old page classes that site.css also styles must never carry page-transition names twice */
@@ -95,7 +97,14 @@ html.p-portal .top, html.p-portal .foot, html.p-portal .run{ view-transition-nam
 .p-top__actions{ display:flex; align-items:center; gap:.6rem; margin-left:auto; min-width:0; }
 .p-top__nav + .p-top__actions{ margin-left:.6rem; padding-left:.9rem; border-left:1px solid rgba(233,228,218,.14); }
 .p-who{ font-size:.85rem; color:var(--ink-2); max-width:22ch; min-width:0; flex-shrink:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }   /* a long email shortens; give it a title with the full address */
-.p-top .p-top__menu{ display:none; }
+.p-top .p-top__menu{ display:none; flex-shrink:0; width:var(--p-ctl); }
+.p-top__row > .p-brand{ min-width:0; flex-shrink:1; }
+.p-top__row > .p-brand .p-brand__name{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (max-width:400px){ .p-top__row{ gap:.6rem; } }
+/* touch tablets with the desktop header: 44px links; the signed-in address gives way to the Log out button where room is short
+   (pages set a title with the full address on #whoami) */
+@media (pointer:coarse){ .p-top__nav a{ min-height:var(--p-ctl); } }
+@media (max-width:1100px){ .p-top__actions .p-who{ display:none; } }
 @media (max-width:900px){
   .p-top__nav{ display:none; }
   .p-top .p-top__menu{ display:inline-grid; margin-left:auto; }
@@ -124,15 +133,7 @@ html.p-portal .top, html.p-portal .foot, html.p-portal .run{ view-transition-nam
 
 /* the public header (.top) on portal pages: on narrow screens the tabs scroll sideways, so the current one moves to the front;
    on touch screens the brand and tabs get 44px hit areas (the look stays the same) */
-@media (max-width:900px){ html.p-portal .top .nav a[aria-current]{ order:-1; } }
-@media (pointer:coarse){
-  html.p-portal .top .brand{ min-height:var(--p-ctl); }
-  html.p-portal .top .nav{ padding-top:11px; padding-bottom:11px; margin-block:-11px; }   /* room inside the scrolling row for the taller hit areas */
-  html.p-portal .top .nav a{ position:relative; }
-  html.p-portal .top .nav a::after{ content:""; position:absolute; left:-.2rem; right:-.2rem; top:-11px; bottom:-11px; }
-  html.p-portal .foot nav{ row-gap:0; }
-  html.p-portal .foot nav a{ display:inline-flex; align-items:center; min-height:var(--p-ctl); }
-}
+@media (max-width:819px){ html.p-portal .top .nav a[aria-current]{ order:-1; } }
 
 /* ---------- layout ---------- */
 .p-shell{ width:min(var(--p-max), 100% - 2*var(--gutter)); margin-inline:auto; padding-block:clamp(1.25rem, 3vw, 2.25rem) clamp(2rem, 5vw, 3.5rem); }
@@ -195,9 +196,10 @@ html.p-portal .top, html.p-portal .foot, html.p-portal .run{ view-transition-nam
 .p-btn--primary::before{ content:""; width:.8rem; height:.9rem; flex-shrink:0; background:currentColor; opacity:.9;          /* the RJ45 latch, as on the public pages */
   clip-path:polygon(0 0,100% 0,100% 68%,74% 68%,74% 100%,26% 100%,26% 68%,0 68%); }
 @media (hover:hover){ .p-btn--primary:hover{ background:var(--cat6-dark); border-color:var(--cat6-dark); } }
-.p-btn--primary:active{ box-shadow:none; }
+.p-btn--primary:active{ box-shadow:none; background:var(--cat6-dark); border-color:var(--cat6-dark); }
 .p-btn--plain::before,.p-btn--sm.p-btn--primary::before,.p-btn--icon::before{ display:none; }
 .p-btn--danger{ color:#fff; background:var(--p-red); border-color:var(--p-red); }
+.p-btn--danger:active{ background:var(--p-red-dark); border-color:var(--p-red-dark); }
 @media (hover:hover){ .p-btn--danger:hover{ background:var(--p-red-dark); border-color:var(--p-red-dark); } }
 .p-btn--danger-quiet{ color:var(--p-danger-ink); border-color:color-mix(in srgb, var(--p-danger-ink) 70%, transparent); }
 @media (hover:hover){ .p-btn--danger-quiet:hover{ background:color-mix(in srgb, var(--p-danger-ink) 10%, transparent); border-color:var(--p-danger-ink); } }
@@ -230,12 +232,12 @@ html.p-portal .top, html.p-portal .foot, html.p-portal .run{ view-transition-nam
 .p-form{ display:grid; gap:1.1rem; }
 .p-fields{ display:grid; gap:1.1rem 1.25rem; grid-template-columns:repeat(2, minmax(0, 1fr)); }
 .p-fields > .p-field--full,.p-fields > .full{ grid-column:1 / -1; }
-@media (max-width:640px){ .p-fields{ grid-template-columns:1fr; } }
+@media (max-width:640px){ .p-fields{ grid-template-columns:minmax(0, 1fr); } }
 .p-field{ display:grid; gap:.4rem; align-content:start; min-width:0; }
 .p-label{ font-weight:700; font-size:.95rem; line-height:1.3; color:var(--ink); }
 .p-label .p-opt{ font-weight:500; color:var(--ink-2); }
 .p-hint{ margin:0; font-size:.85rem; line-height:1.4; color:var(--ink-2); }
-.p-error{ margin:0; font-size:.875rem; font-weight:700; line-height:1.4; color:var(--p-danger-ink); display:flex; gap:.4rem; align-items:baseline; }
+.p-error{ margin:0; font-size:.875rem; font-weight:700; line-height:1.4; color:var(--p-danger-ink); display:flex; gap:.3rem; align-items:baseline; }
 .p-error::before{ content:"Error:"; }
 .p-error:empty{ display:none; }
 
@@ -311,6 +313,11 @@ html.p-portal .top, html.p-portal .foot, html.p-portal .run{ view-transition-nam
 .p-steps__line::after{ content:""; position:absolute; inset:0; background:var(--orange); transform-origin:left; transform:scaleX(0); transition:transform .25s var(--ease); }
 .p-steps__line.is-filled::after,.p-steps__line.filled::after{ transform:none; }
 @media (max-width:480px){ .p-step__label{ font-size:.82rem; } .p-steps{ gap:.4rem; } }
+/* the smallest phones (320-360: SE with Display Zoom, Fold cover): only the current step keeps its word on screen; the others stay readable to screen readers */
+@media (max-width:360px){
+  .p-step:not(.is-active):not(.active):not([aria-current="step"]) .p-step__label{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .p-steps__line{ min-width:.5rem; }
+}
 
 /* wizard panels: only the current one shows (.is-active / .active) */
 .p-wizard-panel:not(.is-active):not(.active){ display:none; }
@@ -454,6 +461,10 @@ html.p-portal .p-tab:focus-visible,html.p-portal .p-thread:focus-visible,html.p-
   .p-modal--sheet{ place-items:end stretch; padding:0; }
   .p-modal--sheet .p-modal__card{ width:100%; max-height:92vh; max-height:92svh; border-radius:10px 10px 0 0; padding-bottom:env(safe-area-inset-bottom); animation-name:p-sheet; }
   .p-modal--sheet .p-modal__foot .p-btn{ flex:1; }
+  .p-modal--sheet .p-modal__card{ margin-bottom:var(--kb, 0px); transition:margin-bottom .2s var(--ease); }
+  .p-modal--sheet .p-modal__foot{ position:sticky; bottom:0; z-index:1; padding-bottom:calc(.9rem + env(safe-area-inset-bottom)); box-shadow:0 -10px 18px -14px rgba(13,11,8,.45); }
+  .p-modal--sheet .p-modal__card:has(> .p-modal__foot){ padding-bottom:0; }
+  body:has(.p-modal.open, .p-modal.is-open, .p-modal[style*="flex"], .p-modal[style*="block"], .p-modal[style*="grid"]) .p-toasts{ top:calc(.75rem + env(safe-area-inset-top)); bottom:auto; }
 }
 @keyframes p-rise{ from{ opacity:0; transform:translateY(8px); } }
 @keyframes p-sheet{ from{ transform:translateY(24px); opacity:.4; } }
@@ -471,6 +482,7 @@ html.p-portal .p-tab:focus-visible,html.p-portal .p-thread:focus-visible,html.p-
 .p-drawer__label{ margin:1rem 0 .25rem; font-size:.8rem; font-weight:800; color:var(--ink-2); }   /* names a second group of links */
 .p-drawer nav + .p-drawer__label{ margin-top:1.1rem; }
 .p-drawer nav a{ display:flex; align-items:center; min-height:3rem; padding:0; border-top:1px solid var(--rule); font-weight:700; font-size:1.05rem; text-decoration:none; color:var(--ink); }   /* links on the same edge as the brand, labels and buttons */
+.p-drawer nav a:active{ background:var(--p-paper-2); }
 .p-drawer nav a[aria-current="page"]{ box-shadow:inset 4px 0 0 var(--orange); padding-left:1rem; }   /* the current one: a clear, deliberate indent */
 .p-drawer__actions{ display:grid; gap:.6rem; margin-top:1rem; }
 
@@ -518,6 +530,7 @@ html.p-portal .p-tab:focus-visible,html.p-portal .p-thread:focus-visible,html.p-
 .p-done__buttons{ display:flex; flex-wrap:wrap; gap:.6rem; margin-top:.25rem; }
 .p-done__fine{ font-size:.9rem; line-height:1.45; }
 @media (max-width:640px){ .p-done__buttons .p-btn{ flex:1 1 100%; } }
+@media (max-width:480px){ .p-done__kv > div{ grid-template-columns:1fr; gap:.1rem; } }
 
 /* ---------- sign-in card ---------- */
 .p-auth{ min-height:calc(100vh - var(--p-top-h)); min-height:calc(100svh - var(--p-top-h)); display:grid; place-items:center; padding:clamp(1.25rem, 5vw, 3rem) var(--gutter); }
@@ -527,7 +540,7 @@ html.p-portal .p-tab:focus-visible,html.p-portal .p-thread:focus-visible,html.p-
 .p-auth__sub{ margin:.35rem 0 0; color:var(--ink-2); }
 .p-auth__body{ padding:1.25rem 1.5rem 1.5rem; display:grid; gap:1rem; }
 .p-auth__foot{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; }
-.p-captcha{ min-height:65px; }
+.p-captcha{ min-height:65px; max-width:100%; min-width:0; overflow:hidden; }   /* the 300px widget: pages render it compact where it would not fit */
 /* sign-in over a page (.p-modal.p-signin around a .p-auth__card; the page script shows it with style.display = "flex") */
 .p-signin{ justify-content:center; align-items:center; background:rgba(22,21,20,.86); }
 .p-signin > .p-auth__card{ max-height:calc(100vh - 2rem); max-height:calc(100svh - 2rem); overflow:auto; animation:p-rise .18s var(--ease) both; }
@@ -646,6 +659,11 @@ html.p-portal .p-tab:focus-visible,html.p-portal .p-thread:focus-visible,html.p-
   .p-foot{ align-items:center; row-gap:0; }
   .p-foot a{ display:inline-flex; align-items:center; justify-content:center; min-width:var(--p-ctl); min-height:var(--p-ctl); }
 }
+@media (max-width:640px){ .p-foot > span:first-child{ flex-basis:100%; padding-top:.5rem; } }
+@media (max-width:900px){
+  html.p-portal body{ min-height:100vh; min-height:100svh; display:flex; flex-direction:column; }
+  html.p-portal body > main{ flex:1 0 auto; }
+}
 
 /* ---------- forced colours and print ---------- */
 @media (forced-colors:active){
@@ -657,4 +675,10 @@ html.p-portal .p-tab:focus-visible,html.p-portal .p-thread:focus-visible,html.p-
   .p-panel,.p-card{ box-shadow:none; border:1px solid var(--p-line); }
   .p-chat{ height:auto; }
   .p-msgs{ overflow:visible; }
+}
+
+/* touch screens: email and phone links inside detail lists and client cards keep their look but get a 44px tap area */
+@media (pointer:coarse){
+  :is(.p-kv dd, .cl-card__line) a:is([href^="mailto:"], [href^="tel:"]){ position:relative; }
+  :is(.p-kv dd, .cl-card__line) a:is([href^="mailto:"], [href^="tel:"])::after{ content:""; position:absolute; inset:-13px -.25rem; }
 }

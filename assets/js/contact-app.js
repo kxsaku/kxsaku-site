@@ -83,6 +83,37 @@ function spendToken(){
 
 let isSending = false;
 
+// empty the fields and let the character counter catch up (it listens for input)
+function clearFields(){
+  $("#subject").value = "";
+  $("#message").value = "";
+  $("#message").dispatchEvent(new Event("input"));
+}
+
+// inline field errors: message under the field, aria-invalid, cleared as soon as the field is typed in
+const FIELD_ERRORS = { subject: "Add a subject.", message: "Add a message." };
+function setFieldError(id, on){
+  const el = $("#" + id), errId = id + "Err";
+  let err = document.getElementById(errId);
+  if (on){
+    if (!err){
+      err = document.createElement("p");
+      err.className = "field-err"; err.id = errId;
+      el.parentNode.appendChild(err);
+    }
+    err.textContent = FIELD_ERRORS[id];
+    el.setAttribute("aria-invalid", "true");
+    el.setAttribute("aria-describedby", errId);
+  } else {
+    if (err) err.remove();
+    el.removeAttribute("aria-invalid");
+    el.removeAttribute("aria-describedby");
+  }
+}
+["subject", "message"].forEach(id => {
+  $("#" + id).addEventListener("input", () => { if ($("#" + id).value.trim()) setFieldError(id, false); });
+});
+
 // ===== form submit -> Supabase Edge Function =====
 $("#contactForm").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -92,8 +123,7 @@ $("#contactForm").addEventListener("submit", async (e) => {
 
   // Honeypot check — silently fake success for bots
   if ($("#website").value) {
-    $("#subject").value = "";
-    $("#message").value = "";
+    clearFields();
     toast("Sent", "Message delivered. I'll reply soon.", "ok");
     return;
   }
@@ -101,8 +131,10 @@ $("#contactForm").addEventListener("submit", async (e) => {
   const subject = $("#subject").value.trim();
   const message = $("#message").value.trim();
 
+  setFieldError("subject", !subject);
+  setFieldError("message", !message);
   if(!subject || !message){
-    toast("Warning: Missing info", "Add a subject + message.", "warn");
+    $(!subject ? "#subject" : "#message").focus();
     return;
   }
 
@@ -144,8 +176,7 @@ $("#contactForm").addEventListener("submit", async (e) => {
       throw new Error(txt || `HTTP ${res.status}`);
     }
 
-    $("#subject").value = "";
-    $("#message").value = "";
+    clearFields();
     toast("Sent", "Message delivered. I'll reply soon.", "ok");
   } catch(err){
     // If backend isn't configured yet, user can still contact via mailto.

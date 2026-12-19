@@ -469,7 +469,7 @@ async function downloadOneForMessage(m){
       // chat mode title/sub are set in setActiveClient()
 
       // Composer
-      const showComposer = (mode === "chat" || mode === "broadcast");
+      const showComposer = (mode === "chat");   // broadcast is not built: no message box that sends nowhere
       composerBar.style.display = showComposer ? "flex" : "none";
 
       // Attachments UI safety
@@ -741,8 +741,9 @@ async function goHome(){
       whoami.textContent = `Signed in: ${session.user?.email || "—"}`;
 
       if (!(await checkIsAdmin(session.user.id))){
-        await sb.auth.signOut();
-        lock(true, "Not an admin account.");
+        // a client's own session is left alone; they just cannot see this page
+        whoami.textContent = "Not an admin account";
+        lock(true, "This account is not an admin. Sign in with your admin email.");
         return false;
       }
 
@@ -771,14 +772,19 @@ async function goHome(){
         if (ok) await loadClientList();
       }catch(e){
         loginErr.style.display = "block";
-        loginErr.textContent = e?.message || String(e);
+        const raw = String(e?.message || "");
+        loginErr.textContent = /invalid login credentials/i.test(raw) ? "That email and password don't match. Check them and try again."
+          : (e?.name === "AuthRetryableFetchError" || /failed to fetch|load failed|networkerror/i.test(raw)) ? "Could not reach the server. Check your connection and try again."
+          : (/unexpected token|json|did not match the expected pattern/i.test(raw) ? "The server had a problem. Try again in a minute." : (raw || "Sign-in failed. Try again."));
       }finally{
         loginBtn.disabled = false;
       }
     }
 
     async function logout(){
-      await sb.auth.signOut();
+      document.querySelector(".p-drawer.open .p-drawer__head .p-iconbtn")?.click();   // phone: close the menu first
+      const { error: outErr } = await sb.auth.signOut();
+      if (outErr) await sb.auth.signOut({ scope: "local" });   // offline: still end the session on this device
       whoami.textContent = "Signed in: —";
       lock(true);
     }
@@ -788,17 +794,25 @@ async function goHome(){
       const token = sess?.session?.access_token;
       if (!token) throw new Error("Not logged in.");
 
-      const res = await fetch(`${FN_BASE}/${fnName}`, {
-        method: "POST",
-        headers: {
-          "Content-Type":"application/json",
-          "Authorization": `Bearer ${token}`
-        },
-        body: JSON.stringify(payload),
-      });
+      let res;
+      try{
+        res = await fetch(`${FN_BASE}/${fnName}`, {
+          method: "POST",
+          headers: {
+            "Content-Type":"application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify(payload),
+        });
+      }catch(_){
+        throw new Error("Could not reach the server. Check your connection and try again.");
+      }
 
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j?.error || `This page requires the Edge Function: ${fnName}.`);
+      const j = await res.json().catch(() => null);
+      if (!res.ok || !j){
+        if (j && j.error) throw new Error(j.error);
+        throw new Error(res.status === 429 ? "Too many tries. Wait a minute, then try again." : "The server had a problem. Try again in a minute.");
+      }
       return j;
     }
 
@@ -980,9 +994,18 @@ async function goHome(){
       openOrigModal();
     }
 
+    // "Apr 3, 11:31 AM" (the year only when it is not this year); the full time is in the element's title
     function fmt(ts){
       if (!ts) return "—";
-      try{ return new Date(ts).toLocaleString(); }catch{ return "—"; }
+      try{
+        const d = new Date(ts);
+        if (isNaN(d)) return "—";
+        return d.toLocaleString(undefined, { month:"short", day:"numeric", hour:"numeric", minute:"2-digit",
+          year: d.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined });
+      }catch{ return "—"; }
+    }
+    function fmtFull(ts){
+      try{ return ts ? new Date(ts).toLocaleString(undefined, { dateStyle:"full", timeStyle:"short" }) : ""; }catch{ return ""; }
     }
 
     function filterClients(list){
@@ -1161,7 +1184,7 @@ async function goHome(){
           <div class="foot">
             <div class="mini">
               <span class="who">${sanitize(m.sender_role === "admin" ? "You" : (activeClient?.full_name || "Client"))}</span>
-              <span>${sanitize(fmt(m.created_at))}</span>
+              <span title="${sanitize(fmtFull(m.created_at))}">${sanitize(fmt(m.created_at))}</span>
               ${receiptText ? `<span>·</span><span>${sanitize(receiptText)}</span>` : ``}
             </div>
 
@@ -1300,6 +1323,7 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
       composer.focus();
       // reply state is consumed on send
       const replyToSend = replyToMessageId;
+      const savedFiles = chatPendingFiles.slice();   // put back if the send fails
 
       sendTyping(false);
 
@@ -1329,7 +1353,11 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
           clearReply();
         }
       }catch(e){
-        showChatErr(e?.message || String(e));
+        // nothing typed is lost: the text and attachments go back in the message box
+        if (!(composer.value || "").trim()) composer.value = text;
+        chatPendingFiles = savedFiles.concat(chatPendingFiles.filter(a => !savedFiles.includes(a)));
+        renderAttachTray();
+        showChatErr("Not sent. " + (e?.message || String(e)));
       }
     }
 
@@ -1521,9 +1549,8 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
       `;
 
       composer.value = "";
-      composer.focus();
-      sendBtn.disabled = false;
-      chatAttachBtn.disabled = false;
+      sendBtn.disabled = true;
+      chatAttachBtn.disabled = true;
     });
 
 composer.addEventListener("keydown", (e) => {
@@ -1568,7 +1595,7 @@ composer.addEventListener("keydown", (e) => {
     // Display text only; the mode value itself is untouched.
     function statusLabel(s){
       const m = String(s?.mode || "unknown");
-      return m.charAt(0).toUpperCase() + m.slice(1) + (s?.updated_at ? `, since ${new Date(s.updated_at).toLocaleString()}` : "");
+      return m.charAt(0).toUpperCase() + m.slice(1) + (s?.updated_at ? `, since ${fmt(s.updated_at)}` : "");
     }
 
     function openStatusModal(){

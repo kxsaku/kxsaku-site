@@ -1,4 +1,7 @@
 import { createClient } from "/vendor/supabase-esm.js";
+import { friendlyError } from "/assets/js/sns-portal-common.js";
+
+// The inquiry is one page for every screen (mobile.html only forwards here).
 
 const supabaseUrl = "https://api.kxsaku.com";
 const supabaseAnonKey = "eyJhbGciOiAiSFMyNTYiLCAidHlwIjogIkpXVCJ9.eyJyb2xlIjogImFub24iLCAiaXNzIjogInN1cGFiYXNlIiwgImlhdCI6IDE3NzUyNDk4NTksICJleHAiOiAyMDkwNjA5ODU5fQ.jZdjxM_NH1gBhAYNBCV9tXEAPrLr36-JqhdduwWGBEI";
@@ -9,7 +12,7 @@ const msgEl = document.getElementById("sns-message");
 const submitBtn = document.getElementById("submitBtn");
 const toastsEl = document.getElementById("toasts");
 
-// Expose toast globally
+// Expose toast globally. Title and message go in as text (a server message is never read as HTML).
 window.toast = function(title, message, type = "good", ms = 3000) {
   const el = document.createElement("div");
   el.className = `toast ${type}`;
@@ -20,11 +23,10 @@ window.toast = function(title, message, type = "good", ms = 3000) {
         : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
       }
     </div>
-    <div class="toast-text">
-      <strong>${type === "bad" ? "Error: " : ""}${title}</strong>
-      <span>${message}</span>
-    </div>
+    <div class="toast-text"><strong></strong><span></span></div>
   `;
+  el.querySelector("strong").textContent = `${type === "bad" ? "Error: " : ""}${title}`;
+  el.querySelector("span").textContent = message || "";
   toastsEl.appendChild(el);
   setTimeout(() => {
     el.classList.add("out");
@@ -59,39 +61,87 @@ function otpClearMsg() {
   otpMsg.className = "otp-msg";
 }
 
-function openOtpModal(phoneForResend, payload, onVerify) {
+const otpSub = document.getElementById("otpSub");
+const otpCard = otpModal.querySelector(".p-modal__card");
+otpCode.setAttribute("enterkeyhint", "done");
+
+// Phone keyboards cover the bottom sheet: --kb (portal.css .p-modal--sheet) lifts it by the keyboard height while it is open
+let otpCleanup = null;
+function openOtpModal(phoneForResend, phoneDisplay, payload, onVerify) {
   otpModal.classList.add("open");
   otpModal.setAttribute("aria-hidden", "false");
   otpCode.value = "";
   otpClearMsg();
+  if (otpSub && phoneDisplay) otpSub.textContent = `A 6-digit code was sent to ${phoneDisplay}. Enter it below to submit your inquiry.`;
   setTimeout(() => otpCode.focus(), 100);
+  const vv = window.visualViewport;
+  const kb = () => document.documentElement.style.setProperty("--kb", Math.max(0, window.innerHeight - (vv ? vv.height + vv.offsetTop : window.innerHeight)) + "px");
+  if (vv) { vv.addEventListener("resize", kb); vv.addEventListener("scroll", kb); kb(); }
+  let verifying = false;
 
-  const cleanup = () => {
+  const onKey = (e) => {
+    if (e.key === "Escape") { e.preventDefault(); cleanup(); }
+    else if (e.key === "Tab") {   // keep keyboard focus inside the dialog
+      const f = [...otpCard.querySelectorAll("input, button:not([disabled])")];
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    }
+  };
+  const onBackdrop = (e) => { if (e.target === otpModal) cleanup(); };
+  const onCodeKey = (e) => { if (e.key === "Enter") { e.preventDefault(); verify(); } };
+  // the sixth digit (typed, pasted or filled from the text message) checks the code straight away
+  const onCodeInput = () => {
+    const digits = (otpCode.value || "").replace(/\D/g, "").slice(0, 6);
+    if (digits !== otpCode.value) otpCode.value = digits;
+    if (digits.length === 6) verify();
+  };
+
+  function cleanup() {
     otpModal.classList.remove("open");
     otpModal.setAttribute("aria-hidden", "true");
     otpCancel.onclick = null;
     otpVerify.onclick = null;
     otpResend.onclick = null;
-  };
+    document.removeEventListener("keydown", onKey);
+    otpModal.removeEventListener("click", onBackdrop);
+    otpCode.removeEventListener("keydown", onCodeKey);
+    otpCode.removeEventListener("input", onCodeInput);
+    if (vv) { vv.removeEventListener("resize", kb); vv.removeEventListener("scroll", kb); }
+    document.documentElement.style.removeProperty("--kb");
+    otpCleanup = null;
+    submitBtn.focus();
+  }
+  otpCleanup = cleanup;
+  document.addEventListener("keydown", onKey);
+  otpModal.addEventListener("click", onBackdrop);
+  otpCode.addEventListener("keydown", onCodeKey);
+  otpCode.addEventListener("input", onCodeInput);
 
   otpCancel.onclick = () => cleanup();
 
-  otpVerify.onclick = async () => {
+  async function verify() {
+    if (verifying) return;
     const code = (otpCode.value || "").trim();
     if (!/^\d{6}$/.test(code)) {
       otpShowMsg("Enter the 6-digit code.", true);
+      otpCode.focus();
       return;
     }
+    verifying = true;
     otpVerify.disabled = true;
     try {
       await onVerify(code);
-      cleanup();
     } catch (e) {
-      otpShowMsg(e?.message || "Verification failed.", true);
+      otpShowMsg(await friendlyError(e, "That code did not work. Check it and try again."), true);
+      otpCode.focus();
+      otpCode.select();
     } finally {
+      verifying = false;
       otpVerify.disabled = false;
     }
-  };
+  }
+  otpVerify.onclick = verify;
 
   otpResend.onclick = async () => {
     otpResend.disabled = true;
@@ -101,9 +151,9 @@ function openOtpModal(phoneForResend, payload, onVerify) {
       const tok = await freshToken(8000);
       try { await sendOtp(phoneForResend, tok, payload); } finally { if (tok) spendToken(); }
       otpShowMsg("New code sent.", false);
-      toast("Code resent", "Check your phone.", "good", 2600);
     } catch (e) {
-      otpShowMsg(e?.message || "Failed to resend.", true);
+      const m = await friendlyError(e, "");
+      otpShowMsg(m ? `The code was not resent. ${m}` : "The code was not resent. Try again in a minute.", true);
     } finally {
       otpResend.disabled = false;
     }
@@ -120,9 +170,11 @@ async function callOtpFunction(body) {
     },
     body: JSON.stringify(body),
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.ok === false) {
-    throw new Error(data.error || "OTP request failed");
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data || data.ok === false) {
+    if (data && data.error) throw new Error(data.error);
+    if (res.status === 429) throw new Error("Too many tries. Wait a minute, then try again.");
+    throw new Error("The server had a problem. Try again in a minute.");
   }
   return data;
 }
@@ -221,11 +273,12 @@ form.addEventListener("submit", async (e) => {
   isSubmitting = true;
   submitBtn.disabled = true;
   clearMsg();
+  let failed = false;
 
   // Honeypot check — silently fake success for bots
   if (document.getElementById("website").value) {
     toast("Inquiry sent", "We'll be in touch.", "good", 2500);
-    window.location.href = "/sns-inquiry-success/index.html";
+    window.location.href = "/sns-inquiry-success/";
     return;
   }
 
@@ -278,21 +331,23 @@ form.addEventListener("submit", async (e) => {
 
     // Send OTP (Turnstile token + form for backend checks); the token is used up either way
     try { await sendOtp(phoneE164, cfToken, payload); } finally { spendToken(); }
-    toast("Code sent", `Text sent to ${phoneDisplay}`, "good", 3000);
 
-    // Verify + submit
-    openOtpModal(phoneE164, payload, async (code) => {
+    // Verify + submit (the dialog names the number the text went to)
+    openOtpModal(phoneE164, phoneDisplay, payload, async (code) => {
       await verifyOtpAndSubmit(phoneE164, code, payload);
       toast("Inquiry sent", "We'll be in touch.", "good", 2500);
-      window.location.href = "/sns-inquiry-success/index.html";
+      window.location.href = "/sns-inquiry-success/";
     });
 
   } catch (err) {
     console.error("Submit failed:", err);
-    showMsg(`Not sent. ${err?.message || "Something went wrong; please try again."}`);
-    toast("Not sent", err?.message || "Something went wrong.", "bad", 3500);
+    const m = await friendlyError(err, "Something went wrong. Try again.");
+    showMsg(`Not sent. ${m}`);
+    toast("Not sent", m, "bad", 3500);
+    failed = true;
   } finally {
     isSubmitting = false;
     submitBtn.disabled = false;
+    if (failed) submitBtn.focus();
   }
 });

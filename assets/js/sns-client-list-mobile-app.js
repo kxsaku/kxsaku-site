@@ -6,6 +6,12 @@
     /**************************************************************/
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const commonP = import("/assets/js/sns-portal-common.js").catch(() => null);
+    async function friendly(e, fallback){
+      const c = await commonP;
+      return c ? c.friendlyError(e, fallback) : (e?.message || fallback || "Something went wrong. Try again.");
+    }
+    const telHref = (v) => "tel:" + String(v || "").replace(/[^+\d]/g, "");
 
     async function checkIsAdmin(userId) {
       const { data } = await sb.from("user_profiles").select("is_admin").eq("user_id", userId).maybeSingle();
@@ -105,11 +111,11 @@
           body: JSON.stringify(payload),
         });
       }catch(fetchErr){
-        throw new Error(fetchErr?.message || "NetworkError when attempting to fetch resource.");
+        throw new Error(await friendly(fetchErr));
       }
 
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j?.error || "Request failed");
+      const j = await res.json().catch(() => null);
+      if (!res.ok || !j) throw new Error((j && j.error) || (res.status === 429 ? "Too many tries. Wait a minute, then try again." : "The server had a problem. Try again in a minute."));
       return j;
     }
 
@@ -131,18 +137,22 @@
       const session = sess?.session;
 
       if (!session){
+        logoutBtn.style.display = "none";
         lock(true);
         return;
       }
 
-      const email = (session.user?.email || "").toLowerCase();
       whoami.textContent = `Signed in: ${session.user?.email || "—"}`;
+      whoami.title = session.user?.email || "";
 
       if (!(await checkIsAdmin(session.user.id))){
-        await sb.auth.signOut();
-        lock(true, "Not an admin account.");
+        // a client's own session is left alone; they just cannot see this page
+        whoami.textContent = "Not an admin account";
+        logoutBtn.style.display = "none";
+        lock(true, "This account is not an admin. Sign in with your admin email.");
         return;
       }
+      logoutBtn.style.display = "";
 
       lock(false);
     }
@@ -171,15 +181,18 @@
         }
       }catch(e){
         loginErr.style.display = "block";
-        loginErr.textContent = e?.message || String(e);
+        loginErr.textContent = /invalid login credentials/i.test(e?.message || "") ? "That email and password don't match. Check them and try again." : await friendly(e, "Sign-in failed. Try again.");
       }finally{
         loginBtn.disabled = false;
       }
     }
 
     async function logout(){
-      await sb.auth.signOut();
+      document.getElementById("closeMenu")?.click();   // the menu closes; the sign-in box takes over
+      const { error } = await sb.auth.signOut();
+      if (error) await sb.auth.signOut({ scope: "local" });   // offline: still end the session on this phone
       whoami.textContent = "Not signed in";
+      logoutBtn.style.display = "none";
       allClients = [];
       render();
       lock(true);
@@ -196,7 +209,7 @@
         render();
         showOk("Refreshed.");
       }catch(e){
-        showErr(e?.message || String(e));
+        showErr("Clients did not load. " + (e?.message || String(e)));
       }finally{
         refreshBtn.disabled = false;
         refreshBtn.textContent = "Refresh";
@@ -270,7 +283,7 @@
               <div>
                 <h3 class="cl-card__name">${sanitize(name)}</h3>
                 <p class="cl-card__line">${sanitize(biz)}</p>
-                <p class="cl-card__line">${sanitize(phone)}</p>
+                <p class="cl-card__line">${p.phone ? `<a href="${sanitize(telHref(p.phone))}">${sanitize(phone)}</a>` : sanitize(phone)}</p>
               </div>
               <div>${tag}</div>
             </div>
@@ -324,12 +337,15 @@
       kv.push(["Profile created", fmtDateTime(p.created_at)]);
       kv.push(["Profile updated", fmtDateTime(p.updated_at)]);
 
+      // email and phone open the mail and phone apps
+      const linkFor = (k, v) => k === "Email" ? `<a href="mailto:${sanitize(v)}">${sanitize(v)}</a>`
+        : k === "Phone" ? `<a href="${sanitize(telHref(v))}">${sanitize(v)}</a>` : sanitize(v);
       sheetGrid.innerHTML = kv
         .filter(([k, v]) => v != null && String(v).trim() !== "")
         .map(([k,v]) => `
           <div>
             <dt>${sanitize(k)}</dt>
-            <dd>${sanitize(v)}</dd>
+            <dd>${linkFor(k, v)}</dd>
           </div>
         `).join("") || `
           <div>
@@ -338,13 +354,31 @@
           </div>
         `;
 
+      sheetOpener = document.activeElement;
       sheet.classList.add("open");
+      document.body.style.overflow = "hidden";   // the list behind does not scroll under the sheet
+      sheetClose.focus();
     }
 
+    let sheetOpener = null;
     function closeSheet(){
+      if (!sheet.classList.contains("open")) return;
       sheet.classList.remove("open");
+      document.body.style.overflow = "";
       selectedClient = null;
+      if (sheetOpener && document.contains(sheetOpener)) sheetOpener.focus();
+      sheetOpener = null;
     }
+    document.addEventListener("keydown", (e) => {
+      if (!sheet.classList.contains("open")) return;
+      if (e.key === "Escape") { e.preventDefault(); closeSheet(); return; }
+      if (e.key === "Tab") {   // keep focus inside the sheet
+        const f = [...sheet.querySelectorAll("a[href], button:not([disabled])")].filter(el => el.offsetParent !== null);
+        if (!f.length) return;
+        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      }
+    });
 
     function copyClient(clientObj){
       const raw = clientObj?.raw ?? clientObj;
@@ -393,6 +427,8 @@
 
     loginBtn.addEventListener("click", login);
     loginPass.addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
+    loginEmail.setAttribute("enterkeyhint", "next");
+    loginPass.setAttribute("enterkeyhint", "go");
     loginEmail.addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
 
     loginCloseBtn.addEventListener("click", () => { window.location.href = "/sns/"; });

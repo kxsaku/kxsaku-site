@@ -1,4 +1,7 @@
 import { createClient } from "/vendor/supabase-esm.js";
+import { friendlyError, serviceLabels, budgetLabel, timelineLabel, signOutSafely } from "/assets/js/sns-portal-common.js";
+
+// One script for both layouts: index.html (desktop) and mobile.html (phone, drawer menu).
 
 const SUPABASE_URL = "https://api.kxsaku.com";
 const SUPABASE_ANON_KEY = "eyJhbGciOiAiSFMyNTYiLCAidHlwIjogIkpXVCJ9.eyJyb2xlIjogImFub24iLCAiaXNzIjogInN1cGFiYXNlIiwgImlhdCI6IDE3NzUyNDk4NTksICJleHAiOiAyMDkwNjA5ODU5fQ.jZdjxM_NH1gBhAYNBCV9tXEAPrLr36-JqhdduwWGBEI";
@@ -74,15 +77,16 @@ async function requireUser() {
     return null;
   }
 
-  who.textContent = user.email;
-  who.title = user.email;
+  if (who) { who.textContent = user.email; who.title = user.email; }
   return user;
 }
 
-logoutBtn.addEventListener("click", async () => {
-  await sb.auth.signOut();
+async function doLogout(){
+  await signOutSafely(sb);
   window.location.href = "/sns-login/";
-});
+}
+logoutBtn?.addEventListener("click", doLogout);
+document.getElementById("logoutMenu")?.addEventListener("click", doLogout);   // phone drawer
 
 function fmtDate(iso){
   try { return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }); } catch { return iso || ""; }
@@ -103,10 +107,10 @@ async function loadInquiry(email){
   }
 
   if (!data || !data[0]) {
-    inqStatus.textContent = "No inquiries found for your email yet.";
+    inqStatus.textContent = "None yet";
     inqBox.innerHTML = `
       <div class="p-empty dash-empty">
-        <p class="p-empty__text">Inquiries you send from the website appear here with their details.</p>
+        <p class="p-empty__text">No inquiries yet. Inquiries you send from the website appear here with their details.</p>
         <a class="p-btn p-btn--primary" href="/sns-inquiry/">Start an inquiry</a>
       </div>
     `;
@@ -121,9 +125,9 @@ async function loadInquiry(email){
       <div><dt>Business</dt><dd>${esc(r.business_name) || "—"}</dd></div>
       <div><dt>Location</dt><dd>${esc(r.location) || "—"}</dd></div>
       <div><dt>Phone</dt><dd>${esc(r.phone) || "—"}</dd></div>
-      <div><dt>Services</dt><dd>${esc((r.services || []).join(", ")) || "—"}</dd></div>
-      <div><dt>Timeline</dt><dd>${esc(r.timeline) || "—"}</dd></div>
-      <div><dt>Budget</dt><dd>${esc(r.budget) || "—"}</dd></div>
+      <div><dt>Services</dt><dd>${esc(serviceLabels(r.services)) || "—"}</dd></div>
+      <div><dt>Timeline</dt><dd>${esc(timelineLabel(r.timeline)) || "—"}</dd></div>
+      <div><dt>Budget</dt><dd>${esc(budgetLabel(r.budget)) || "—"}</dd></div>
     </dl>
   `;
 
@@ -134,10 +138,10 @@ async function loadInquiry(email){
 
 }
 
-viewHistory.addEventListener("click", () => {
-  // Uses your existing inquiry view page
-  window.location.href = "/sns-inquiry-history/index.html";
-});
+// desktop: a button; phone: a plain link
+if (viewHistory && viewHistory.tagName === "BUTTON") {
+  viewHistory.addEventListener("click", () => { window.location.href = "/sns-inquiry-history/"; });
+}
 
 async function loadSubscription() {
   const { data: { session } } = await sb.auth.getSession();
@@ -162,6 +166,7 @@ async function loadSubscription() {
     elPaidAmount.textContent = "—";
     elPeriodEnd.textContent = "—";
     manageBtn.style.display = "none";
+    subLoaded = true;   // known: no plan yet
     return;
   }
 
@@ -184,8 +189,11 @@ async function loadSubscription() {
   elPaidAmount.textContent = paid;
   elPeriodEnd.textContent = periodEnd;
 
-  const activeish = ["active","trialing","past_due","unpaid"].includes(statusRaw);
+  const activeish = ["active","trialing","past_due","unpaid","incomplete"].includes(statusRaw);
   manageBtn.style.display = activeish ? "inline-flex" : "none";
+  subscribeBtn.style.display = activeish ? "none" : "";   // a plan already exists: no second checkout
+  subActive = activeish;
+  subLoaded = true;
 
   subState.innerHTML = `<div>${
     statusRaw === "active" ? "Subscription is active."
@@ -208,8 +216,17 @@ async function callFn(name, body) {
     },
   });
 
-  if (error) throw new Error(error.message || "Edge function error");
+  if (error) throw new Error(await friendlyError(error));
   return data;
+}
+
+// Subscribe / Manage problems show next to the buttons, not in a browser alert
+let subActive = false;
+let subLoaded = false;   // true only once the plan state came back; ?subscribe=1 waits for it
+const subMsg = document.getElementById("subMsg");
+function showSubMsg(text){
+  if (!subMsg) return;
+  subMsg.textContent = text || "";
 }
 
 function chatStopRealtime(){
@@ -632,7 +649,7 @@ async function chatHandleFiles(files){
     }
     chatHint.textContent = "";
   }catch(e){
-    chatHint.textContent = e?.message || String(e);
+    chatHint.textContent = await friendlyError(e, "The file did not upload. Try again.");
   }finally{
     chatSend.disabled = false;
     renderAttachTray();
@@ -663,7 +680,7 @@ async function chatUploadOne(file){
     .from(bucket)
     .uploadToSignedUrl(path, token, file, { contentType: mime });
 
-  if (up.error) throw new Error(up.error.message);
+  if (up.error) throw new Error(await friendlyError(up.error, "The file did not upload. Try again."));
 
   // 3) Add to pending list (will be linked to the message on send)
   chatPendingFiles.push({
@@ -699,7 +716,14 @@ window.addEventListener("drop", async (e) => {
 
 chatBody.addEventListener("click", async (e) => {
   const btn = e.target.closest("button[data-act]");
-  if (!btn) return;
+  if (!btn) {
+    // touch screens: Reply / Edit / Delete show for the tapped message only (dashboard.css)
+    if (e.target.closest("a")) return;
+    const msg = e.target.closest(".p-msg");
+    chatBody.querySelectorAll(".p-msg.is-open").forEach(m => { if (m !== msg) m.classList.remove("is-open"); });
+    if (msg) msg.classList.toggle("is-open");
+    return;
+  }
 
   const act = btn.getAttribute("data-act");
   const id = btn.getAttribute("data-id");
@@ -772,11 +796,13 @@ async function chatLoadHistory(){
   }
 }
 
+let chatSending = false;   // Enter while a send is still running must not post the message twice
 async function chatSendMsg(){
+  if (chatSending) return;
   const text = (chatInput.value || "").trim();
   if (!text && chatPendingFiles.length === 0) return;
 
-
+  chatSending = true;
   chatSend.disabled = true;
   try{
     const j = await callFn("client-chat-send", {
@@ -806,6 +832,7 @@ async function chatSendMsg(){
   }catch(e){
     chatHint.textContent = e?.message || String(e);
   }finally{
+    chatSending = false;
     chatSend.disabled = false;
   }
 }
@@ -826,13 +853,16 @@ document.addEventListener("visibilitychange", () => {
 });
 
 
+const fineInput = window.matchMedia("(hover:hover) and (pointer:fine)");
+function enterSends(){ return fineInput.matches; }
 chatSend.addEventListener("click", chatSendMsg);
 chatInput.addEventListener("keydown", (e) => {
   chatSendTyping(true);
   clearTimeout(chatTypingSendTimer);
   chatTypingSendTimer = setTimeout(() => chatSendTyping(false), 900);
 
-  if (e.key === "Enter" && !e.shiftKey){
+  // Enter sends only with a real keyboard and mouse; on a phone Return adds a new line and Send sends
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing && enterSends()){
     e.preventDefault();
     chatSendTyping(false);
     chatSendMsg();
@@ -862,29 +892,34 @@ function setUnread(hasNew){
 
 
 
-subscribeBtn.addEventListener("click", async () => {
+async function startSubscribe(){
+  if (subscribeBtn.disabled) return;
+  showSubMsg("");
   subscribeBtn.disabled = true;
   try {
     const j = await callFn("create-checkout-session");
-    if (!j.url) throw new Error("No checkout URL returned.");
+    if (!j?.url) throw new Error("Checkout did not open. Try again in a minute.");
     window.location.href = j.url;
   } catch (e) {
-    alert("Error: " + (e.message || String(e)));
+    showSubMsg(e?.message || String(e));
     subscribeBtn.disabled = false;
   }
-});
-
-manageBtn.addEventListener("click", async () => {
+}
+async function openManage(){
+  if (manageBtn.disabled) return;
+  showSubMsg("");
   manageBtn.disabled = true;
   try {
     const j = await callFn("create-portal-session");
-    if (!j.url) throw new Error("No portal URL returned.");
+    if (!j?.url) throw new Error("Billing did not open. Try again in a minute.");
     window.location.href = j.url;
   } catch (e) {
-    alert("Error: " + (e.message || String(e)));
+    showSubMsg(e?.message || String(e));
     manageBtn.disabled = false;
   }
-});
+}
+subscribeBtn.addEventListener("click", startSubscribe);
+manageBtn.addEventListener("click", openManage);
 
 const user = await requireUser();
 if (user) {
@@ -903,7 +938,15 @@ if (user) {
     elPeriodEnd.textContent = "—";
     manageBtn.style.display = "none";
   }
-        // Init chat
+  // Links from /sns-subscribe-success/ (?manage=1) and /sns-subscribe-cancel/ (?subscribe=1)
+  const qp = new URLSearchParams(location.search);
+  if (qp.has("manage") || qp.has("subscribe")) {
+    history.replaceState(null, "", location.pathname + location.hash);
+    if (qp.has("manage") && subActive) openManage();
+    else if (qp.has("subscribe") && subLoaded && !subActive) startSubscribe();
+  }
+
+  // Init chat
   setClientOnline(true);
   await chatLoadHistory();
 }

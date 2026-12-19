@@ -10,7 +10,11 @@
 <meta name="theme-color" content="#1e1d1c">
 <meta name="color-scheme" content="light only">
 <meta name="darkreader-lock">
-<link rel="icon" href="/favicon.ico">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/site/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Saku Network">
 <link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
 <!-- no unstyled flash: the body stays hidden until site.css shows it; if site.css never arrives it shows after 3 s
      (the page CSP blocks the onerror fallback the public pages use) -->
@@ -32,6 +36,7 @@
   </div>
   <nav aria-label="Client portal">
     <a href="/sns-dashboard/" aria-current="page">Dashboard</a>
+    <a href="#chat">Messages</a>
     <a href="/sns-inquiry-history/">Inquiry history</a>
   </nav>
   <p class="p-drawer__label">Public site</p>
@@ -43,6 +48,7 @@
     <a href="/contact/">Contact</a>
   </nav>
   <div class="p-drawer__actions">
+    <p class="p-drawer__who">Signed in as <span id="who"></span></p>
     <button class="p-btn p-btn--block" id="logoutMenu" type="button">Log out</button>
     <a class="p-btn p-btn--block p-btn--ghost" href="#" id="viewDesktop">View desktop site</a>
   </div>
@@ -51,16 +57,14 @@
 <header class="p-top">
   <div class="p-top__row">
     <a class="p-brand" href="/home/" aria-label="Saku Network Solutions, home">
-      <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-        <rect x="2.5" y="2.5" width="35" height="35" rx="5"/>
-        <path d="M20 20 23.5 11.5M20 20l-7-4.5M20 20l8 3M20 20l-6 7.5M20 20l5.5 7"/>
-        <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
-        <circle cx="24.5" cy="9.5" r="2.4"/><circle cx="11" cy="15" r="2.4"/><circle cx="30" cy="23.5" r="2.4"/>
-        <circle cx="12.5" cy="29.5" r="2.4"/><circle cx="27" cy="29" r="2.4"/>
+      <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round">
+        <rect x="2.5" y="2.5" width="35" height="35" rx="3.4"/>
+        <path d="M19.54 18.33L21.78 12.68M16.73 19.27L13.33 17.17M20.94 19.98L26.52 18.75M17.16 22.18L12.76 27.1M20.14 22.26L24.51 27.68"/>
+        <circle cx="18.69" cy="20.47" r="2.3"/><circle cx="22.63" cy="10.54" r="2.3"/><circle cx="11.37" cy="15.97" r="2.3"/><circle cx="28.77" cy="18.26" r="2.3"/><circle cx="11.23" cy="28.81" r="2.3"/><circle cx="25.96" cy="29.47" r="2.3"/>
       </svg>
       <span class="p-brand__name">Saku Network Solutions<small>Client portal</small></span>
     </a>
-    <button class="p-iconbtn p-top__menu" id="openMenu" type="button" aria-label="Open menu">
+    <button class="p-iconbtn p-top__menu" id="openMenu" type="button" aria-label="Open menu" aria-controls="menu" aria-expanded="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
   </div>
@@ -70,10 +74,7 @@
   <div class="p-head">
     <div>
       <h1 class="p-title">Dashboard</h1>
-      <p class="p-sub">Signed in as <span id="who"></span></p>
-    </div>
-    <div class="p-head__actions">
-      <button id="logout" class="p-btn p-btn--sm" type="button">Log out</button>
+      <p class="p-sub">Your support plan, latest inquiry and messages.</p>
     </div>
   </div>
 
@@ -95,9 +96,10 @@
           <div><dt>Period end</dt><dd id="periodEnd">&#8212;</dd></div>
         </dl>
         <div class="p-row">
-          <button id="subscribeBtn" class="p-btn p-btn--primary" type="button">Subscribe</button>
-          <button id="manageBtn" class="p-btn" type="button" style="display:none;">Manage subscription</button>
+          <button id="subscribeBtn" class="p-btn p-btn--primary p-btn--async" type="button">Subscribe</button>
+          <button id="manageBtn" class="p-btn p-btn--async" type="button" style="display:none;">Manage subscription</button>
         </div>
+        <div id="subMsg" class="p-alert p-alert--error" role="alert"></div>
         <p class="p-hint dash-note">
           Support plan: $100 for the first month (includes one-time setup), charged at signup, then $75/month starting 30 days later. The setup fee is non-refundable. <a href="/resources/policies/#billing">Billing and cancellation details</a>.
         </p>
@@ -111,13 +113,66 @@
           <h2 class="p-panel__title" id="inqTitle">Most recent inquiry</h2>
           <div id="inqStatus" class="p-panel__sub" aria-live="polite">Loading&#8230;</div>
         </div>
-        <button id="viewHistory" class="p-btn p-btn--sm" type="button">View inquiry history</button>
       </div>
       <div id="inqBox" class="dash-inq__box">
         <div class="dash-inq__skel" aria-hidden="true">
           <span class="p-skel p-skel--line"></span>
           <span class="p-skel p-skel--line"></span>
           <span class="p-skel p-skel--line-sm"></span>
+        </div>
+      </div>
+      <div class="p-panel__foot">
+        <a id="viewHistory" class="p-btn" href="/sns-inquiry-history/">View inquiry history</a>
+      </div>
+    </section>
+
+    <!-- Messages -->
+    <section class="p-panel dash-chat" id="chat" aria-labelledby="chatTitle">
+      <div class="p-panel__head dash-chat__head">
+        <div>
+          <h2 class="p-panel__title" id="chatTitle">Messages</h2>
+          <div class="dash-chat__meta">
+            <span id="chatState" class="dash-chat__state">Loading&#8230;</span>
+            <span class="dash-chat__tag"><span id="chatOnlineDot" class="chatDot" aria-hidden="true"></span><span id="chatOnlineText">Offline</span></span>
+            <span class="dash-chat__tag"><span id="chatUnreadDot" class="chatDot" aria-hidden="true"></span><span id="chatUnreadText">No new messages</span></span>
+          </div>
+        </div>
+        <button id="chatRefresh" class="p-btn p-btn--sm" type="button">Refresh</button>
+      </div>
+
+      <div class="chatWrap">
+        <div class="chatTop dash-chat__search">
+          <label class="p-sr" for="chatSearch">Search this chat</label>
+          <input id="chatSearch" class="p-input p-search" type="search" placeholder="Search this chat" autocomplete="off" enterkeyhint="search" />
+        </div>
+
+        <div id="chatBody" class="chatBody p-msgs" role="log" aria-label="Messages" tabindex="0">
+          <div id="chatJump" class="chatJump">
+            <button id="chatJumpBtn" class="p-btn p-btn--sm" type="button">Jump to newest</button>
+          </div>
+        </div>
+
+        <div id="chatTyping" class="p-typing dash-chat__typing" style="display:none;"><i></i><i></i><i></i> Saku Network Solutions is typing</div>
+
+        <div class="chatComposer p-composer">
+          <input id="chatFile" type="file" multiple style="display:none" />
+          <button id="chatAttachBtn" class="p-iconbtn dash-attach" type="button" aria-label="Attach files" title="Attach files">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5l-8.1 8.1a5.25 5.25 0 0 1-7.4-7.4l8.4-8.4a3.5 3.5 0 0 1 5 5l-8.4 8.4a1.75 1.75 0 0 1-2.5-2.5l7.8-7.8"/></svg>
+          </button>
+          <label class="p-sr" for="chatInput">Message</label>
+          <textarea id="chatInput" class="chatInput p-textarea" rows="1" placeholder="Write a message" enterkeyhint="enter" aria-describedby="chatKeys"></textarea>
+          <button id="chatSend" class="p-btn p-btn--primary" type="button">Send</button>
+        </div>
+
+        <div id="chatAttachTray" class="chatAttachTray p-attachments" style="display:none"></div>
+
+        <div class="dash-chat__foot">
+          <p class="p-hint" id="chatKeys"><span class="dash-keys--fine">Enter sends. Shift+Enter adds a new line. You can also drop files here to attach them.</span><span class="dash-keys--touch">Tap a message to reply to it, edit it or delete it.</span></p>
+          <p class="p-hint dash-chat__hint" id="chatHint" aria-live="polite"></p>
+        </div>
+
+        <div id="chatDrop" class="chatDrop p-drop" style="display:none">
+          <div class="chatDropInner">Drop files to attach</div>
         </div>
       </div>
     </section>
@@ -133,7 +188,9 @@
 </footer>
 
 <script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
-<script type="module" src="/assets/js/sns-dashboard-mobile-app.js"></script>
+<script type="module" src="/assets/js/sns-dashboard-app.js"></script>
+<script src="/assets/js/mobile-nav.js"></script>
+<script src="/assets/js/desktop-toggle.js"></script>
 <script src="/assets/site/site.js"></script>
 </body>
 </html>

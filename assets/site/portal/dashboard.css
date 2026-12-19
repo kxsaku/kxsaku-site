@@ -83,16 +83,41 @@ html.p-portal .dash .chatBody:focus-visible{ outline-offset:-3px; }   /* inside 
 .chatDrop{ align-items:center; justify-content:center; }   /* the script shows it with display:flex */
 .chatDropInner{ padding:1rem 1.25rem; }
 
+/* keyboard hint: the Enter/drop sentence for mouse and keyboard, the tap sentence for touch screens */
+.dash-keys--touch{ display:none; }
+@media (hover:none) and (pointer:coarse){
+  .dash-keys--fine{ display:none; }
+  .dash-keys--touch{ display:inline; }
+  /* Reply / Edit / Delete show under the tapped message only (the script toggles .is-open);
+     they stay in the page for screen readers and appear when focused */
+  .dash .p-msg{ position:relative; }
+  .dash .p-msg:not(.is-open):not(:focus-within) .p-msg__actions{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .dash .p-msg.is-open .p-msg__bubble{ box-shadow:0 0 0 2px var(--orange); }
+}
+.p-alert:not(:empty) + .dash-note{ margin-top:0; }
+
 /* ---------- phone page (mobile.html) ---------- */
 .dash--m .p-head{ align-items:flex-start; }
 .dash--m .p-sub{ overflow-wrap:anywhere; }
 .dash--m .dash-grid{ grid-template-columns:minmax(0, 1fr); grid-template-areas:none; }
-.dash--m .dash-sub,.dash--m .dash-inq{ grid-area:auto; }
-.dash--m .dash-sub .p-row .p-btn{ flex:1 1 100%; }
-.dash--m .p-panel__head .p-btn{ width:100%; }
+.dash--m .dash-sub,.dash--m .dash-inq,.dash--m .dash-chat{ grid-area:auto; }
+.dash--m .dash-sub .p-row .p-btn{ flex:1 1 100%; justify-content:center; }
+.dash--m .dash-inq .p-panel__foot .p-btn,.dash--m .dash-empty .p-btn{ width:100%; justify-content:center; }
+.dash--m .dash-empty{ justify-items:stretch; }
+.dash-drawer .p-drawer__who{ margin:0; font-size:.88rem; color:var(--ink-2); overflow-wrap:anywhere; }
+.dash-drawer .p-drawer__who span{ color:var(--ink); font-weight:700; }
+/* Messages fill most of a phone screen, so the conversation and the message box are in view together */
+.dash--m .dash-chat{ height:clamp(28rem, calc(100vh - var(--p-top-h) - 2rem), 40rem); height:clamp(28rem, calc(100svh - var(--p-top-h) - 2rem), 40rem); scroll-margin-top:calc(var(--p-top-h) + .5rem); }
+.dash--m .dash-chat__search .p-input{ max-width:none; }
+.dash--m .p-composer{ grid-template-columns:auto minmax(0, 1fr) auto; }
+.dash--m .p-composer #chatInput{ grid-column:auto; order:0; }
+.dash-attach{ align-self:end; color:var(--paper-ink); border:1.5px solid var(--p-line); background:#fff; }
+.dash-attach svg{ width:22px; height:22px; }
+@media (hover:hover){ .dash-attach:hover{ background:var(--p-paper-3); } }
+.dash-attach:active{ background:var(--p-paper-3); }
 
 /* narrow windows (desktop page forced on a phone): the message box takes the full row above Attach and Send */
 @media (max-width:480px){
-  .dash .p-composer{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
-  .dash .p-composer #chatInput{ grid-column:1 / -1; order:-1; }
+  .dash:not(.dash--m) .p-composer{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .dash:not(.dash--m) .p-composer #chatInput{ grid-column:1 / -1; order:-1; }
 }

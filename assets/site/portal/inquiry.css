@@ -26,7 +26,7 @@
 .iq-next__n{ padding-top:.08rem; font-weight:800; font-size:.95rem; color:var(--orange-hi); font-variant-numeric:tabular-nums; }   /* lighter run orange: 5.5:1 and more on the board */
 .iq-next strong{ display:block; font-weight:800; line-height:1.3; }
 .iq-next p{ margin:.2rem 0 0; font-size:.95rem; line-height:1.5; color:var(--ink-2); }
-:is(.iq-more,.iq-m-next) .fine a{ font-weight:700; }
+.iq-more .fine a{ font-weight:700; }
 
 /* ---------- the form card ---------- */
 .iq-card{ scroll-margin-top:calc(4.25rem + 1rem); }
@@ -89,13 +89,12 @@
 .otp-resend{ padding:.7rem .15rem; margin:-.7rem 0; }   /* 44px tall hit area without moving the line */
 .otp-resend[disabled]{ opacity:.5; cursor:progress; }
 
-/* ---------- phone page (mobile.html): one form, three labelled groups ---------- */
-.iq--m{ padding-block:1.5rem 2.5rem; }
-.iq-m-head{ margin-bottom:1.5rem; }
-.iq-m-head .lede{ margin:0; font-size:1.05rem; }
-.iq-sec{ grid-column:1 / -1; margin:0; padding-top:1.25rem; border-top:1px solid var(--rule); font-size:1.08rem; font-weight:800; line-height:1.2; }
-.iq-sec:first-child{ padding-top:0; border-top:0; }
-.iq-actions{ display:grid; gap:1rem; }
-.iq-actions .p-hint{ font-size:.88rem; }
-.iq-actions .p-hint a{ color:inherit; font-weight:700; }
-.iq-m-next{ margin-top:1.75rem; }
+/* ---------- phones: one page for every screen (mobile.html only forwards here) ---------- */
+@media (max-width:640px){
+  /* tighter service cards, so all seven fit in about one screen */
+  .iq .p-choices{ gap:.4rem; }
+  .iq .p-choice__ui{ padding-block:.6rem; }
+  /* Continue and Send are a full-width thumb target; Back keeps its own width beside them */
+  .iq .p-wizard-foot .iq-buttons{ width:100%; flex-wrap:nowrap; }
+  .iq .p-wizard-foot .iq-buttons .p-btn--primary{ flex:1 1 auto; justify-content:center; }
+}

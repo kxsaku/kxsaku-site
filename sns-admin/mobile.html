@@ -10,7 +10,11 @@
 <meta name="theme-color" content="#1e1d1c">
 <meta name="color-scheme" content="light only">
 <meta name="darkreader-lock">
-<link rel="icon" href="/favicon.ico">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/site/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Saku Network">
 <link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
 <!-- no unstyled flash: the body stays hidden until site.css shows it; if site.css never arrives it shows after 3 s
      (the page CSP blocks the onerror fallback the public pages use) -->
@@ -44,6 +48,8 @@
     <a href="/contact/">Contact</a>
   </nav>
   <div class="p-drawer__actions">
+    <p class="adm-drawer__who" id="whoami">Not signed in</p>
+    <button class="p-btn p-btn--block" id="logoutBtn" type="button" style="display:none;">Log out</button>
     <a class="p-btn p-btn--block p-btn--ghost" href="#" id="mnavViewDesktop">View desktop site</a>
   </div>
 </aside>
@@ -51,17 +57,15 @@
 <header class="p-top p-top--ctx-keep">
   <div class="p-top__row">
     <a class="p-brand" href="/home/" aria-label="Saku Network Solutions, home">
-      <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-        <rect x="2.5" y="2.5" width="35" height="35" rx="5"/>
-        <path d="M20 20 23.5 11.5M20 20l-7-4.5M20 20l8 3M20 20l-6 7.5M20 20l5.5 7"/>
-        <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
-        <circle cx="24.5" cy="9.5" r="2.4"/><circle cx="11" cy="15" r="2.4"/><circle cx="30" cy="23.5" r="2.4"/>
-        <circle cx="12.5" cy="29.5" r="2.4"/><circle cx="27" cy="29" r="2.4"/>
+      <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round">
+        <rect x="2.5" y="2.5" width="35" height="35" rx="3.4"/>
+        <path d="M19.54 18.33L21.78 12.68M16.73 19.27L13.33 17.17M20.94 19.98L26.52 18.75M17.16 22.18L12.76 27.1M20.14 22.26L24.51 27.68"/>
+        <circle cx="18.69" cy="20.47" r="2.3"/><circle cx="22.63" cy="10.54" r="2.3"/><circle cx="11.37" cy="15.97" r="2.3"/><circle cx="28.77" cy="18.26" r="2.3"/><circle cx="11.23" cy="28.81" r="2.3"/><circle cx="25.96" cy="29.47" r="2.3"/>
       </svg>
       <span class="p-brand__name">Saku Network Solutions<small>Client portal</small></span>
     </a>
     <span class="p-top__ctx">Admin</span>
-    <button class="p-iconbtn p-top__menu" id="mnavOpen" type="button" aria-label="Open menu">
+    <button class="p-iconbtn p-top__menu" id="mnavOpen" type="button" aria-label="Open menu" aria-controls="mnavMenu" aria-expanded="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
   </div>
@@ -71,10 +75,7 @@
   <div class="p-head">
     <div>
       <h1 class="p-title">Inquiries</h1>
-      <p class="p-sub adm-who" id="whoami">Not signed in</p>
-    </div>
-    <div class="p-head__actions">
-      <button class="p-btn p-btn--sm" id="logoutBtn" type="button" style="display:none;">Log out</button>
+      <p class="p-sub">Work orders from the inquiry form, newest first.</p>
     </div>
   </div>
 
@@ -86,8 +87,9 @@
         <div class="p-panel__head">
           <div>
             <h2 class="p-panel__title" id="listTitle">All inquiries</h2>
-            <p class="p-panel__sub">Newest first. Tick inquiries, then set a status or priority.</p>
+            <p class="p-panel__sub">Tick inquiries, then set a status or priority.</p>
           </div>
+          <button class="p-btn p-btn--sm p-btn--async" id="refreshBtn" type="button">Refresh</button>
         </div>
 
         <div class="p-toolbar adm-toolbar">
@@ -96,35 +98,37 @@
             <input id="searchBox" type="search" class="p-input p-search" placeholder="Search inquiries" autocomplete="off" />
           </div>
 
-          <div class="p-toolgroup" role="group" aria-labelledby="tgStatus">
-            <span class="p-toolgroup__label" id="tgStatus">Set status</span>
-            <div class="p-toolgroup__row">
-              <button class="p-btn p-btn--sm" id="markWorkingBtn" type="button">Working</button>
-              <button class="p-btn p-btn--sm" id="markCompletedBtn" type="button">Completed</button>
-              <button class="p-btn p-btn--sm" id="resetAssignedBtn" type="button">Assigned</button>
-            </div>
-          </div>
-
-          <div class="p-toolgroup" role="group" aria-labelledby="tgPriority">
-            <span class="p-toolgroup__label" id="tgPriority">Set priority</span>
-            <div class="p-toolgroup__row">
-              <button class="p-btn p-btn--sm" id="flagRedBtn" type="button"><span class="p-flag p-flag--red">High</span></button>
-              <button class="p-btn p-btn--sm" id="flagYellowBtn" type="button"><span class="p-flag p-flag--yellow">Medium</span></button>
-              <button class="p-btn p-btn--sm" id="flagGreenBtn" type="button"><span class="p-flag p-flag--green">Low</span></button>
-              <button class="p-btn p-btn--sm" id="flagNoneBtn" type="button"><span class="p-flag">Clear</span></button>
-            </div>
-          </div>
-
-          <div class="p-toolgroup" role="group" aria-labelledby="tgManage">
-            <span class="p-toolgroup__label" id="tgManage">Manage</span>
-            <div class="p-toolgroup__row">
-              <button class="p-btn p-btn--sm p-btn--primary p-btn--async" id="refreshBtn" type="button">Refresh</button>
-              <button class="p-btn p-btn--sm p-btn--danger-quiet" id="deleteSelectedBtn" type="button">Delete selected</button>
-              <button class="p-btn p-btn--sm p-btn--danger-quiet" id="resetWorkOrdersBtn" type="button">Reset work order numbers</button>
-            </div>
-          </div>
-
           <label class="p-check adm-selectall"><input type="checkbox" id="selectAll"> Select all</label>
+
+          <!-- shown at the bottom of the screen once a row is ticked (admin.css .adm-bulk) -->
+          <div class="adm-bulk" id="bulkBar" role="region" aria-label="Selected inquiries">
+            <p class="adm-bulk__count" id="bulkCount" aria-live="polite"></p>
+            <div class="p-toolgroup" role="group" aria-labelledby="tgStatus">
+              <span class="p-toolgroup__label" id="tgStatus">Set status</span>
+              <div class="p-toolgroup__row">
+                <button class="p-btn p-btn--sm" id="markWorkingBtn" type="button">Working</button>
+                <button class="p-btn p-btn--sm" id="markCompletedBtn" type="button">Completed</button>
+                <button class="p-btn p-btn--sm" id="resetAssignedBtn" type="button">Assigned</button>
+              </div>
+            </div>
+
+            <div class="p-toolgroup" role="group" aria-labelledby="tgPriority">
+              <span class="p-toolgroup__label" id="tgPriority">Set priority</span>
+              <div class="p-toolgroup__row">
+                <button class="p-btn p-btn--sm" id="flagRedBtn" type="button"><span class="p-flag p-flag--red">High</span></button>
+                <button class="p-btn p-btn--sm" id="flagYellowBtn" type="button"><span class="p-flag p-flag--yellow">Medium</span></button>
+                <button class="p-btn p-btn--sm" id="flagGreenBtn" type="button"><span class="p-flag p-flag--green">Low</span></button>
+                <button class="p-btn p-btn--sm" id="flagNoneBtn" type="button"><span class="p-flag">Clear</span></button>
+              </div>
+            </div>
+
+            <div class="p-toolgroup" role="group" aria-labelledby="tgManage">
+              <span class="p-sr" id="tgManage">Delete</span>
+              <div class="p-toolgroup__row">
+                <button class="p-btn p-btn--sm p-btn--danger-quiet" id="deleteSelectedBtn" type="button">Delete selected</button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="adm-msgs">
@@ -155,6 +159,10 @@
         </div>
 
         <p class="p-hint adm-meta" id="detailsMeta"></p>
+        <div class="p-panel__foot adm-danger-foot">
+          <p class="p-hint">Acts on every inquiry, not only ticked ones.</p>
+          <button class="p-btn p-btn--sm p-btn--danger-quiet" id="resetWorkOrdersBtn" type="button">Reset work order numbers</button>
+        </div>
       </section>
 
       <!-- Invite -->
@@ -219,7 +227,9 @@
 <div id="qlTooltip" class="adm-ql" role="tooltip"></div>
 
 <script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
-<script src="/assets/js/sns-admin-mobile-app.js"></script>
+<script src="/assets/js/sns-admin-app.js"></script>
+<script src="/assets/js/mobile-nav.js"></script>
+<script src="/assets/js/desktop-toggle.js"></script>
 <script src="/assets/site/site.js"></script>
 </body>
 </html>

@@ -1,6 +1,11 @@
     const SUPABASE_URL = "https://api.kxsaku.com";
     const SUPABASE_ANON_KEY = "eyJhbGciOiAiSFMyNTYiLCAidHlwIjogIkpXVCJ9.eyJyb2xlIjogImFub24iLCAiaXNzIjogInN1cGFiYXNlIiwgImlhdCI6IDE3NzUyNDk4NTksICJleHAiOiAyMDkwNjA5ODU5fQ.jZdjxM_NH1gBhAYNBCV9tXEAPrLr36-JqhdduwWGBEI";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const commonP = import("/assets/js/sns-portal-common.js").catch(() => null);
+    async function friendly(e, fallback){
+      const c = await commonP;
+      return c ? c.friendlyError(e, fallback) : (e?.message || fallback || "Something went wrong. Try again.");
+    }
 
     async function checkIsAdmin(userId) {
       const { data } = await sb.from("user_profiles").select("is_admin").eq("user_id", userId).maybeSingle();
@@ -226,14 +231,20 @@
         </div>
       `).join("");
 
+      modalOpener = document.activeElement;
       detailsModal.classList.add("open");
       detailsModal.setAttribute("aria-hidden","false");
+      closeModalBtn.focus();   // focus goes into the dialog, and back to the View button when it closes
     }
 
+    let modalOpener = null;
     function closeModal(){
+      if (!detailsModal.classList.contains("open")) return;
       detailsModal.classList.remove("open");
       detailsModal.setAttribute("aria-hidden","true");
       selectedClientForCopy = null;
+      if (modalOpener && document.contains(modalOpener)) modalOpener.focus();
+      modalOpener = null;
     }
 
     rowsEl.addEventListener("click", (e) => {
@@ -282,7 +293,7 @@
         metaEl.textContent = `Last sync: ${new Date().toLocaleString()}`;
       }catch(e){
         metaEl.textContent = "";
-        showErr("Could not load the client list (" + (e?.message || String(e)) + "). Use Refresh to try again.");
+        showErr("Could not load the client list. " + await friendly(e) + " Use Refresh to try again.");
       }
     }
 
@@ -319,14 +330,24 @@
 
     function hideLogin(){ loginOverlay.style.display = "none"; }
 
-    loginCloseBtn.addEventListener("click", () => { location.href = "/sns/index.html"; });
+    loginCloseBtn.addEventListener("click", () => { location.href = "/sns/"; });
 
-    loginBtn.addEventListener("click", async () => {
+    let signingIn = false;
+    async function doSignIn(){
+      if (signingIn) return;
       loginErr.style.display = "none";
+      const email = normalize(loginEmail.value).toLowerCase();
+      const pass  = normalize(loginPass.value);
+      if (!email || !pass){
+        loginErr.style.display = "block";
+        loginErr.textContent = "Enter your email and password.";
+        (!email ? loginEmail : loginPass).focus();
+        return;
+      }
+      signingIn = true;
+      loginBtn.disabled = true;
       loginHint.textContent = "Signing in…";
       try{
-        const email = normalize(loginEmail.value).toLowerCase();
-        const pass  = normalize(loginPass.value);
         const { error } = await sb.auth.signInWithPassword({ email, password: pass });
         if (error) throw error;
         hideLogin();
@@ -335,8 +356,14 @@
       }catch(e){
         loginHint.textContent = "";
         loginErr.style.display = "block";
-        loginErr.textContent = e?.message || String(e);
+        loginErr.textContent = /invalid login credentials/i.test(e?.message || "") ? "That email and password don't match. Check them and try again." : await friendly(e, "Sign-in failed. Try again.");
+      }finally{
+        signingIn = false;
+        loginBtn.disabled = false;
       }
-    });
+    }
+    // Enter in either field signs in
+    loginBtn.addEventListener("click", doSignIn);
+    [loginEmail, loginPass].forEach(el => el.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); doSignIn(); } }));
 
     ensureAdminOrShowLogin();

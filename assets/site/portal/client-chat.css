@@ -271,7 +271,12 @@ button.noteItem:hover{ background:#fff; }
 .cc--m .cc-msgs .msg{ max-width:88%; }
 .cc--m .cc-composer{ gap:.45rem; padding-inline:.6rem; }
 .cc--m .cc-composer .p-btn{ padding-inline:.8rem; }
-.cc--m #sendBtn::before{ display:none; }
+/* Attach is an icon, so the message box gets the room and Send keeps its latch like every primary button */
+.cc--m #chatAttachBtn{ width:var(--p-ctl); height:var(--p-ctl); flex-shrink:0; align-self:flex-end; color:var(--paper-ink); border:1.5px solid var(--p-line); background:#fff; }
+.cc--m #chatAttachBtn svg{ width:22px; height:22px; }
+.cc--m #chatAttachBtn:disabled{ opacity:.45; cursor:not-allowed; }
+@media (hover:hover){ .cc--m #chatAttachBtn:not(:disabled):hover{ background:var(--p-paper-3); } }
+.cc--m .p-btn--sm{ min-height:var(--p-ctl); }
 .cc--m .cc-jump{ bottom:5.75rem; }
 .cc--m .cc-home__row{ flex-direction:column; }
 .cc--m .cc-home{ text-align:left; }
@@ -289,3 +294,14 @@ body[data-mode="home"] #homeBtn{ display:none !important; }
 @media (max-width:640px){ .cc-modal .p-modal__body .p-row .p-btn{ flex:1 1 100%; } }
 /* phone dialogs dock to the bottom (the script shows them with display:flex, so place-items does not apply) */
 @media (max-width:640px){ .p-modal--sheet.cc-modal{ align-items:flex-end; } }
+
+/* a phone turned sideways gets the desktop chat (wider than the 740px switch): the conversation and the
+   message box fill the short screen instead of starting under the page heading */
+@media (max-height:500px) and (pointer:coarse){
+  .cc:not(.cc--m) .cc-head{ display:none; }
+  .cc:not(.cc--m) .p-top{ position:static; }
+  .cc:not(.cc--m){ --cc-h:calc(100svh - var(--p-top-h) - 1rem); }
+  .cc:not(.cc--m) .cc-main{ padding-top:.5rem; padding-bottom:.5rem; }
+  .cc:not(.cc--m) .p-chat{ min-height:0; }
+  .cc:not(.cc--m) .cc-convo__search{ display:none; }
+}

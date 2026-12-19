@@ -1,0 +1,18 @@
+# Saku Network Solutions (kxsaku.com)
+# Portal and admin pages are private to clients and staff; they are also marked noindex.
+User-agent: *
+Allow: /
+Disallow: /sns-admin/
+Disallow: /sns-client-list/
+Disallow: /sns-client-chat/
+Disallow: /sns-inquiry-view/
+Disallow: /sns-dashboard/
+Disallow: /sns-inquiry-history/
+Disallow: /sns-portal-invite/
+Disallow: /sns-portal-kit/
+Disallow: /sns-subscribe-success/
+Disallow: /sns-subscribe-cancel/
+Disallow: /sns-inquiry-success/
+Disallow: /sns-login/
+
+Sitemap: https://kxsaku.com/sitemap.xml

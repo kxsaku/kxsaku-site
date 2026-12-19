@@ -8,8 +8,9 @@
 .adm-backlink{ display:inline-flex; align-items:center; gap:.4rem; min-height:var(--p-ctl); margin:-.35rem 0 .35rem; font-weight:700; font-size:.95rem; color:var(--ink-2); text-decoration:none; }
 .adm-backlink svg{ width:1.1rem; height:1.1rem; margin-left:-.35rem; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .adm-backlink:hover{ color:var(--ink); text-decoration:underline; text-decoration-color:var(--cat6); }
-/* phone pages: who is signed in sits under the title */
+/* phone pages: who is signed in sits in the menu, above Log out (pages set a title with the full address) */
 .adm-who{ overflow-wrap:anywhere; }
+.adm-drawer__who{ margin:0; font-size:.88rem; color:var(--ink-2); overflow-wrap:anywhere; }
 
 /* ---------- inline messages written by the scripts (shown with style.display; empty = hidden) ---------- */
 .adm-err,.adm-ok{ margin:.85rem var(--p-inset) 0; }
@@ -44,20 +45,23 @@
 .adm-table .p-actions .p-btn + .p-btn{ margin-left:.3rem; }
 .adm-check{ display:inline-grid; place-items:center; width:2rem; height:2rem; margin:-.4rem; cursor:pointer; }
 .adm-check input{ margin:0 !important; cursor:pointer; }
+@media (pointer:coarse){ .adm-check{ width:var(--p-ctl); height:var(--p-ctl); margin:-.65rem; } .adm-check input{ width:1.35rem; height:1.35rem; } }
 .adm-table tbody tr:has(input[data-id]:checked){ background:var(--p-info-bg); }
 .adm-table tbody tr.adm-empty-row:hover,.adm-table tbody tr.adm-loading:hover{ background:transparent; }
 .adm-table tbody tr.adm-empty-row td,.adm-table tbody tr.adm-loading td{ padding:0; }
 .adm-eye svg{ width:1.15rem; height:1.15rem; }
+/* quick look needs hover: touch screens drop the eye button and the sentence that mentions it */
+@media (hover:none){ .adm-eye{ display:none !important; } .adm-hoverhint{ display:none; } }
 /* Statuses outside the usual three (for example "walkaway") use the muted chip; it keeps the word. */
 
 @media (max-width:1240px){
   .adm-table{ min-width:0; }
   .adm-services{ min-width:9rem; }
-  .adm-date{ white-space:normal; min-width:6.5rem; }
-  .adm-table .p-actions{ white-space:normal; }
-  .adm-table .p-actions .p-btn{ display:flex; width:100%; margin:0 0 .3rem; }
-  .adm-table .p-actions .p-btn + .p-btn{ margin-left:0; }
-  .adm-table .p-actions .adm-eye{ width:100%; }
+  /* the date stays on one line and the row actions sit side by side, so a row keeps one or two lines */
+  .adm-date{ white-space:nowrap; font-size:.85rem; }
+  .adm-table .p-actions{ white-space:nowrap; }
+  .adm-table .p-actions .p-btn{ display:inline-flex; width:auto; margin:0; }
+  .adm-table .p-actions .p-btn + .p-btn{ margin-left:.3rem; }
 }
 /* narrow desktop windows: the same card rows the phone page uses (copied from .p-table--stack, which starts at 700px) */
 @media (min-width:701px) and (max-width:960px){
@@ -70,7 +74,7 @@
   .adm-table thead .adm-check::after{ content:"Select all"; font-weight:700; font-size:.92rem; color:var(--ink); }
   .adm-table,.adm-table tbody,.adm-table tr,.adm-table td{ display:block; width:100%; }
   .adm-table tr{ padding:.75rem var(--p-inset); border-bottom:1px solid var(--rule); }
-  .adm-table td{ display:grid; grid-template-columns:minmax(7rem, 24%) minmax(0, 1fr); gap:.75rem; padding:.3rem 0; border:0; }
+  .adm-table td{ display:grid; grid-template-columns:8.5rem minmax(0, 1fr); gap:.75rem; padding:.3rem 0; border:0; }
   .adm-table td[data-label]::before{ content:attr(data-label); font-size:.82rem; font-weight:700; color:var(--ink-2); }
   .adm-table td[data-label] > *{ grid-column:2; justify-self:start; }
   .adm-table td.p-check-cell{ width:100%; padding-right:0; align-items:center; }
@@ -80,6 +84,8 @@
   .adm-services{ max-width:none; min-width:0; }
   .adm-table tbody tr.adm-empty-row,.adm-table tbody tr.adm-loading{ padding:0; }
   .adm-table tbody tr.adm-empty-row td,.adm-table tbody tr.adm-loading td{ display:block; }
+  /* the phone page has its own Select all above the cards: no empty head band */
+  .adm--m .adm-table thead{ display:none; }
 }
 /* phones: rows become cards (portal.css .p-table--stack); the select box gets a 44px target */
 @media (max-width:700px){
@@ -97,9 +103,56 @@
   .adm-table tbody tr.adm-empty-row,.adm-table tbody tr.adm-loading{ padding:0; }
   .adm-table tbody tr.adm-empty-row td,.adm-table tbody tr.adm-loading td{ display:block; }
 }
+/* phones: each inquiry is a designed card, not the table row turned into labels. Name and status lead,
+   the business under the name, then work order, date and priority in small print, services, then the buttons.
+   The tick box keeps its 44px target and its "Select WO-..." label. Tablets and narrow windows (to 960px)
+   use the same card instead of a column of labels. */
+@media (max-width:960px){
+  .adm-table tbody tr[data-rowid]{ display:grid; grid-template-columns:auto minmax(0, 1fr) auto; column-gap:.75rem; row-gap:.3rem; align-items:start; }
+  .adm-table tr[data-rowid] > td{ display:block; width:auto; padding:0; border:0; }
+  .adm-table tr[data-rowid] > td::before{ display:none; }
+  .adm-table tr[data-rowid] > td.p-check-cell{ grid-column:1; grid-row:1 / span 2; width:auto; align-self:start; }
+  .adm-table tr[data-rowid] .adm-check{ margin:-.55rem 0 0 -.65rem; }
+  .adm-table tr[data-rowid] > td[data-label="Contact"]{ grid-column:2; grid-row:1; font-weight:800; font-size:1.02rem; line-height:1.3; overflow-wrap:anywhere; }
+  .adm-table tr[data-rowid] > td[data-label="Status"]{ grid-column:3; grid-row:1; justify-self:end; }
+  .adm-table tr[data-rowid] > td[data-label="Business"]{ grid-column:2 / -1; grid-row:2; color:var(--ink-2); overflow-wrap:anywhere; }
+  .adm-table tr[data-rowid] > td:is([data-label="Work order"],[data-label="Date"],[data-label="Priority"]){ grid-column:2 / -1; font-size:.88rem; color:var(--ink-2); }
+  .adm-table tr[data-rowid] > td.adm-services{ grid-column:2 / -1; font-size:.92rem; }
+  .adm-table tr[data-rowid] > td.p-actions{ grid-column:1 / -1; display:flex; gap:.5rem; padding-top:.5rem; }
+  /* work order, date and priority read as one quiet line */
+  .adm-table tr[data-rowid] > td[data-label="Work order"]{ grid-row:3; grid-column:2; }
+  .adm-table tr[data-rowid] > td[data-label="Date"]{ grid-row:3; justify-self:end; grid-column:3; white-space:nowrap; }
+  .adm-table tr[data-rowid] > td[data-label="Priority"]{ grid-row:4; }
+  .adm-table tr[data-rowid] > td.adm-services{ grid-row:5; }
+  .adm-table tr[data-rowid] > td.p-actions{ grid-row:6; }
+}
+
 /* phone page: select-all lives above the cards because the table head is hidden there */
 .adm-selectall{ min-height:var(--p-ctl); padding-block:.6rem; font-weight:700; }
 .adm-selectall input{ width:1.35rem; height:1.35rem; }
+
+/* phone page: status, priority and delete act on ticked rows, so they sit at the bottom of the screen, by the
+   thumb, only while something is ticked; the count says how many */
+.adm--m .adm-bulk{ display:none; }
+.adm--m .adm-list:has(#rows input[data-id]:checked) .adm-bulk{
+  display:grid; gap:.6rem; position:fixed; left:0; right:0; bottom:0; z-index:45;
+  max-height:60vh; max-height:60svh; overflow:auto; overscroll-behavior:contain;
+  padding:.75rem var(--gutter) calc(.75rem + env(safe-area-inset-bottom));
+  background:var(--plate); color:var(--paper-ink); border-top:1.5px solid var(--paper-ink);
+  box-shadow:0 -14px 28px -18px rgba(13,11,8,.7);
+  animation:adm-bulk-in .2s var(--ease) both;
+}
+/* the count and "Delete selected" share the top line, so the bar stays short and covers less of the list */
+.adm--m .adm-list:has(#rows input[data-id]:checked) .adm-bulk{ grid-template-columns:minmax(0, 1fr) auto; align-items:center; column-gap:.75rem; }
+.adm--m .adm-bulk > .p-toolgroup{ grid-column:1 / -1; }
+.adm--m .adm-bulk > .adm-bulk__count{ grid-column:1; grid-row:1; }
+.adm--m .adm-bulk > [aria-labelledby="tgManage"]{ grid-column:2; grid-row:1; }
+@keyframes adm-bulk-in{ from{ transform:translateY(100%); } }
+@media (prefers-reduced-motion:reduce){ .adm--m .adm-bulk{ animation:none !important; } }
+.adm--m:has(#rows input[data-id]:checked){ padding-bottom:16rem; }
+.adm-bulk__count{ margin:0; font-weight:800; font-variant-numeric:tabular-nums; }
+.adm-bulk .p-toolgroup__label{ color:var(--paper-ink-2); }
+.adm-danger-foot .p-hint{ flex:1 1 16ch; margin:0; }
 
 /* ---------- quick look: a solid card that follows the pointer (the script sets display, left, top) ---------- */
 .adm-ql{
@@ -126,8 +179,12 @@
 }
 /* phone: filter buttons wrap; the details sheet uses label-and-value rows */
 .cl-chips{ display:flex; flex-wrap:wrap; gap:.45rem; }
+.cl--m .cl-chips{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); }   /* two even rows: All, Active, Trialing / Inactive, Never purchased */
+.cl--m .cl-chips [data-filter="never"]{ grid-column:span 2; }
+.cl--m .cl-chips .p-btn{ justify-content:center; }
 .cl-kv-rows > div{ grid-template-columns:minmax(6.5rem, 34%) minmax(0, 1fr); }
 .cl-list{ display:grid; gap:.7rem; padding:1rem var(--p-inset); }
+.cl--m .cl-list{ grid-template-columns:repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
 .cl-list:empty{ display:none; }
 .cl-card{ display:grid; gap:.65rem; }
 .cl-card__top{ display:flex; align-items:flex-start; justify-content:space-between; gap:.75rem; }
@@ -149,9 +206,11 @@
 
 /* ---------- inquiry view ---------- */
 .iv-grid{ display:grid; gap:clamp(.9rem, 2vw, 1.35rem); grid-template-columns:minmax(0, 1.65fr) minmax(18rem, 1fr); align-items:start; }
-@media (max-width:980px){ .iv-grid{ grid-template-columns:minmax(0, 1fr); } }
+/* tablets keep Update and Notes beside the details; one column only on phone widths */
+@media (max-width:980px){ .iv-grid{ grid-template-columns:minmax(0, 1.4fr) minmax(16rem, 1fr); } }
+@media (max-width:760px){ .iv-grid{ grid-template-columns:minmax(0, 1fr); } }
 .iv-side{ display:grid; gap:clamp(.9rem, 2vw, 1.35rem); position:sticky; top:calc(var(--p-top-h) + 1rem); }
-@media (max-width:980px), (max-height:780px){ .iv-side{ position:static; } }
+@media (max-width:760px), (max-height:780px){ .iv-side{ position:static; } }
 /* Status, priority and Refresh reload the inquiry, and the script hides #content while it loads. Once an inquiry
    has been shown (#createdAt is filled), keep its space and dim it instead, so the page does not jump to the top
    and the button just pressed keeps keyboard focus. A load error (#err shown) or the sign-in box still hides it. */
@@ -159,6 +218,17 @@ body:not(:has(#loginOverlay[style*="flex"])) .iv #err[style*="none"] + #content[
   display:block !important; opacity:.55; pointer-events:none; cursor:progress;
 }
 .iv-tiles{ grid-template-columns:repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+@media (min-width:561px) and (max-width:1280px){   /* (wide desktop keeps its equal tiles) Created holds the longest value: give it the room so the time stays on its line */
+  .iv-tiles{ grid-template-columns:minmax(13.5rem, 1.4fr) repeat(2, minmax(0, 1fr)); }
+  .iv-tiles > div:first-child dd{ white-space:nowrap; }
+}
+/* tablets: the details column is narrow beside Update, so Created takes the full row and Status and Priority
+   share the next (no word broken in the middle) */
+@media (min-width:561px) and (max-width:980px){
+  .iv-tiles{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .iv-tiles > div:first-child{ grid-column:1 / -1; }
+}
+.iv--m #ivActions{ scroll-margin-top:calc(var(--p-top-h) + 1rem); }
 .iv-tiles dd{ font-size:1rem; }
 .iv-sec .p-kv > div{ grid-template-columns:minmax(8rem, 12rem) minmax(0, 1fr); }
 #status,#priority{ text-transform:capitalize; }
@@ -176,7 +246,30 @@ body:not(:has(#loginOverlay[style*="flex"])) .iv #err[style*="none"] + #content[
    and end on the panel's (or the search box's) right edge; the widest labels take two columns */
 :is(.iv-actions, .adm--m .adm-toolbar) .p-toolgroup__row{ display:grid; grid-template-columns:repeat(auto-fill, minmax(6.5rem, 1fr)); }
 .adm--m .adm-toolbar .p-toolgroup{ flex:1 1 100%; min-width:0; }
-:is(.iv-actions, .adm--m .adm-toolbar) :is(#deleteSelectedBtn, #resetWorkOrdersBtn, #deleteBtn){ grid-column:span 2; }
+/* wide desktop keeps its original grid (the long buttons take two columns) */
+@media (min-width:1281px){
+  .iv-actions #deleteBtn{ grid-column:span 2; }
+}
+/* 981-1280px (iPad landscape, small laptops): the Update column is narrow; status 3, priority 2 by 2, delete 1 */
+@media (min-width:981px) and (max-width:1280px){
+  .iv-actions [aria-labelledby$="Status"] .p-toolgroup__row{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
+  .iv-actions [aria-labelledby$="Priority"] .p-toolgroup__row{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .iv-actions [aria-labelledby="ivgDelete"] .p-toolgroup__row{ grid-template-columns:minmax(0, 1fr); }
+}
+/* phones, tablets and narrow windows: fixed columns per group, so no row ends with a lone button:
+   status 3, priority 2 (4 from 420px), delete 1 */
+@media (max-width:980px){
+  .iv-actions [aria-labelledby$="Status"] .p-toolgroup__row{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
+  .iv-actions [aria-labelledby$="Priority"] .p-toolgroup__row{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .iv-actions [aria-labelledby="ivgDelete"] .p-toolgroup__row{ grid-template-columns:minmax(0, 1fr); }
+}
+/* four in a row only while Update spans the page (one column, 420-760); beside the details (761px up) the column is too narrow for "Medium" */
+@media (min-width:420px) and (max-width:760px){ .iv-actions [aria-labelledby$="Priority"] .p-toolgroup__row{ grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+.iv--m .iv-actions [aria-labelledby$="Status"] .p-toolgroup__row, .adm--m .adm-toolbar [aria-labelledby$="Status"] .p-toolgroup__row{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
+.iv--m .iv-actions [aria-labelledby$="Priority"] .p-toolgroup__row, .adm--m .adm-toolbar [aria-labelledby$="Priority"] .p-toolgroup__row{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+@media (min-width:420px){ .adm--m .adm-toolbar [aria-labelledby$="Priority"] .p-toolgroup__row{ grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+@media (min-width:420px) and (max-width:760px){ .iv--m .iv-actions [aria-labelledby$="Priority"] .p-toolgroup__row{ grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+.iv--m .iv-actions [aria-labelledby="ivgDelete"] .p-toolgroup__row, .adm--m .adm-toolbar [aria-labelledby="tgManage"] .p-toolgroup__row{ grid-template-columns:minmax(0, 1fr); }
 .iv-notes .p-textarea{ min-height:10rem; }
 .iv-notes__foot{ display:flex; justify-content:flex-end; }
 /* errors from loading the page sit on the board, above the panels */
@@ -188,3 +281,4 @@ body:not(:has(#loginOverlay[style*="flex"])) .iv #err[style*="none"] + #content[
 
 /* client list phone page: no Log out button behind the sign-in box */
 body:has(#loginOverlay[style*="flex"]) .cl--m #logoutBtn{ display:none; }
+.iv-actions .iv-acterr{ margin:0; }

@@ -12,7 +12,11 @@
 <meta name="darkreader-lock">
 <!-- Cloudflare Turnstile CAPTCHA -->
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-<link rel="icon" href="/favicon.ico">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/site/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Saku Network">
 <link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
 <!-- no unstyled flash: the body stays hidden until site.css shows it; if site.css never arrives it shows after 3 s
      (the page CSP blocks the onerror fallback the public pages use) -->
@@ -26,12 +30,10 @@
 <header class="top">
   <div class="wrap top-row">
     <a class="brand" href="/home/" aria-label="Saku Network Solutions, home">
-      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-  <rect x="2.5" y="2.5" width="35" height="35" rx="5"/>
-  <path d="M20 20 23.5 11.5M20 20l-7-4.5M20 20l8 3M20 20l-6 7.5M20 20l5.5 7"/>
-  <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
-  <circle cx="24.5" cy="9.5" r="2.4"/><circle cx="11" cy="15" r="2.4"/><circle cx="30" cy="23.5" r="2.4"/>
-  <circle cx="12.5" cy="29.5" r="2.4"/><circle cx="27" cy="29" r="2.4"/>
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round">
+  <rect x="2.5" y="2.5" width="35" height="35" rx="3.4"/>
+  <path d="M19.54 18.33L21.78 12.68M16.73 19.27L13.33 17.17M20.94 19.98L26.52 18.75M17.16 22.18L12.76 27.1M20.14 22.26L24.51 27.68"/>
+  <circle cx="18.69" cy="20.47" r="2.3"/><circle cx="22.63" cy="10.54" r="2.3"/><circle cx="11.37" cy="15.97" r="2.3"/><circle cx="28.77" cy="18.26" r="2.3"/><circle cx="11.23" cy="28.81" r="2.3"/><circle cx="25.96" cy="29.47" r="2.3"/>
 </svg>
       <span class="brand-name">Saku Network Solutions<small>Business network setup and support</small></span>
     </a>
@@ -51,10 +53,13 @@
     <div class="au-invite__intro">
       <h1 class="p-display">Create your account</h1>
       <p class="lede au-lede">Set your password and confirm your business details. Accounts are invite-only, so open this page from the link in your invite email. How your details are handled is explained in the <a href="/resources/policies/#collect">privacy policy</a>.</p>
+      <div id="inviteDead" class="p-alert p-alert--error au-dead" role="alert" hidden>
+        <p>This invite link has expired or is incomplete. Open the newest invite email, or <a href="/contact/">contact me</a>.</p>
+      </div>
     </div>
 
     <div class="p-panel au-invite__card">
-      <form id="form">
+      <form id="form" novalidate>
         <div class="p-panel__body au-body">
           <section class="au-sec" aria-labelledby="secSignIn">
             <h2 class="au-sec__title" id="secSignIn">Sign-in</h2>
@@ -66,7 +71,7 @@
               </div>
               <div class="p-field">
                 <label class="p-label" for="pw">Password</label>
-                <input class="p-input" id="pw" type="password" autocomplete="new-password" aria-describedby="meterText" />
+                <input class="p-input" id="pw" type="password" autocomplete="new-password" aria-describedby="meterText" required />
                 <div class="meterWrap" aria-hidden="true">
                   <div class="meterBar"><div id="meterFill" class="meterFill"></div></div>
                 </div>
@@ -74,7 +79,7 @@
               </div>
               <div class="p-field">
                 <label class="p-label" for="pw2">Confirm password</label>
-                <input class="p-input" id="pw2" type="password" autocomplete="new-password" />
+                <input class="p-input" id="pw2" type="password" autocomplete="new-password" required />
               </div>
             </div>
           </section>
@@ -84,11 +89,11 @@
             <div class="p-fields">
               <div class="p-field">
                 <label class="p-label" for="contact_name">Contact name</label>
-                <input class="p-input" id="contact_name" autocomplete="name" />
+                <input class="p-input" id="contact_name" autocomplete="name" required />
               </div>
               <div class="p-field">
                 <label class="p-label" for="business_name">Business name</label>
-                <input class="p-input" id="business_name" autocomplete="organization" />
+                <input class="p-input" id="business_name" autocomplete="organization" required />
               </div>
               <div class="p-field">
                 <label class="p-label" for="phone">Phone <span class="p-opt">(optional)</span></label>
@@ -96,7 +101,7 @@
               </div>
               <div class="p-field">
                 <label class="p-label" for="business_location">Business location</label>
-                <input class="p-input" id="business_location" autocomplete="address-level2" placeholder="City, State" />
+                <input class="p-input" id="business_location" autocomplete="address-level2" placeholder="City, State" required />
               </div>
             </div>
           </section>
@@ -106,7 +111,7 @@
             <div class="p-fields">
               <div class="p-field p-field--full">
                 <label class="p-label" for="mailing_address">Mailing address</label>
-                <input class="p-input" id="mailing_address" autocomplete="street-address" placeholder="Street, City, State, ZIP" />
+                <input class="p-input" id="mailing_address" autocomplete="street-address" placeholder="Street, City, State, ZIP" required />
               </div>
               <div class="p-field--full">
                 <label class="p-check">
@@ -126,13 +131,14 @@
           <!-- Cloudflare Turnstile CAPTCHA -->
           <div class="p-captcha au-captcha">
             <div class="cf-turnstile" data-sitekey="0x4AAAAAAC1o4UuVJmbO1jR2" data-theme="light" data-callback="onTurnstileSuccess" data-expired-callback="onTurnstileExpired"></div>
+            <script src="/assets/js/sns-turnstile-size.js"></script>
           </div>
           <div id="msg" class="msg" role="alert"></div>
         </div>
 
         <div class="p-panel__foot au-invite__foot">
           <p class="p-hint">All fields required unless noted.</p>
-          <button id="submitBtn" class="p-btn p-btn--primary" type="submit">Create account</button>
+          <button id="submitBtn" class="p-btn p-btn--primary p-btn--async" type="submit">Create account</button>
         </div>
       </form>
     </div>
@@ -166,9 +172,8 @@
 
 <script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
 <!-- both scripts load as before the redesign; their handlers overlap -->
-<script src="/assets/js/sns-portal-invite-mobile-app.js"></script>
-<script src="/assets/js/sns-portal-invite-mobile-app2.js"></script>
-<script src="/assets/js/sns-portal-invite-mobile-desktop-toggle.js"></script>
+<script src="/assets/js/sns-portal-invite-app.js"></script>
+<script src="/assets/js/desktop-toggle.js"></script>
 <script src="/assets/site/site.js"></script>
 </body>
 </html>

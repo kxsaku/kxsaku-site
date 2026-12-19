@@ -30,9 +30,11 @@ serve(async (req) => {
 
     if (subErr) throw subErr;
 
-    // Block creating another checkout if already active (optional safeguard)
-    if (subRow?.status === "active") {
-      return json(req, { error: "Subscription is already active." }, 400);
+    // One plan per client: any live subscription (new plans start "trialing" for their first 30 days, and a
+    // failed renewal is "past_due" / "unpaid") blocks a second checkout, so nobody can be charged twice
+    const LIVE_STATUSES = ["active", "trialing", "past_due", "unpaid", "incomplete"];
+    if (subRow?.status && LIVE_STATUSES.includes(subRow.status)) {
+      return json(req, { error: "You already have a support plan. Use Manage subscription." }, 400);
     }
 
     let stripeCustomerId = subRow?.stripe_customer_id ?? null;

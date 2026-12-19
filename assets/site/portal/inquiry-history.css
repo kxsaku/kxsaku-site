@@ -32,5 +32,7 @@
 /* ---------- phone page (mobile.html) ---------- */
 .hist--m .p-head{ align-items:flex-start; }
 .hist-who{ margin:.35rem 0 0; font-size:.9rem; color:var(--ink-2); overflow-wrap:anywhere; }
-.hist--m .p-head__actions{ width:100%; }
-.hist--m .p-head__actions .p-btn{ flex:1 1 auto; }
+/* a quiet way back, above the title, where a phone's back control sits */
+.hist-back{ margin:0 0 .35rem -.6rem; padding-inline:.6rem .8rem; gap:.3rem; color:var(--ink-2); }
+.hist-back svg{ width:1.05rem; height:1.05rem; }
+@media (hover:hover){ .hist-back:hover{ color:var(--ink); } }

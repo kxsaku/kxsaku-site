@@ -92,7 +92,8 @@ function validateStep(step) {
     for (const id of fields) {
       const el = document.getElementById(id);
       if (!el.value.trim()) {
-        const msg = `Please fill in ${fieldLabel(el)}.`;
+        const label = fieldLabel(el);
+        const msg = `Please fill in ${label.charAt(0).toLowerCase()}${label.slice(1)}.`;
         markInvalid(el, msg);
         notify('Missing field', msg);
         return false;
