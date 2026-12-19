@@ -106,9 +106,27 @@ const selectAll = document.getElementById("selectAll");
 const refreshBtn = document.getElementById("refreshBtn");
 const resetWorkOrdersBtn = document.getElementById("resetWorkOrdersBtn");
 
+// The result line sits above the list: when it appears (or its height changes) the list below glides to its new place
+// instead of jumping under the admin's eyes. Transform only; nothing that holds a fixed element is moved.
+function glideBelowMsgs(mutate) {
+  const box = okBox.closest(".adm-msgs");
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!box || reduce || !Element.prototype.animate) { mutate(); return; }
+  const y0 = box.getBoundingClientRect().bottom;
+  mutate();
+  const dy = y0 - box.getBoundingClientRect().bottom;
+  if (Math.abs(dy) < 1) return;
+  for (let n = box.nextElementSibling; n; n = n.nextElementSibling) {
+    if (n.matches(".adm-bulk, .adm-ql") || n.querySelector(".adm-bulk, .adm-ql")) continue;
+    n.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.16,1,.3,1)" });
+  }
+}
+
 function showErr(msg) {
-  okBox.style.display = "none";
-  errBox.style.display = "block"; errBox.textContent = msg;
+  glideBelowMsgs(() => {
+    okBox.style.display = "none";
+    errBox.style.display = "block"; errBox.textContent = msg;
+  });
   // the toolbar or the phone's bottom bar may be far from the message: bring it into view
   const r = errBox.getBoundingClientRect();
   if (r.top < 0 || r.bottom > window.innerHeight) errBox.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -123,8 +141,10 @@ function clearOk() { okBox.style.display = "none"; okBox.textContent = ""; okBox
 function showOk(msg) {
   const was = okBox.style.display === "block";
   okBox.classList.remove("is-stale");
-  errBox.style.display = "none";
-  okBox.style.display = "block"; okBox.textContent = msg;
+  glideBelowMsgs(() => {
+    errBox.style.display = "none";
+    okBox.style.display = "block"; okBox.textContent = msg;
+  });
   if (was) { okBox.style.animation = "none"; void okBox.offsetWidth; okBox.style.animation = ""; }   // replay the alert entrance (portal.css)
 }
 

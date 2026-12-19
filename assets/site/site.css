@@ -187,9 +187,11 @@ ul,ol{ margin:0; padding:0; }
   /* "Client login" on the brand row (site.js moves it there when it fits beside the name) */
   .top-row > .login{ position:relative; margin-left:auto; flex:0 0 auto; font-size:.875rem; padding:.55em .78em .5em; }
   .top-row > .login:active{ transform:translateY(1px); }
+  /* the tape strip's own tap areas overlap the bottom 4px, so this one reaches up to the screen edge instead: 44px kept */
+  .top-row > .login::after{ inset:-12px -.2rem -8px; }
 }
 @media (max-width:480px){ .brand-name{ font-size:.95rem; } }
-@media (max-width:380px){ .top-row > .login{ font-size:.8125rem; padding-inline:.7em; } .top-row > .login::after{ inset:-9px -.2rem; } }   /* the smaller tape keeps a full 44px tap area */
+@media (max-width:380px){ .top-row > .login{ font-size:.8125rem; padding-inline:.7em; } .top-row > .login::after{ inset:-13px -.2rem -9px; } }   /* the smaller tape keeps a full 44px tap area */
 /* 820-900 (iPad portrait, small windows): brand and tapes fit on one row */
 @media (min-width:820px) and (max-width:900px){
   .top-row{ flex-wrap:nowrap; padding-block:0; min-height:4.25rem; }

@@ -53,6 +53,10 @@
 .au-dead p{ margin:0; }
 .au-dead[hidden]{ display:none; }
 .au-invite:has(#inviteDead:not([hidden])) .au-invite__wrap{ grid-template-columns:minmax(0, 44rem); }
+/* dead link known before the first paint (sns-deadlink-early.js): same state, no swap after load */
+html.au-is-dead .au-invite__card{ display:none; }
+html.au-is-dead .au-dead[hidden]{ display:block; }
+html.au-is-dead .au-invite__wrap{ grid-template-columns:minmax(0, 44rem); }
 
 /* password meter: five segments, one per rule met (the script sets --m = rules met / 5 and the colour; strength is also
    given in words in #meterText, and each rule says met / not met in #pwRules) */
