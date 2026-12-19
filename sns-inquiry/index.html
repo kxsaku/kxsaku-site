@@ -130,28 +130,28 @@
             <div class="p-fields">
               <div class="p-field">
                 <label class="p-label" for="contactName">Full name</label>
-                <input class="p-input" id="contactName" maxlength="200" name="contactName" type="text" required autocomplete="name" />
+                <input class="p-input" id="contactName" maxlength="200" name="contactName" type="text" required autocomplete="name" enterkeyhint="next" />
               </div>
 
               <div class="p-field">
                 <label class="p-label" for="businessName">Business name</label>
-                <input class="p-input" id="businessName" maxlength="200" name="businessName" type="text" required autocomplete="organization" />
+                <input class="p-input" id="businessName" maxlength="200" name="businessName" type="text" required autocomplete="organization" enterkeyhint="next" />
               </div>
 
               <div class="p-field">
                 <label class="p-label" for="email">Email</label>
-                <input class="p-input" id="email" maxlength="254" name="email" type="email" required autocomplete="email" placeholder="you@company.com" />
+                <input class="p-input" id="email" maxlength="254" name="email" type="email" required autocomplete="email" placeholder="you@company.com" enterkeyhint="next" />
               </div>
 
               <div class="p-field">
                 <label class="p-label" for="phone">Phone</label>
-                <input class="p-input" id="phone" name="phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="(555) 555-5555" aria-describedby="phoneHint" />
+                <input class="p-input" id="phone" name="phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="(555) 555-5555" aria-describedby="phoneHint" enterkeyhint="next" />
                 <span class="p-hint" id="phoneHint">For verification only &#8212; never shared.</span>
               </div>
 
               <div class="p-field">
                 <label class="p-label" for="location">Location</label>
-                <input class="p-input" id="location" maxlength="200" name="location" type="text" required autocomplete="address-level2" placeholder="City, State" />
+                <input class="p-input" id="location" maxlength="200" name="location" type="text" required autocomplete="address-level2" placeholder="City, State" enterkeyhint="next" />
               </div>
 
               <div class="p-field">
@@ -374,7 +374,11 @@
       <div id="otpMsg" class="otp-msg"></div>
       <div class="p-field">
         <label class="p-label" for="otpCode">Verification code</label>
-        <input id="otpCode" class="p-input p-input--code otp-code-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" placeholder="000000" />
+        <div class="otp-slots">
+          <i aria-hidden="true" style="--k:0"></i><i aria-hidden="true" style="--k:1"></i><i aria-hidden="true" style="--k:2"></i>
+          <i aria-hidden="true" style="--k:3"></i><i aria-hidden="true" style="--k:4"></i><i aria-hidden="true" style="--k:5"></i>
+          <input id="otpCode" class="p-input p-input--code otp-code-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" placeholder="000000" data-autofocus />
+        </div>
       </div>
       <p class="otp-resend-row">No text yet? <button id="otpResend" type="button" class="p-link otp-resend">Resend code</button></p>
     </div>

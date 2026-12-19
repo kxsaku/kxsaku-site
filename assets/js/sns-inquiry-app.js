@@ -28,19 +28,44 @@ window.toast = function(title, message, type = "good", ms = 3000) {
   el.querySelector("strong").textContent = `${type === "bad" ? "Error: " : ""}${title}`;
   el.querySelector("span").textContent = message || "";
   toastsEl.appendChild(el);
-  setTimeout(() => {
+  // Hovering holds it (time left is kept), a click or tap dismisses it. Only three show at once (inquiry.css).
+  let left = ms, t0 = Date.now(), gone = false;
+  let timer = setTimeout(out, left);
+  function out() {
+    if (gone) return;
+    gone = true;
+    clearTimeout(timer);
     el.classList.add("out");
-    setTimeout(() => el.remove(), 300);
-  }, ms);
+    setTimeout(() => el.remove(), 160);
+  }
+  el.addEventListener("pointerenter", (e) => { if (e.pointerType !== "mouse" || gone) return; clearTimeout(timer); left -= Date.now() - t0; });
+  el.addEventListener("pointerleave", (e) => { if (e.pointerType !== "mouse" || gone) return; t0 = Date.now(); timer = setTimeout(out, Math.max(800, left)); });
+  el.addEventListener("click", out);
 };
 
+// An inline message is written in place: the box never leaves the layout for a frame, so nothing below it jumps.
+// The same text twice in a row gets a zero-width space so role="alert" reads it again, and the entrance replays.
+function writeMsg(el, cls, text, after) {
+  const same = el._last === text;   // the last text written, even if it was cleared since
+  el._zw = same ? !el._zw : false;
+  el._last = text;
+  el.className = cls;
+  el.textContent = el._zw ? text + "\u200B" : text;
+  el.style.display = "block";
+  el.style.setProperty("animation", "none", "important");   // beats the reduced-motion !important fade too
+  void el.offsetWidth;
+  el.style.removeProperty("animation");
+  if (after) after();
+}
+function hideMsg(el) {
+  el.style.display = "none";
+}
+
 function showMsg(text, isError = true) {
-  msgEl.style.display = "block";
-  msgEl.className = `msg ${isError ? 'error' : 'success'}`;
-  msgEl.textContent = text;
+  writeMsg(msgEl, `msg ${isError ? 'error' : 'success'}`, text);
 }
 function clearMsg() {
-  msgEl.style.display = "none";
+  hideMsg(msgEl);
 }
 
 // OTP
@@ -52,13 +77,44 @@ const otpResend = document.getElementById("otpResend");
 const otpMsg = document.getElementById("otpMsg");
 
 function otpShowMsg(text, isErr) {
-  otpMsg.style.display = "block";
-  otpMsg.className = `otp-msg ${isErr ? 'bad' : 'good'}`;
-  otpMsg.textContent = text;
+  writeMsg(otpMsg, `otp-msg ${isErr ? 'bad' : 'good'}`, text);
 }
 function otpClearMsg() {
-  otpMsg.style.display = "none";
+  hideMsg(otpMsg);
   otpMsg.className = "otp-msg";
+}
+
+// Six slots draw what the one real input holds (index.html .otp-slots); the input keeps the typing, paste and SMS autofill
+const otpSlots = document.querySelector(".otp-slots");
+const otpSlotEls = otpSlots ? Array.from(otpSlots.querySelectorAll("i")) : [];
+function otpPaint() {
+  const v = (otpCode.value || "").replace(/\D/g, "").slice(0, 6);
+  if (otpCode.value !== v) otpCode.value = v;
+  if (otpSlots) otpSlots.classList.remove("is-bad", "is-ok");
+  otpSlotEls.forEach((slot, i) => {
+    slot.classList.toggle("is-filled", i < v.length);
+    slot.classList.toggle("is-next", i === v.length);   // none once all six are in
+    if (slot.textContent !== (v[i] || "")) {
+      slot.textContent = "";
+      if (v[i]) { const d = document.createElement("span"); d.textContent = v[i]; slot.appendChild(d); }
+    }
+  });
+  return v;
+}
+
+// Resend waits 30 s after each text, and says so in words (the server still limits resends on its own)
+let otpTimer = 0;
+function otpCooldown(sec) {
+  clearInterval(otpTimer);
+  let n = sec;
+  const paint = () => { otpResend.textContent = n > 0 ? `Resend code in ${n} s` : "Resend code"; otpResend.disabled = n > 0; };
+  paint();
+  otpTimer = setInterval(() => { n--; paint(); if (n <= 0) clearInterval(otpTimer); }, 1000);
+}
+function otpCooldownStop() {
+  clearInterval(otpTimer);
+  otpResend.textContent = "Resend code";
+  otpResend.disabled = false;
 }
 
 const otpSub = document.getElementById("otpSub");
@@ -71,7 +127,10 @@ function openOtpModal(phoneForResend, phoneDisplay, payload, onVerify) {
   otpModal.classList.add("open");
   otpModal.setAttribute("aria-hidden", "false");
   otpCode.value = "";
+  otpPaint();
   otpClearMsg();
+  otpCooldown(30);
+  if (window.SNS) SNS.btn(otpVerify, "idle");
   if (otpSub && phoneDisplay) otpSub.textContent = `A 6-digit code was sent to ${phoneDisplay}. Enter it below to submit your inquiry.`;
   setTimeout(() => otpCode.focus(), 100);
   const vv = window.visualViewport;
@@ -92,8 +151,7 @@ function openOtpModal(phoneForResend, phoneDisplay, payload, onVerify) {
   const onCodeKey = (e) => { if (e.key === "Enter") { e.preventDefault(); verify(); } };
   // the sixth digit (typed, pasted or filled from the text message) checks the code straight away
   const onCodeInput = () => {
-    const digits = (otpCode.value || "").replace(/\D/g, "").slice(0, 6);
-    if (digits !== otpCode.value) otpCode.value = digits;
+    const digits = otpPaint();
     if (digits.length === 6) verify();
   };
 
@@ -109,6 +167,7 @@ function openOtpModal(phoneForResend, phoneDisplay, payload, onVerify) {
     otpCode.removeEventListener("input", onCodeInput);
     if (vv) { vv.removeEventListener("resize", kb); vv.removeEventListener("scroll", kb); }
     document.documentElement.style.removeProperty("--kb");
+    otpCooldownStop();
     otpCleanup = null;
     submitBtn.focus();
   }
@@ -130,15 +189,21 @@ function openOtpModal(phoneForResend, phoneDisplay, payload, onVerify) {
     }
     verifying = true;
     otpVerify.disabled = true;
+    let sent = false;
     try {
       await onVerify(code);
+      // the inquiry is in and the success page is loading: the six slots go green in turn, the button shows done
+      sent = true;
+      if (otpSlots) otpSlots.classList.add("is-ok");
+      if (window.SNS) SNS.btn(otpVerify, "done");
     } catch (e) {
+      if (otpSlots) otpSlots.classList.add("is-bad");
       otpShowMsg(await friendlyError(e, "That code did not work. Check it and try again."), true);
       otpCode.focus();
       otpCode.select();
     } finally {
       verifying = false;
-      otpVerify.disabled = false;
+      if (!sent) otpVerify.disabled = false;
     }
   }
   otpVerify.onclick = verify;
@@ -151,10 +216,10 @@ function openOtpModal(phoneForResend, phoneDisplay, payload, onVerify) {
       const tok = await freshToken(8000);
       try { await sendOtp(phoneForResend, tok, payload); } finally { if (tok) spendToken(); }
       otpShowMsg("New code sent.", false);
+      otpCooldown(30);
     } catch (e) {
       const m = await friendlyError(e, "");
       otpShowMsg(m ? `The code was not resent. ${m}` : "The code was not resent. Try again in a minute.", true);
-    } finally {
       otpResend.disabled = false;
     }
   };
@@ -172,7 +237,11 @@ async function callOtpFunction(body) {
   });
   const data = await res.json().catch(() => null);
   if (!res.ok || !data || data.ok === false) {
-    if (data && data.error) throw new Error(data.error);
+    if (data && data.error) {
+      const err = new Error(data.error);
+      if (Array.isArray(data.fields)) err.fields = data.fields;   // which form fields the server turned down
+      throw err;
+    }
     if (res.status === 429) throw new Error("Too many tries. Wait a minute, then try again.");
     throw new Error("The server had a problem. Try again in a minute.");
   }
@@ -214,6 +283,39 @@ function spendToken(){
 }
 
 let isSubmitting = false;
+
+// Back/Forward can bring this page back from memory after the inquiry went through: the code sheet would still be open
+// with its green slots. Close it, and let a new send start (site.js already puts the buttons back to idle).
+if (window.SNS) SNS.onRestore(() => {
+  isSubmitting = false;
+  if (otpCleanup) otpCleanup();
+  otpCode.value = "";
+  otpPaint();
+});
+
+// The server names the fields it turned down (inquiry-otp "fields"); the first one, in form order, gets the message and focus
+const SERVER_FIELDS = { contact_name: "contactName", business_name: "businessName", email: "email", phone: "phone",
+  location: "location", company_size: "companySize", services: "helpWith", goals: "goals", budget: "budget",
+  timeline: "timeline", current_setup: "currentSetup", extra_notes: "extraNotes" };
+function focusServerField(fields, message) {
+  const els = (fields || []).map(f => document.getElementById(SERVER_FIELDS[f] || "")).filter(Boolean);
+  if (!els.length) return false;
+  els.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1);
+  const el = els[0];
+  const panel = el.closest(".step-panel");
+  const step = panel ? +panel.dataset.panel : 3;
+  if (panel && !panel.classList.contains("active") && typeof window.goStep === "function") window.goStep(step);
+  if (el.id === "helpWith") {
+    el.classList.add("is-invalid");
+    const first = el.querySelector("input");
+    if (first) first.focus();
+  } else {
+    setFieldError(el, message);
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: "center", behavior: prefersReducedMotion.matches ? "auto" : "smooth" });
+  }
+  return true;
+}
 
 /* ===== Step 3 field errors (same pattern as steps 1-2 in sns-inquiry-steps.js: p.p-error "<field>-err",
    aria-describedby, aria-invalid; sns-inquiry-steps.js clears them when the visitor edits the field) ===== */
@@ -344,7 +446,7 @@ form.addEventListener("submit", async (e) => {
     const m = await friendlyError(err, "Something went wrong. Try again.");
     showMsg(`Not sent. ${m}`);
     toast("Not sent", m, "bad", 3500);
-    failed = true;
+    failed = !focusServerField(err && err.fields, m);
   } finally {
     isSubmitting = false;
     submitBtn.disabled = false;

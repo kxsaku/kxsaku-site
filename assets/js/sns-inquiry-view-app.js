@@ -106,20 +106,29 @@
       return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
     }
 
+    // The first load keeps the details hidden until they are filled. A reload (Refresh, a status or priority change)
+    // keeps them where they are and dims them (admin.css #content[aria-busy]): no blink, no jump, focus stays put.
     async function loadInquiry() {
       clearErr();
-      content.style.display = "none";
-
+      const reload = !!current && content.style.display !== "none";
+      if (reload) content.setAttribute("aria-busy", "true");
+      else content.style.display = "none";
+      const ok = await fillInquiry().catch(() => false);
+      content.removeAttribute("aria-busy");
+      if (!ok) content.style.display = "none";
+      return ok;
+    }
+    async function fillInquiry() {
       const user = await requireAdminSession();
-      if (!user) return;
+      if (!user) return false;
 
       if (!inquiryId) {
         showErr("No inquiry selected: this link has no inquiry id. Open an inquiry from the inquiries list.");
-        return;
+        return false;
       }
       if (!UUID_RE.test(inquiryId)) {
         showErr("This link does not point to an inquiry. Open the inquiry from the inquiries list.");
-        return;
+        return false;
       }
 
       const { data, error } = await sb
@@ -130,7 +139,7 @@
 
       if (error || !data) {
         showErr("This inquiry could not be loaded. It may have been deleted; go back to the inquiries list, or use Refresh to try again.");
-        return;
+        return false;
       }
 
       // Populate internal notes (NOW data exists)
@@ -138,11 +147,17 @@
       if (notesBoxEl) notesBoxEl.value = data.notes || "";
 
 
+      const firstFill = !current;
       current = data;
 
       setText("createdAt", fmtDate(data.created_at));
       setText("status", titleCase(data.status || "assigned"));
       setText("priority", ({ red: "High", yellow: "Medium", green: "Low" })[data.priority_flag] || "None");   // priority in words; the stored value is unchanged
+      // LEDs in the tiles: completed = green (it links up when it changes to completed), working = amber, assigned = off;
+      // priority: High = amber, otherwise off (never "linked": priority is not a connection)
+      setLed(statusLed, data.status === "completed" ? "on" : data.status === "working" ? "warn" : "");
+      setLed(priorityLed, data.priority_flag === "red" ? "warn" : "");
+      if (firstFill) statusLed?.classList.remove("is-linked");   // opening the page is not a change
 
       setText("contactName", data.contact_name);
       setText("businessName", data.business_name);
@@ -165,7 +180,18 @@
       setText("extraNotes", data.extra_notes);
 
       content.style.display = "block";
+      return true;
     }
+    // the first fill can run before site.js (the toolkit) has loaded: then the classes are set here, without the link-up
+    function setLed(el, state) {
+      if (!el) return;
+      if (window.SNS) { SNS.led(el, state); return; }
+      el.classList.toggle("is-on", state === "on");
+      el.classList.toggle("is-warn", state === "warn");
+      el.setAttribute("data-led", state);
+    }
+    const statusLed = document.getElementById("statusLed");
+    const priorityLed = document.getElementById("priorityLed");
 
     // status / priority: the buttons wait while the change saves (no double send), and a failure is said
     // next to them, where the admin is looking, not at the top of the page
@@ -177,10 +203,13 @@
       actErr.style.display = "block";
       actErr.textContent = msg;
     }
-    async function updateInquiry(patch) {
+    // btn: the pressed button shows the spinner; after the change the tile that changed flashes green once
+    async function updateInquiry(patch, btn) {
       if (updating) return;
       // locked before the session check: that check goes to the network, and a second tap must not slip past
       updating = true;
+      const hadFocus = !!btn && document.activeElement === btn;   // disabling drops keyboard focus: it comes back below
+      if (window.SNS && btn) SNS.btn(btn, "busy");
       actBtns().forEach(b => b.disabled = true);
       clearErr();
       if (actErr) { actErr.style.display = "none"; actErr.textContent = ""; }
@@ -189,12 +218,14 @@
         if (!user) return;
         const { error } = await sb.from("inquiries").update(patch).eq("id", inquiryId);
         if (error) { showActErr(await friendly(error)); return; }
-        await loadInquiry();
+        if (await loadInquiry() && window.SNS) SNS.replay((patch.status ? statusLed : priorityLed)?.closest("div"), "is-flash");
       } catch (e) {
         showActErr(await friendly(e));
       } finally {
         updating = false;
+        if (window.SNS && btn) SNS.btn(btn, "idle");
         actBtns().forEach(b => b.disabled = false);
+        if (hadFocus && (!document.activeElement || document.activeElement === document.body)) btn.focus({ preventScroll: true });
       }
     }
 
@@ -203,26 +234,43 @@
       const user = await requireAdminSession();
       if (!user) return;
 
-      const ok = confirm("Delete this inquiry? This cannot be undone.");
+      const ok = window.SNS && SNS.confirm
+        ? await SNS.confirm({ title: "Delete this inquiry?", body: "This cannot be undone.", yes: "Delete inquiry", no: "Keep it" })
+        : confirm("Delete this inquiry? This cannot be undone.");
       if (!ok) return;
 
+      if (window.SNS && del) SNS.btn(del, "busy");
       const { error } = await sb.from("inquiries").delete().eq("id", inquiryId);
-      if (error) { showActErr("Delete failed. " + await friendly(error)); return; }
+      if (error) { if (window.SNS && del) SNS.btn(del, "idle"); showActErr("Delete failed. " + await friendly(error)); return; }
 
       location.href = "/sns-admin/";
     }
 
-    document.getElementById("markWorkingBtn").addEventListener("click", () => updateInquiry({ status: "working" }));
-    document.getElementById("markCompletedBtn").addEventListener("click", () => updateInquiry({ status: "completed" }));
-    document.getElementById("resetAssignedBtn").addEventListener("click", () => updateInquiry({ status: "assigned" }));
+    document.getElementById("markWorkingBtn").addEventListener("click", (e) => updateInquiry({ status: "working" }, e.currentTarget));
+    document.getElementById("markCompletedBtn").addEventListener("click", (e) => updateInquiry({ status: "completed" }, e.currentTarget));
+    document.getElementById("resetAssignedBtn").addEventListener("click", (e) => updateInquiry({ status: "assigned" }, e.currentTarget));
 
-    document.getElementById("flagRedBtn").addEventListener("click", () => updateInquiry({ priority_flag: "red" }));
-    document.getElementById("flagYellowBtn").addEventListener("click", () => updateInquiry({ priority_flag: "yellow" }));
-    document.getElementById("flagGreenBtn").addEventListener("click", () => updateInquiry({ priority_flag: "green" }));
-    document.getElementById("flagClearBtn").addEventListener("click", () => updateInquiry({ priority_flag: "none" }));
+    document.getElementById("flagRedBtn").addEventListener("click", (e) => updateInquiry({ priority_flag: "red" }, e.currentTarget));
+    document.getElementById("flagYellowBtn").addEventListener("click", (e) => updateInquiry({ priority_flag: "yellow" }, e.currentTarget));
+    document.getElementById("flagGreenBtn").addEventListener("click", (e) => updateInquiry({ priority_flag: "green" }, e.currentTarget));
+    document.getElementById("flagClearBtn").addEventListener("click", (e) => updateInquiry({ priority_flag: "none" }, e.currentTarget));
 
 
-    document.getElementById("refreshBtn").addEventListener("click", loadInquiry);
+    // Refresh shows the spinner while the inquiry reloads
+    const refreshBtn = document.getElementById("refreshBtn");
+    let refreshing = false;
+    refreshBtn.addEventListener("click", async () => {
+      if (refreshing) return;
+      refreshing = true;
+      const hadFocus = document.activeElement === refreshBtn;
+      if (window.SNS) SNS.btn(refreshBtn, "busy");
+      try { await loadInquiry(); }
+      finally {
+        refreshing = false;
+        if (window.SNS) SNS.btn(refreshBtn, "idle");
+        if (hadFocus && (!document.activeElement || document.activeElement === document.body)) refreshBtn.focus({ preventScroll: true });
+      }
+    });
 
 // Only enable delete if you actually added <button id="deleteBtn">
 const del = document.getElementById("deleteBtn");
@@ -259,8 +307,7 @@ if (saveNotesBtn && notesBoxEl) {
 
     if (!inquiryId) { notesShowErr("Missing inquiry id."); return; }
 
-    saveNotesBtn.disabled = true;
-    saveNotesBtn.style.opacity = "0.6";
+    saveNotesBtn.disabled = true;   // .p-btn--async: disabled shows the spinner
 
     const newNotes = notesBoxEl.value || "";
 
@@ -272,7 +319,6 @@ if (saveNotesBtn && notesBoxEl) {
       .single();
 
     saveNotesBtn.disabled = false;
-    saveNotesBtn.style.opacity = "1";
 
     if (error) {
       notesShowErr("Save notes failed. " + await friendly(error));
@@ -281,6 +327,8 @@ if (saveNotesBtn && notesBoxEl) {
 
     // keep textarea consistent with DB response
     notesBoxEl.value = data?.notes || "";
+    // the button itself says Saved (green, 1.8 s); the words stay for screen readers only, so nothing moves
+    if (window.SNS) { notesOk?.classList.add("p-sr"); SNS.btn(saveNotesBtn, "done", "Saved", 1800); }
     notesShowOk("Notes saved.");
   });
 }

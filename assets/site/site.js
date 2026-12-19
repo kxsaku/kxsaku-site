@@ -16,6 +16,212 @@
 
   var returning = doc.classList.contains("returning");
 
+  /* ---------------- portal toolkit (window.SNS): small helpers the portal page scripts call ----------------
+     Defined first, before the ground, so a WebGL problem can never take it away. Page scripts must still work without it:
+     classic page scripts call `window.SNS && SNS.x()` inside handlers; module scripts run after this file. */
+  if (portal) (function () {
+    var SNS = window.SNS = window.SNS || {};
+    SNS.reduce = reduce;
+    document.addEventListener("touchstart", function () {}, { passive: true });   // iOS applies :active only with a touch listener
+
+    // the header shadow deepens once the page scrolls (as .top.scrolled does on the public pages)
+    var bar = document.querySelector(".p-top, header.top");
+    if (bar) {
+      var barOn = false, barRaf = 0;
+      var barCheck = function () { barRaf = 0; var s = (window.scrollY || 0) > 12; if (s !== barOn) { barOn = s; bar.classList.toggle("scrolled", s); } };
+      window.addEventListener("scroll", function () { if (!barRaf) barRaf = requestAnimationFrame(barCheck); }, { passive: true });
+      barCheck();
+    }
+
+    // replay a one-shot CSS animation class (row flash, chip set, crossfade, badge pop)
+    SNS.replay = function (el, cls) {
+      if (!el || !cls) return;
+      el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    };
+
+    // a status LED (<i class="p-led">): "on" (links up amber -> green when it turns on), "warn", or "" (off)
+    SNS.led = function (el, state) {
+      if (!el) return;
+      state = state === "on" || state === "warn" ? state : "";
+      var was = el.getAttribute("data-led") || "";
+      el.setAttribute("data-led", state);
+      el.classList.add("p-led");
+      el.classList.toggle("is-on", state === "on");
+      el.classList.toggle("is-warn", state === "warn");
+      if (state !== "on") el.classList.remove("is-linked");
+      else if (was !== "on") SNS.replay(el, "is-linked");
+    };
+
+    // button states. "busy": spinner, disabled, aria-busy, width held. "done": green with a tick (latched buttons), optional new
+    // label (text-only buttons), optional ms before it goes back to idle. "idle": enabled, label and width restored.
+    SNS.btn = function (b, state, label, ms) {
+      if (!b) return;
+      clearTimeout(b._snsT);
+      var plain = b.children.length === 0;
+      // disabling the focused button drops keyboard focus to <body>: remember it and give it back on idle
+      if (state !== "idle" && document.activeElement === b) b._snsFocus = true;
+      if (b._snsLabel == null) b._snsLabel = b.textContent;
+      if (state !== "idle" && !b.style.minWidth) { b.style.minWidth = b.getBoundingClientRect().width + "px"; b._snsMin = true; }
+      b.classList.toggle("is-busy", state === "busy");
+      b.classList.toggle("is-done", state === "done");
+      if (state === "busy") { b.setAttribute("aria-busy", "true"); b.disabled = true; } else b.removeAttribute("aria-busy");
+      if (state === "done") {
+        b.disabled = true;
+        if (label && plain) b.textContent = label;
+        if (ms) b._snsT = setTimeout(function () { SNS.btn(b, "idle"); }, ms);
+      }
+      if (state === "idle") {
+        b.disabled = false;
+        if (b._snsMin) { b.style.minWidth = ""; b._snsMin = false; }
+        if (plain && b._snsLabel != null) b.textContent = b._snsLabel;
+        b._snsLabel = null;
+        if (b._snsFocus) {
+          b._snsFocus = false;
+          var a = document.activeElement;
+          if (!a || a === document.body) { try { b.focus({ preventScroll: true }); } catch (err) { /* not focusable now */ } }
+        }
+      }
+    };
+
+    // Back/Forward can bring a page back from memory with a button still spinning or green: put them back to idle, then run the
+    // page's own resets (SNS.onRestore(fn): for busy flags the page keeps in variables)
+    var restoreFns = [];
+    SNS.onRestore = function (fn) { if (typeof fn === "function") restoreFns.push(fn); };
+    window.addEventListener("pageshow", function (e) {
+      if (!e.persisted) return;
+      $$(".p-btn.is-busy, .p-btn.is-done, .p-btn[aria-busy='true'], .p-btn--async:disabled").forEach(function (b) { SNS.btn(b, "idle"); });
+      restoreFns.forEach(function (fn) { try { fn(); } catch (err) { if (window.console) console.error(err); } });
+    });
+
+    // FLIP: re-render a keyed list with mutate(), then kept items glide from their old place; new keys get .p-enter.
+    // Keys: data-key, data-rowid, data-mid or data-note (or o.key(node)). Skips under reduced motion and past 30 moves.
+    SNS.flip = function (box, mutate, o) {
+      o = o || {};
+      if (!box || reduce || !Element.prototype.animate) { mutate(); return; }
+      var key = o.key || function (n) { return n.getAttribute("data-key") || n.getAttribute("data-rowid") || n.getAttribute("data-mid") || n.getAttribute("data-note"); };
+      var before = {}, had = 0;
+      Array.prototype.forEach.call(box.children, function (n) { var k = key(n); if (k) { before[k] = n.offsetTop; had++; } });
+      mutate();
+      if (!had) return;
+      var moves = [];
+      Array.prototype.forEach.call(box.children, function (n) {
+        var k = key(n); if (!k) return;
+        if (Object.prototype.hasOwnProperty.call(before, k)) { var dy = before[k] - n.offsetTop; if (Math.abs(dy) > 1) moves.push([n, dy]); }
+        else if (o.enter !== false) n.classList.add("p-enter");
+      });
+      if (moves.length > 30) return;
+      moves.forEach(function (m) { m[0].animate([{ transform: "translateY(" + m[1] + "px)" }, { transform: "none" }], { duration: o.duration || 320, easing: "cubic-bezier(.16,1,.3,1)" }); });
+    };
+
+    // toasts: the stack glides when one is added or removed. The box is fixed and bottom-anchored, so positions are measured on
+    // screen (box top + offsetTop, which ignores each toast's own enter/exit transform)
+    $$(".p-toasts").forEach(function (box) {
+      if (!Element.prototype.animate || !window.MutationObserver) return;
+      var ys = new Map();
+      var y = function (n, top) { return top + n.offsetTop; };
+      var snap = function () {
+        ys = new Map(); var top = box.getBoundingClientRect().top;
+        Array.prototype.forEach.call(box.children, function (n) { if (n.offsetParent) ys.set(n, y(n, top)); });
+      };
+      snap();
+      window.addEventListener("resize", snap, { passive: true });
+      new MutationObserver(function () {
+        if (!reduce) {
+          var top = box.getBoundingClientRect().top;
+          Array.prototype.forEach.call(box.children, function (n) {
+            var t = ys.get(n); if (t == null || !n.offsetParent) return;
+            var dy = t - y(n, top);
+            if (Math.abs(dy) > 1) n.animate([{ transform: "translateY(" + dy + "px)" }, { transform: "none" }], { duration: 220, easing: "cubic-bezier(.16,1,.3,1)", composite: "add" });
+          });
+        }
+        snap();
+      }).observe(box, { childList: true });
+    });
+
+    // keep Tab inside a box (an overlay the page opened itself). Returns a function that releases it.
+    var FOC = "a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
+    SNS.trap = function (box) {
+      if (!box) return function () {};
+      var onKey = function (e) {
+        if (e.key !== "Tab") return;
+        var f = $$(FOC, box).filter(function (x) { return x.getClientRects().length && getComputedStyle(x).visibility !== "hidden"; });
+        if (!f.length) return;
+        var a = f[0], z = f[f.length - 1], cur = document.activeElement;
+        if (!box.contains(cur)) { e.preventDefault(); (e.shiftKey ? z : a).focus(); }
+        else if (e.shiftKey && cur === a) { e.preventDefault(); z.focus(); }
+        else if (!e.shiftKey && cur === z) { e.preventDefault(); a.focus(); }
+      };
+      document.addEventListener("keydown", onKey, true);
+      return function () { document.removeEventListener("keydown", onKey, true); };
+    };
+
+    // drawers: the page behind stops scrolling on iOS too while one is open (html.p-lock, touch screens only; see portal.css).
+    // The drawer scripts (mobile-nav.js, the chat page) already move focus and set aria-expanded; this only watches .open.
+    var drawers = $$(".p-drawer");
+    if (drawers.length && window.MutationObserver) {
+      var lockCheck = function () {
+        doc.classList.toggle("p-lock", drawers.some(function (d) { return d.classList.contains("open") || d.classList.contains("is-open"); }));
+      };
+      var lockMo = new MutationObserver(lockCheck);
+      drawers.forEach(function (d) { lockMo.observe(d, { attributes: true, attributeFilter: ["class"] }); });
+      lockCheck();
+    }
+
+    // a styled confirm for destructive actions (in place of window.confirm). Returns a Promise of true/false.
+    // o: { title, body, yes, no, typeText }   typeText: a word the person must type first (e.g. "RESET")
+    // Focus starts on the safe choice (or the type box); Tab stays inside; Escape, the backdrop and the safe button say no.
+    var cid = 0;
+    SNS.confirm = function (o) {
+      o = o || {};
+      return new Promise(function (resolve) {
+        var ret = document.activeElement, uid = "snsConfirm" + (++cid), closed = false;
+        var m = document.createElement("div");
+        m.className = "p-modal p-modal--toggle p-modal--sheet p-confirm";
+        m.setAttribute("role", "alertdialog"); m.setAttribute("aria-modal", "true");
+        m.setAttribute("aria-labelledby", uid + "t"); m.setAttribute("aria-describedby", uid + "b");
+        m.innerHTML = '<div class="p-modal__card"><div class="p-modal__head"><h2 class="p-modal__title"></h2></div>' +
+          '<div class="p-modal__body"><p class="p-confirm__body"></p></div>' +
+          '<div class="p-modal__foot"><button type="button" class="p-btn" data-no></button><button type="button" class="p-btn p-btn--danger" data-yes></button></div></div>';
+        var title = m.querySelector(".p-modal__title"), body = m.querySelector(".p-confirm__body");
+        var yes = m.querySelector("[data-yes]"), no = m.querySelector("[data-no]"), input = null;
+        title.id = uid + "t"; body.id = uid + "b";
+        title.textContent = o.title || "Are you sure?";
+        body.textContent = o.body || "This cannot be undone.";
+        yes.textContent = o.yes || "Delete";
+        no.textContent = o.no || "Cancel";
+        if (o.typeText) {
+          var fld = document.createElement("div"); fld.className = "p-field";
+          var lab = document.createElement("label"); lab.className = "p-label"; lab.htmlFor = uid + "i"; lab.textContent = "Type " + o.typeText + " to confirm";
+          input = document.createElement("input"); input.className = "p-input"; input.id = uid + "i"; input.type = "text";
+          input.autocomplete = "off"; input.spellcheck = false; input.setAttribute("autocapitalize", "characters");
+          fld.appendChild(lab); fld.appendChild(input); body.parentNode.appendChild(fld);
+          yes.disabled = true;
+          input.addEventListener("input", function () { yes.disabled = input.value.trim() !== o.typeText; });
+          input.addEventListener("keydown", function (e) { if (e.key === "Enter" && !yes.disabled) { e.preventDefault(); done(true); } });
+        }
+        var release = SNS.trap(m);
+        function done(v) {
+          if (closed) return; closed = true;
+          document.removeEventListener("keydown", key, true);
+          release();
+          m.classList.remove("open");
+          setTimeout(function () { if (m.parentNode) m.parentNode.removeChild(m); }, 240);
+          if (ret && ret.isConnected && ret.getClientRects().length) { try { ret.focus({ preventScroll: true }); } catch (err) { ret.focus(); } }
+          resolve(v);
+        }
+        function key(e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(false); } }
+        yes.addEventListener("click", function () { if (!yes.disabled) done(true); });
+        no.addEventListener("click", function () { done(false); });
+        m.addEventListener("click", function (e) { if (e.target === m) done(false); });
+        document.addEventListener("keydown", key, true);
+        document.body.appendChild(m);
+        void m.offsetWidth;
+        m.classList.add("open");
+        try { (input || no).focus({ preventScroll: true }); } catch (err) { (input || no).focus(); }
+      });
+    };
+  })();
+
   /* ---------------- the ground: a slow, grainy flow (WebGL) ----------------
      One shader, used twice: dark grey behind the whole page, and the cable orange inside the
      first words of the home headline (clipped to the letters). Time is counted from the start of
@@ -893,19 +1099,21 @@
       var g = groups[i].cloneNode(true);
       g.innerHTML = g.innerHTML.replace(/url\(#heat-(g|r)\)/g, "url(#heat-$1-" + i + ")");
       c.appendChild(g); box.appendChild(c); li.querySelector("div").appendChild(box);
-      onEnter(box, function () {
-        // measured once Overpass is in (the fallback face is wider), so the crop fits the real letters
-        (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () {
-          try {                                   // crop to this drawing so it fills the phone width
-            var sh = g.querySelector(":scope > .sheet");   // a paper sheet: frame the sheet itself, evenly (the stamp may overhang)
-            var bb = sh ? sh.getBBox() : g.getBBox(), pad = sh ? 16 : 10, padB = sh ? 16 : 36;   // more room below for a caption's descenders
-            var x0 = Math.max(0, bb.x - pad), y0 = Math.max(0, bb.y - pad);
-            var x1 = Math.min(480, bb.x + bb.width + pad), y1 = Math.min(400, bb.y + bb.height + padB);
-            if (bb.width > 40) c.setAttribute("viewBox", x0 + " " + y0 + " " + (x1 - x0) + " " + (y1 - y0));
-          } catch (e) {}
-          g.classList.add("on");
-        });
-      }, "0px 0px -20% 0px");
+      // the crop changes the drawing's height: do it as soon as Overpass is in (the fallback face is wider, so the crop fits
+      // the real letters), while the steps are still below the fold, not as each one scrolls in (that shifted the page)
+      var fontsIn = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve(), cropped = false;
+      function crop() {
+        if (cropped) return;
+        try {                                   // crop to this drawing so it fills the phone width
+          var sh = g.querySelector(":scope > .sheet");   // a paper sheet: frame the sheet itself, evenly (the stamp may overhang)
+          var bb = sh ? sh.getBBox() : g.getBBox(), pad = sh ? 16 : 10, padB = sh ? 16 : 36;   // more room below for a caption's descenders
+          var x0 = Math.max(0, bb.x - pad), y0 = Math.max(0, bb.y - pad);
+          var x1 = Math.min(480, bb.x + bb.width + pad), y1 = Math.min(400, bb.y + bb.height + padB);
+          if (bb.width > 40) { c.setAttribute("viewBox", x0 + " " + y0 + " " + (x1 - x0) + " " + (y1 - y0)); cropped = true; }
+        } catch (e) {}   // not rendered (desktop hides these): measured when it scrolls in instead
+      }
+      fontsIn.then(crop);
+      onEnter(box, function () { fontsIn.then(function () { crop(); g.classList.add("on"); }); }, "0px 0px -20% 0px");
     });
     var wide = window.matchMedia("(min-width: 961px)"), cur = -1;
     function set(i) {

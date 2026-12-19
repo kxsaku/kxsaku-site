@@ -24,10 +24,14 @@
 .dash-note{ max-width:62ch; }
 .dash-note a{ color:inherit; font-weight:700; }
 #subState > div{ display:inline; }
+/* Status: an LED before the word (set by the script through SNS.led: amber, then green when the plan links up) */
+.dash-tiles dd .p-led{ top:-.1em; }
 
 /* ---------- most recent inquiry ---------- */
 .dash-inq__box{ padding:.35rem var(--p-inset) .75rem; }
-.dash-inq__skel{ padding:.75rem 0 .4rem; }
+/* the placeholder is the same list as the details (same rows, same dt), so nothing moves when they arrive */
+.dash-inq__skel{ padding:0; }
+.dash-inq__skel .p-skel--line{ height:.8rem; margin:.37rem 0; max-width:100%; }
 .dash-kv dt{ font-size:.88rem; }
 .dash-empty{ justify-items:start; text-align:left; gap:.75rem; padding:.9rem 0 .65rem; }
 .dash-empty .p-btn{ margin-top:0; }
@@ -41,13 +45,17 @@
 .dash-chat__tag{ display:inline-flex; align-items:center; gap:.4rem; }
 .chatDot{ width:.55rem; height:.55rem; border-radius:50%; border:1.5px solid currentColor; flex-shrink:0; }
 .chatDot.on{ background:var(--green); border-color:var(--green); }
-.chatDot.new{ background:var(--orange); border-color:var(--orange-dark); }
+.chatDot.new{ background:var(--orange); border-color:var(--orange-dark); position:relative; }
+/* a new message: the dot pings twice when it turns on, then stays lit */
+.chatDot.new::after{ content:""; position:absolute; inset:-1.5px; border-radius:50%; border:2px solid var(--orange); opacity:0; animation:ping 1.1s var(--glide) 2; }
 .dash-chat__tag:has(.chatDot.new){ color:var(--ink); font-weight:700; }
 
 .chatWrap{ position:relative; flex:1; min-height:0; display:flex; flex-direction:column; }
 .dash-chat__search{ padding:.75rem var(--p-inset); border-bottom:1px solid var(--rule); background:var(--p-paper-2); }
 .dash-chat__search .p-input{ max-width:26rem; }
 .chatBody{ background:var(--plate); }
+/* a message that arrives after the list loaded rises into place (old ones never re-animate on a re-render) */
+.dash .p-msg.is-new{ animation:p-up var(--p-base) var(--ease) both; }
 html.p-portal .dash .chatBody:focus-visible{ outline-offset:-3px; }   /* inside the log, so the panel does not cut the ring off */
 .dash-chat__empty{ margin:auto; padding:2rem 1rem; max-width:36ch; text-align:center; color:var(--ink-2); }
 
@@ -71,8 +79,13 @@ html.p-portal .dash .chatBody:focus-visible{ outline-offset:-3px; }   /* inside 
 .chatJump .p-btn{ background:var(--black); color:var(--plate); border-color:var(--black); box-shadow:0 8px 18px -8px rgba(13,11,8,.6); }
 @media (hover:hover){ .chatJump .p-btn:hover{ background:#0d0b08; border-color:#0d0b08; } }
 
-.dash-chat__typing{ padding-top:.4rem; background:var(--plate); }
+/* "is typing" keeps its row while hidden, so it never resizes the message list when it comes and goes */
+.dash-chat__typing{ padding-top:.25rem; background:var(--plate); visibility:hidden; opacity:0; transition:opacity var(--p-fast) linear, visibility 0s linear var(--p-fast); }
+.dash-chat__typing.on{ visibility:visible; opacity:1; transition:opacity var(--p-fast) linear; }
+.dash-chat__typing:not(.on) i{ animation:none; }
 .p-composer .p-btn{ align-self:end; }
+/* the message box grows with what you type, up to portal.css max-height (the script does it where field-sizing is missing) */
+.dash .p-composer #chatInput{ field-sizing:content; }
 .chatAttachTray{ background:var(--plate); }
 .chatChipName{ max-width:15rem; }
 .p-attach__x svg{ width:1rem; height:1rem; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }

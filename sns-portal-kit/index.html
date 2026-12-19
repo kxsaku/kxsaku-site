@@ -18,6 +18,7 @@
 <style>html{background:#1e1d1c}body{visibility:hidden}html.nocss body{visibility:visible}</style>
 <link rel="stylesheet" href="/assets/site/site.css" onerror="document.documentElement.classList.add('nocss')">
 <link rel="stylesheet" href="/assets/site/portal.css">
+<link rel="stylesheet" href="/assets/site/portal/inquiry.css">   <!-- only for the code slots in Feedback and motion -->
 <style>
   /* review page only */
   .kit-sec{ margin-top:clamp(2rem, 5vw, 3.25rem); }
@@ -35,6 +36,7 @@
   .kit-menu-host{ position:relative; display:inline-block; }
   .kit-menu-host .p-menu{ position:static; margin-top:.5rem; }
   .kit-chat{ --p-chat-h:38rem; }
+  .kit-leds > span{ display:inline-flex; align-items:center; margin-right:.6rem; font-weight:700; }
 </style>
 </head>
 <body>
@@ -103,6 +105,77 @@
       </div>
     </div>
     <p class="kit-code"><code>.p-btn</code> <code>--primary</code> <code>--danger</code> <code>--danger-quiet</code> <code>--ghost</code> <code>--sm</code> <code>--block</code> <code>--icon</code> <code>.is-busy</code> <code>--async</code> (disabled = request running) <code>.p-iconbtn</code> <code>.p-link</code></p>
+  </section>
+
+  <!-- ========== feedback and motion ========== -->
+  <section class="kit-sec" id="feedback" aria-labelledby="h-feedback">
+    <h2 id="h-feedback">Feedback and motion</h2>
+    <p class="kit-note">What a control does once it is pressed. Busy keeps the button's width (on latched buttons the latch turns into the spinner); done is green with a tick, then goes back. LEDs are off, amber (working, high priority) or green; green links up once when it turns on. A row an action changed flashes green once and its chip blinks amber. With reduced motion the colours still change and nothing moves. Press the buttons in the second row to see each one.</p>
+    <div class="p-panel">
+      <div class="p-panel__body p-stack">
+        <div class="p-row" aria-label="Button states">
+          <button class="p-btn p-btn--primary" type="button">Save notes</button>
+          <button class="p-btn p-btn--primary is-done" type="button" disabled>Saved</button>
+          <button class="p-btn p-btn--ghost is-done" type="button" disabled>Copied</button>
+          <button class="p-btn p-btn--sm is-done" type="button" disabled>Done</button>
+        </div>
+        <div class="p-row">
+          <button class="p-btn p-btn--primary" type="button" id="kitSave">Save notes</button>
+          <button class="p-btn p-btn--sm" type="button" id="kitWork">Working</button>
+          <button class="p-btn p-btn--sm" type="button" id="kitFlag"><span class="p-flag p-flag--red">High</span></button>
+          <button class="p-btn p-btn--ghost" type="button" id="kitCopy">Copy JSON</button>
+        </div>
+        <div class="p-row kit-leds">
+          <span><i class="p-led" aria-hidden="true"></i>Assigned</span>
+          <span><i class="p-led is-warn" aria-hidden="true"></i>Working</span>
+          <span><i class="p-led is-on" aria-hidden="true"></i>Completed</span>
+          <span><i class="p-led" id="kitLed" aria-hidden="true"></i><span id="kitLedWord">Off</span></span>
+          <button class="p-btn p-btn--sm" type="button" id="kitLink">Turn on</button>
+        </div>
+        <div class="p-table-wrap">
+          <table class="p-table p-table--stack">
+            <caption class="p-sr">Row feedback example</caption>
+            <thead><tr><th scope="col">Work order</th><th scope="col">Status</th><th scope="col">Contact</th><th scope="col" class="p-actions">Actions</th></tr></thead>
+            <tbody id="kitRows"></tbody>
+          </table>
+        </div>
+        <div class="p-row">
+          <button class="p-btn p-btn--sm" type="button" id="kitSet">Set WO-000002 to Completed</button>
+          <button class="p-btn p-btn--sm p-btn--ghost" type="button" id="kitRowsReset">Put the rows back</button>
+        </div>
+        <div class="p-grid p-grid--3">
+          <div class="p-field">
+            <label class="p-label" for="kitOtp">Verification code</label>
+            <div class="otp-slots">
+              <i aria-hidden="true" style="--k:0"></i><i aria-hidden="true" style="--k:1"></i><i aria-hidden="true" style="--k:2"></i>
+              <i aria-hidden="true" style="--k:3"></i><i aria-hidden="true" style="--k:4"></i><i aria-hidden="true" style="--k:5"></i>
+              <input id="kitOtp" class="p-input p-input--code otp-code-input" type="text" inputmode="numeric" autocomplete="off" pattern="\d{6}" placeholder="000000" maxlength="6" />
+            </div>
+            <span class="p-hint">Type here: 123456 turns green, any other six digits red.</span>
+          </div>
+          <div class="p-field">
+            <span class="p-label">Code accepted</span>
+            <div class="otp-slots is-ok" aria-hidden="true">
+              <i class="is-filled" style="--k:0"><span>4</span></i><i class="is-filled" style="--k:1"><span>0</span></i><i class="is-filled" style="--k:2"><span>8</span></i>
+              <i class="is-filled" style="--k:3"><span>1</span></i><i class="is-filled" style="--k:4"><span>5</span></i><i class="is-filled" style="--k:5"><span>2</span></i>
+            </div>
+          </div>
+          <div class="p-field">
+            <span class="p-label">Wrong code</span>
+            <div class="otp-slots is-bad" aria-hidden="true">
+              <i class="is-filled" style="--k:0"><span>9</span></i><i class="is-filled" style="--k:1"><span>9</span></i><i class="is-filled" style="--k:2"><span>0</span></i>
+              <i class="is-filled" style="--k:3"><span>3</span></i><i class="is-filled" style="--k:4"><span>1</span></i><i class="is-filled" style="--k:5"><span>7</span></i>
+            </div>
+          </div>
+        </div>
+        <div class="p-row">
+          <button class="p-btn p-btn--danger-quiet" type="button" id="kitConfirm">Delete inquiry</button>
+          <button class="p-btn p-btn--danger-quiet" type="button" id="kitConfirmType">Reset work order numbers</button>
+          <span class="p-hint" id="kitConfirmOut" role="status"></span>
+        </div>
+      </div>
+    </div>
+    <p class="kit-code"><code>SNS.btn(el, "busy"|"done"|"idle", label, ms)</code> <code>.is-busy</code> <code>.is-done</code> <code>.p-led</code> <code>.is-on .is-warn .is-linked</code> <code>SNS.led(el, "on"|"warn"|"")</code> <code>tr.is-flash</code> <code>.p-chip.is-set</code> <code>.is-leaving</code> <code>SNS.flip(list, render)</code> <code>.otp-slots</code> (<code>.is-filled .is-next .is-ok .is-bad</code>, in inquiry.css) <code>SNS.confirm({title, body, yes, no, typeText})</code></p>
   </section>
 
   <!-- ========== forms ========== -->
@@ -503,6 +576,7 @@
   function select(i){ tabs.forEach(function(t,k){ t.setAttribute("aria-selected", k===i?"true":"false"); t.tabIndex=k===i?0:-1; document.getElementById(t.getAttribute("aria-controls")).hidden=k!==i; }); }
 })();
 </script>
+<script src="/assets/js/sns-portal-kit.js"></script>
 <script src="/assets/site/site.js"></script>
 </body>
 </html>

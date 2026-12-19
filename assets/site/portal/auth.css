@@ -11,6 +11,19 @@
 .au-after{ margin:0; text-align:center; font-size:.95rem; color:var(--ink-2); }
 .au-after a{ font-weight:700; color:var(--ink); }
 .au-captcha{ margin-top:-.15rem; }
+/* Show / Hide password: a quiet text button inside the field's right edge */
+.au-pw{ position:relative; }
+.au-pw .p-input{ padding-right:4.5rem; }
+.au-pw .p-input::-ms-reveal{ display:none; }   /* Edge draws its own eye: one reveal control (Show) is enough */
+.au-pw__toggle{ position:absolute; right:.25rem; top:50%; transform:translateY(-50%); min-height:2.25rem; min-width:3.75rem; padding:0 .6rem; border:0; border-radius:3px;
+  background:transparent; color:var(--cat6); font:inherit; font-weight:700; font-size:.9rem; line-height:1; cursor:pointer; white-space:nowrap;
+  transition:background-color var(--p-fast); }
+@media (hover:hover){ .au-pw__toggle:hover{ background:var(--p-info-bg); } }
+@media (pointer:coarse){ .au-pw__toggle{ min-height:var(--p-ctl); right:0; } }
+/* "Log in" and "Signed in" (done, green with the tick) take the same width, so the button never grows */
+#loginBtn{ justify-content:center; }
+@media (min-width:360px){ #loginBtn{ min-width:8.25rem; } }   /* "Signed in" measures 8.06rem in Chromium, Firefox and WebKit; under 360px the
+   wider button would drop below "Have an invite?", so there it keeps its width and its "Log in" label when done (sns-login-app.js) */
 
 /* ---------- create account (invite) ---------- */
 .au-invite{ padding-block:clamp(2rem, 5vw, 4.5rem) clamp(3rem, 7vw, 6rem); }
@@ -41,11 +54,26 @@
 .au-dead[hidden]{ display:none; }
 .au-invite:has(#inviteDead:not([hidden])) .au-invite__wrap{ grid-template-columns:minmax(0, 44rem); }
 
-/* password meter: the script sets the fill width and colour (strength is also given in words in #meterText) */
+/* password meter: five segments, one per rule met (the script sets --m = rules met / 5 and the colour; strength is also
+   given in words in #meterText, and each rule says met / not met in #pwRules) */
 .meterWrap{ margin-top:.15rem; }
-.meterBar{ height:6px; border-radius:3px; background:var(--p-paper-3); box-shadow:inset 0 0 0 1px var(--rule); overflow:hidden; }
-.meterFill{ height:100%; width:0; border-radius:3px; transition:width .2s var(--ease), background-color .2s; }
+.meterBar{ position:relative; height:6px; background:none; box-shadow:none; overflow:visible; }
+.meterBar::before,.meterFill{ position:absolute; inset:0; border-radius:0;
+  -webkit-mask:repeating-linear-gradient(to right, #000 0 calc(20% - 3px), transparent calc(20% - 3px) 20%);
+  mask:repeating-linear-gradient(to right, #000 0 calc(20% - 3px), transparent calc(20% - 3px) 20%); }
+.meterBar::before{ content:""; background:var(--p-paper-3); box-shadow:inset 0 0 0 1px var(--rule); }
+.meterFill{ width:100% !important; height:100%; transform-origin:left; transform:scaleX(var(--m, 0)); transition:transform .3s var(--glide), background-color .2s; }
 .hint{ margin:0; font-size:.85rem; line-height:1.4; color:var(--ink-2); }
+/* the rules in words, each with a small lamp that lights green when met */
+.au-rules{ list-style:none; margin:.45rem 0 0; padding:0; display:grid; gap:.15rem; font-size:.85rem; line-height:1.4; color:var(--ink-2); }
+.au-rules li{ display:flex; align-items:center; gap:.45rem; }
+.au-rules li::before{ content:""; width:6px; height:6px; border-radius:50%; background:var(--p-led-off); flex-shrink:0; transition:background-color var(--p-fast), box-shadow var(--p-fast); }
+.au-rules li.ok{ color:var(--ink); }
+.au-rules li.ok::before{ background:var(--green); box-shadow:0 0 4px rgba(44,138,76,.6); }
+/* confirm password: says whether the two match (the line keeps its height, so nothing moves) */
+.au-match{ margin:0; font-size:.85rem; font-weight:700; line-height:1.3; min-height:1.3em; }
+.au-match.ok{ color:var(--green-dark); }
+.au-match.bad{ color:var(--p-red); }
 
 /* ---------- inline message (#msg): hidden until the script sets style.display.
    Login writes only text (always a problem); the invite scripts add .err / .ok. ---------- */

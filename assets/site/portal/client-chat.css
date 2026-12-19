@@ -43,13 +43,16 @@
 #clientList .client.tapped{ background:var(--p-paper-3); }
 .cc-new{ justify-self:end; align-self:center; padding:.2rem .45rem .14rem; border-radius:3px; background:var(--orange); color:var(--black);
   font-size:.74rem; font-weight:800; line-height:1.1; }
+.cc-new.is-up{ animation:p-badge-up .2s var(--ease); }   /* the label pops once when a client becomes unread */
 .cc-skelrow{ display:grid; gap:.1rem; padding:.85rem .9rem; border-bottom:1px solid var(--rule); }
 .cc-skelrow .p-skel{ margin:.2rem 0; }
 .cc-empty{ padding-inline:1.25rem; }
 
 /* ---------- conversation ---------- */
+/* switching conversations: the panel dims to .35 while the next history loads (it stays readable), then comes back */
 .cc-convo{ transition:opacity var(--p-fast); }
-#chatPanel.vfade{ opacity:.35; }
+#chatPanel{ transition:opacity .2s linear; }
+#chatPanel.vfade{ opacity:.35; transition-duration:.12s; }
 .cc-convo__head{ flex-wrap:wrap; align-items:center; row-gap:.5rem; min-height:4.25rem; }
 .cc-convo__titles{ flex:1 1 12rem; min-width:0; }
 .cc-convo__titles .p-convo__title{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -66,6 +69,8 @@ body:not([data-mode="chat"]) .cc-convo__search{ display:none; }
 .cc-err{ display:none; flex-basis:100%; margin:0; padding:.55rem .75rem; border:1px solid var(--p-err-line); border-radius:3px; background:var(--p-err-bg); color:var(--paper-ink);
   font-size:.9rem; font-weight:600; line-height:1.4; overflow-wrap:anywhere; }
 .cc-err::before{ content:"Error: "; font-weight:800; color:var(--p-red); }
+.cc-err{ animation:p-down var(--p-base) var(--ease) both; }   /* plays each time it is shown (display none -> block) */
+.cc-err.is-again{ animation:p-fade var(--p-base) var(--glide) both; }   /* the same error again */
 
 /* order inside the conversation column: results, messages, typing, reply, attachments, composer */
 .cc-search{ order:1; }
@@ -92,9 +97,13 @@ body:not([data-mode="chat"]) .cc-convo__search{ display:none; }
 .cc-search .sr-hit{ font-size:.93rem; overflow-wrap:anywhere; }
 .cc-search .sr-mark{ background:var(--yellow); color:var(--black); padding:.04em .16em; margin:0 -.16em; border-radius:2px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }   /* same as portal.css .p-hit: past the letters, text stays put */
 
-/* typing line: shown while the client types */
-.cc-typing:not(.on){ display:none; }
-.cc-typing{ padding-top:.1rem; }
+/* typing line: shown while the client types. Its row is always kept in a conversation, so the log never changes height
+   when it comes and goes; the dots stop while it is hidden */
+.cc-typing{ padding-top:0; padding-bottom:.3rem; min-height:1.35rem; line-height:1.25; visibility:hidden; opacity:0; transition:opacity var(--p-fast) linear, visibility 0s linear var(--p-fast); }
+body[data-mode="chat"] .cc-msgs{ padding-bottom:.4rem; }   /* the kept typing row supplies the rest of the space above the message box */
+.cc-typing.on{ visibility:visible; opacity:1; transition:opacity var(--p-fast) linear; }
+.cc-typing:not(.on) i{ animation:none; }
+body:not([data-mode="chat"]) .cc-typing{ display:none; }   /* no conversation open: nobody can be typing */
 
 /* jump to newest */
 .cc-jump{ position:absolute; left:50%; bottom:6.25rem; transform:translateX(-50%); z-index:3; }
@@ -122,6 +131,9 @@ body:not([data-mode="chat"]) .cc-convo__search{ display:none; }
 .cc-msgs .msg .text{ white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.5; font-size:.97rem; }
 .cc-msgs .msg .text:empty{ display:none; }
 .cc-msgs .msg.focus,.cc-msgs .msg.flash{ outline:3px solid var(--yellow); outline-offset:2px; }
+/* a message that was not on screen before rises in (the script marks only new ids; the rest of the log stays still) */
+.cc-msgs .msg.is-new{ animation:p-up var(--p-base) var(--ease) both; transform-origin:0 100%; }
+.cc-msgs .msg.admin.is-new{ transform-origin:100% 100%; }
 
 .cc-msgs .msg .foot{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.2rem .75rem; margin-top:.3rem; padding:0; border:0;
   font-size:.76rem; line-height:1.3; }
@@ -244,9 +256,18 @@ button.noteItem:hover{ background:#fff; }
 .cc-notes__meta{ display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; }
 .cc-notes__titleinput{ flex:1 1 14rem; font-weight:800; font-size:1.1rem; }
 .cc-notes__chip{ align-self:flex-start; white-space:normal; }
-.cc-notes__body{ flex:1; min-height:12rem; resize:none; line-height:1.6; }
+.cc-notes__body{ flex:1; min-height:12rem; resize:none; line-height:1.6; padding-bottom:2.6rem; }   /* the last line can scroll clear of the save state */
 .cc-notes__saved{ position:absolute; right:1.8rem; bottom:1.75rem; padding:.2rem .5rem; border-radius:3px; background:var(--p-chip-ok-bg); color:var(--p-chip-ok-ink); font-size:.8rem; font-weight:800;
   transition:opacity .2s; pointer-events:none; }
+/* save state in words with a steady LED (no link-up replay: autosave runs on every typing pause) */
+.cc-notes__saved[data-state]{ display:inline-flex; align-items:center; transition:opacity .2s, background-color var(--p-fast), color var(--p-fast); }
+.cc-notes__saved[data-state]::before{ content:""; display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:.4rem; flex-shrink:0;
+  background:var(--p-led-off); transition:background-color var(--p-fast), box-shadow var(--p-fast); }
+.cc-notes__saved:is([data-state="dirty"],[data-state="saving"]){ background:var(--p-paper-3); color:var(--paper-ink-2); }
+.cc-notes__saved[data-state="saving"]::before{ background:var(--amber); box-shadow:0 0 5px var(--amber); }
+.cc-notes__saved[data-state="saved"]::before{ background:var(--led); box-shadow:var(--p-led-glow); }
+.cc-notes__saved[data-state="failed"]{ background:var(--p-err-bg); color:var(--p-red); box-shadow:inset 0 0 0 1px var(--p-err-line); }
+.cc-notes__saved[data-state="failed"]::before{ background:var(--p-red); }
 .cc-notes__busy{ position:absolute; inset:0; z-index:4; display:none; align-items:center; justify-content:center; background:color-mix(in srgb, var(--plate) 72%, transparent); }
 .cc-notes__busy.on{ display:flex; }
 .cc-notes__busycard{ display:flex; align-items:center; gap:.6rem; padding:.7rem 1rem; border-radius:3px; background:#fff; color:var(--paper-ink); font-weight:700; box-shadow:var(--p-shadow); }
@@ -292,6 +313,7 @@ button.noteItem:hover{ background:#fff; }
 /* nothing to close on the home view */
 body[data-mode="home"] #homeBtn{ display:none !important; }
 @media (max-width:640px){ .cc-modal .p-modal__body .p-row .p-btn{ flex:1 1 100%; } }
+.cc-status-err{ margin:0; }
 /* phone dialogs dock to the bottom (the script shows them with display:flex, so place-items does not apply) */
 @media (max-width:640px){ .p-modal--sheet.cc-modal{ align-items:flex-end; } }
 
@@ -304,4 +326,14 @@ body[data-mode="home"] #homeBtn{ display:none !important; }
   .cc:not(.cc--m) .cc-main{ padding-top:.5rem; padding-bottom:.5rem; }
   .cc:not(.cc--m) .p-chat{ min-height:0; }
   .cc:not(.cc--m) .cc-convo__search{ display:none; }
+}
+
+/* reduced motion: nothing rises or slides; the dim, the typing line and the save LED change over .2s */
+@media (prefers-reduced-motion:reduce){
+  html.p-portal #chatPanel{ transition-duration:.2s !important; }
+  html.p-portal .cc-typing{ transition-duration:.2s, 0s !important; transition-delay:0s, .2s !important; }
+  html.p-portal .cc-typing.on{ transition-duration:.2s !important; transition-delay:0s !important; }
+  html.p-portal .cc-notes__saved[data-state],html.p-portal .cc-notes__saved[data-state]::before{ transition-duration:.2s !important; }
+  html.p-portal .cc-new.is-up{ animation:none !important; }
+  html.p-portal .cc-err,html.p-portal .cc-err.is-again{ animation-name:p-fade !important; animation-duration:.2s !important; animation-timing-function:linear !important; }
 }

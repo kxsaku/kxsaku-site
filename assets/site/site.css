@@ -1248,6 +1248,13 @@ body::after{ content:""; position:fixed; left:0; top:0; width:100%; height:100vh
 
 /* ---------- credibility ---------- */
 @media (max-width:760px){ .stats dt{ max-width:none; text-wrap:pretty; } }
+/* under 360px: two stat columns need a little less padding and figure size, or "$50M+" pushes the page sideways */
+@media (max-width:359.98px){
+  .stats{ grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); }
+  .stats > div{ padding-inline:1rem; }
+  .stats > div:nth-child(odd){ padding-left:0; }
+  .stats dd{ font-size:2.25rem; }
+}
 /* the job scenes on a phone: their labels are the content, so larger and heavier */
 @media (max-width:560px){
   .jv-t{ font-size:13px; font-weight:600; fill:color-mix(in srgb, var(--rack-ink) 82%, transparent); }

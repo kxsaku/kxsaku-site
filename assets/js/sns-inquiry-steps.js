@@ -9,6 +9,14 @@ function goStep(n) {
     if (!validateStep(currentStep)) return;
   }
 
+  // The step run (inquiry.css, portal.css .p-steps[data-dir]): the new step arrives from the side you are heading to,
+  // the line fills forward (or empties back) and the next square lights after it
+  const dir = n > currentStep ? 'fwd' : 'back';
+  const formEl = document.getElementById('sns-inquiry-form');
+  if (formEl) formEl.dataset.dir = dir;
+  const stepsEl = document.querySelector('.progress');
+  if (stepsEl) stepsEl.dataset.dir = dir;
+
   currentStep = n;
 
   // Panels
@@ -36,8 +44,13 @@ function goStep(n) {
     l.classList.toggle('filled', ln < n);
   });
 
-  // Scroll to top of card
-  document.querySelector('.form-card').scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+  // Bring the card's top into view only when it is not already (under the header, or low on the screen):
+  // a page that jumps on every Continue loses your place
+  const card = document.querySelector('.form-card');
+  if (card) {
+    const r = card.getBoundingClientRect();
+    if (r.top < 72 || r.top > window.innerHeight * 0.6) card.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+  }
 
   // The button that was pressed is now hidden: move keyboard focus to the new step's heading
   const heading = target && target.querySelector('[data-step-title]');
@@ -156,12 +169,20 @@ if (inquiryForm) {
   inquiryForm.addEventListener('input', clearInvalid);
   inquiryForm.addEventListener('change', clearInvalid);
 
-  // Enter in a field on steps 1 and 2 moves to the next step instead of submitting the form
+  // Enter in a field on steps 1 and 2 never submits the form. The phone keyboard labels it "Next": it moves to the next
+  // empty field of the step; from the last one (or when the rest are filled) it moves to the next step, which checks them all.
   inquiryForm.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || currentStep >= 3) return;
     const t = e.target;
     if (t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON' || t.tagName === 'A') return;
     e.preventDefault();
+    if (e.isComposing) return;
+    const panel = t.closest && t.closest('.step-panel');
+    if (panel && t.matches('input.p-input')) {
+      const fields = [...panel.querySelectorAll('input.p-input, select.p-select')];
+      const next = fields.slice(fields.indexOf(t) + 1).find(f => !f.value.trim());
+      if (next) { next.focus(); return; }
+    }
     goStep(currentStep + 1);
   });
 }

@@ -48,14 +48,39 @@
   --board-sub:#cfc8bb;        /* secondary text on the board where it must stay AA over the lit ground */
 }
 
+/* ---------- motion tokens and shared keyframes (Dec 19 motion pass) ----------
+   Curves: enter var(--ease), state/LEDs/exit var(--glide); no overshoot; exits faster than entrances.
+   Only transform and opacity move, plus small colour changes on LEDs, chips, fields and buttons. */
+:root{ --p-base:.22s; --p-exit:.14s; --p-layout:.32s; --p-link:.9s; --p-led-off:#5a4f40; --p-led-glow:0 0 6px 1px rgba(79,209,122,.85); }
+@keyframes p-fade{ from{ opacity:0; } }
+@keyframes p-up{ from{ opacity:0; transform:translateY(6px); } }
+@keyframes p-down{ from{ opacity:0; transform:translateY(-4px); } }
+@keyframes p-fwd{ from{ opacity:0; transform:translateX(12px); } }
+@keyframes p-back{ from{ opacity:0; transform:translateX(-12px); } }
+@keyframes p-flash{ from{ background-color:var(--p-ok-bg); } }
+@keyframes p-caret{ 50%{ opacity:0; } }
+@keyframes p-draw{ from{ stroke-dashoffset:-24; } }   /* a 22.6-long tick path drawn from its short arm (negative offset grows from the path end) */
+@keyframes p-sheet-up{ from{ transform:translateY(100%); } }
+@keyframes p-chip-set{ 0%,40%{ background:var(--amber); box-shadow:0 0 4px var(--amber); } }
+@keyframes p-badge-up{ from{ transform:scale(.7); } }
+
 /* ---------- page ---------- */
 html.p-portal{ scroll-padding-top:calc(var(--p-top-h) + 1rem); -webkit-tap-highlight-color:transparent; }
 /* pages with the public header (.top): it is two rows on phones, so anchors leave room for its real height */
 @media (max-width:900px){ html.p-portal:has(> body > .top){ scroll-padding-top:calc(var(--top-h, 5.75rem) + 1rem); } }
 html.p-portal body{ font-size:1rem; line-height:1.55; }
 html.p-portal :focus-visible{ outline:3px solid var(--p-focus); outline-offset:2px; }
-/* the old page classes that site.css also styles must never carry page-transition names twice */
-html.p-portal .top, html.p-portal .foot, html.p-portal .run{ view-transition-name:none; }
+/* page changes: portal pages join the public page change (site.css "moving between pages"): the header holds, the content
+   fades through (old out .14s, new in .24s after .12s). Every portal page has exactly one <main>, one header (.top or .p-top)
+   and one footer (.foot or .p-foot), so no name is used twice. A view-transition name makes <main> and the footer stacking
+   contexts: fixed overlays live outside <main> (the chat client picker was moved out for this), and <main> sits one layer up
+   so a fixed bar inside it (admin phone bulk bar) still paints over the footer. (z-index works on <main> because body is a
+   flex column, see the footer section.) */
+html.p-portal .top{ view-transition-name:sns-top; }
+html.p-portal main{ view-transition-name:sns-main; }
+html.p-portal .foot,html.p-portal .p-foot{ view-transition-name:sns-foot; }
+html.p-portal .run{ view-transition-name:none; }
+html.p-portal body > main{ z-index:1; }
 
 .p-sr{ position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
 .p-muted{ color:var(--ink-2); }
@@ -131,6 +156,15 @@ html.p-portal .top, html.p-portal .foot, html.p-portal .run{ view-transition-nam
 /* wide pages (.p-shell--wide): header and footer line up with the content */
 .p-top--wide,.p-foot--wide{ --p-max:1440px; }
 
+/* the header shadow deepens once the page scrolls (site.js adds .scrolled past 12px, as on the public header) */
+.p-top{ transition:box-shadow .35s var(--ease); }
+.p-top.scrolled{ box-shadow:0 10px 24px -14px rgba(13,11,8,.95); }
+/* the signed-in email fills in late and shoved the nav left on every signed-in page: reserve its box on wide screens
+   (below 1101px the address is hidden and the Log out button stands alone) */
+@media (min-width:1024px){ .p-who{ min-width:min(22ch, 18vw); text-align:right; } }
+/* admin pages show Log out only once the session is checked: keep its place so the nav does not shift (hidden = not focusable) */
+@media (min-width:901px){ .p-top__actions > #logoutBtn:is([style*="display:none"],[style*="display: none"]){ display:inline-flex !important; visibility:hidden; } }
+
 /* the public header (.top) on portal pages: on narrow screens the tabs scroll sideways, so the current one moves to the front;
    on touch screens the brand and tabs get 44px hit areas (the look stays the same) */
 @media (max-width:819px){ html.p-portal .top .nav a[aria-current]{ order:-1; } }
@@ -187,7 +221,7 @@ html.p-portal .top, html.p-portal .foot, html.p-portal .run{ view-transition-nam
   color:var(--ink); background:transparent;
   border:2px solid color-mix(in srgb, var(--ink) 58%, transparent); border-radius:3px;
   text-decoration:none; white-space:nowrap; cursor:pointer; user-select:none;
-  transition:background-color var(--p-fast), border-color var(--p-fast), color var(--p-fast), box-shadow var(--p-fast);
+  transition:background-color var(--p-fast), border-color var(--p-fast), color var(--p-fast), box-shadow var(--p-fast), transform .12s var(--ease);
 }
 @media (hover:hover){ .p-btn:hover{ background:color-mix(in srgb, var(--ink) 9%, transparent); border-color:var(--ink); } }   /* touch screens: no hover state stuck on after a tap */
 .p-btn:active{ background:color-mix(in srgb, var(--ink) 15%, transparent); }
@@ -215,6 +249,30 @@ html.p-portal .top, html.p-portal .foot, html.p-portal .run{ view-transition-nam
 .p-btn--async:disabled{ opacity:.8; cursor:progress; }
 .p-btn.is-busy::after,.p-btn[aria-busy="true"]::after,.p-btn--async:disabled::after{ content:""; width:.9em; height:.9em; border-radius:50%; border:2px solid currentColor; border-right-color:transparent; animation:p-spin .7s linear infinite; }
 @media (pointer:coarse){ .p-btn--sm{ min-height:var(--p-ctl); } .p-btn--sm.p-btn--icon{ width:var(--p-ctl); } }
+
+/* press, latch, busy and done (Dec 19 motion pass) */
+.p-btn:active:not(:disabled){ transform:translateY(1px); }
+.p-btn--primary::before{ transition:transform .25s var(--ease); }
+@media (hover:hover){ .p-btn--primary:not(:disabled):hover::before{ transform:translateY(2px); } }    /* the public latch drop */
+.p-btn--primary:not(:disabled):active::before{ transform:translateY(3px); transition-duration:.08s; }  /* the latch seats */
+/* busy (SNS.btn or a disabled .p-btn--async): full colour, progress cursor, and the button keeps its width */
+.p-btn:is(.is-busy,[aria-busy="true"]):disabled:not(.is-done){ opacity:.8; cursor:progress; }
+/* latched buttons: the latch turns into the spinner (the old ::after spinner added ~1.4rem of width) */
+.p-btn--primary:is(.is-busy,[aria-busy="true"],.p-btn--async:disabled):not(.is-done)::after{ content:none; }
+.p-btn--primary:not(.p-btn--sm):is(.is-busy,[aria-busy="true"],.p-btn--async:disabled):not(.is-done)::before{
+  clip-path:none; background:none; width:.8rem; height:.8rem; border-radius:50%; opacity:1; transform:none;
+  border:2px solid currentColor; border-right-color:transparent; animation:p-spin .7s linear infinite; }
+/* buttons without a latch (small primary, plain, quiet, danger): the spinner sits over the label; the label stays for screen readers */
+.p-btn:is(.p-btn--sm.p-btn--primary,:not(.p-btn--primary)):is(.is-busy,[aria-busy="true"],.p-btn--async:disabled):not(.is-done){ position:relative; color:transparent; }
+.p-btn:is(.p-btn--sm.p-btn--primary,:not(.p-btn--primary)):is(.is-busy,[aria-busy="true"],.p-btn--async:disabled):not(.is-done)::after{
+  content:""; position:absolute; left:50%; top:50%; width:.9em; height:.9em; margin:-.45em 0 0 -.45em; border-radius:50%;
+  border:2px solid var(--p-spin-c, var(--ink)); border-right-color:transparent; animation:p-spin .7s linear infinite; }
+.p-btn--sm.p-btn--primary,.p-btn--danger{ --p-spin-c:#fff; }
+/* done: green, the latch drawn as a tick (white on --green-dark is 7.8:1) */
+.p-btn.is-done,.p-btn.is-done:disabled{ color:#fff; background:var(--green-dark); border-color:var(--green-dark);
+  box-shadow:0 2px 0 #123f21, 0 6px 14px -6px rgba(14,60,30,.5); opacity:1; cursor:default; }
+.p-btn--primary.is-done::before{ clip-path:polygon(14% 52%, 30% 36%, 44% 50%, 76% 18%, 92% 34%, 44% 82%); transform:none; opacity:1; animation:none; }
+.p-btn.is-done::after{ content:none; }
 
 /* icon-only button (always give it an aria-label) */
 .p-iconbtn{ display:inline-grid; place-items:center; width:var(--p-ctl); height:var(--p-ctl); padding:0; border:0; border-radius:3px; background:transparent; color:var(--ink); cursor:pointer;
@@ -293,6 +351,12 @@ html.p-portal .top, html.p-portal .foot, html.p-portal .run{ view-transition-nam
 .p-choice__input:focus-visible + .p-choice__ui{ outline:3px solid var(--cat6); outline-offset:2px; }
 .p-choice__input:checked:focus-visible + .p-choice__ui{ outline-color:var(--paper-ink); outline-offset:3px; }   /* focused and ticked: differs from the other ticked cards */
 .p-choice__input:disabled + .p-choice__ui{ opacity:.5; cursor:not-allowed; }
+/* field errors drop in (the validators create a new .p-error each time, so it plays on every new error); no shake */
+.p-error{ animation:p-down var(--p-base) var(--ease) both; }
+/* choice card tick: drawn from the short arm (path length 22.6 < 24) */
+.p-choice__box svg{ opacity:1; }
+.p-choice__box svg path{ stroke-dasharray:24; stroke-dashoffset:-24; transition:stroke-dashoffset .22s var(--glide); }
+.p-choice__input:checked + .p-choice__ui .p-choice__box svg path{ stroke-dashoffset:0; }
 
 /* ---------- step wizard ----------
    ol.p-steps > li.p-step (+ optional .p-steps__line between them). State: .is-active / .active /
@@ -310,8 +374,13 @@ html.p-portal .top, html.p-portal .foot, html.p-portal .run{ view-transition-nam
 .p-step.is-done .p-step__n .p-step__num,.p-step.done .p-step__n .p-step__num{ display:none; }
 .p-step.is-done .p-step__n svg,.p-step.done .p-step__n svg{ display:block; }
 .p-steps__line{ flex:1; min-width:1rem; height:3px; border-radius:2px; background:color-mix(in srgb, var(--ink) 22%, transparent); position:relative; overflow:hidden; }
-.p-steps__line::after{ content:""; position:absolute; inset:0; background:var(--orange); transform-origin:left; transform:scaleX(0); transition:transform .25s var(--ease); }
+.p-steps__line::after{ content:""; position:absolute; inset:0; background:var(--orange); transform-origin:left; transform:scaleX(0); transition:transform .42s var(--glide); }
 .p-steps__line.is-filled::after,.p-steps__line.filled::after{ transform:none; }
+/* the step run (the inquiry page sets data-dir="fwd"/"back" on .p-steps): the line fills to the next step, the next square
+   lights as the line arrives, the finished step's tick draws; going back empties the line quickly */
+.p-steps[data-dir="back"] .p-steps__line::after{ transition-duration:.24s; }
+.p-steps[data-dir="fwd"] .p-step:is(.active,.is-active,[aria-current="step"]) .p-step__n{ transition-delay:.3s; }
+.p-step:is(.done,.is-done) .p-step__n svg path{ stroke-dasharray:24; animation:p-draw .25s var(--glide) .12s both; }
 @media (max-width:480px){ .p-step__label{ font-size:.82rem; } .p-steps{ gap:.4rem; } }
 /* the smallest phones (320-360: SE with Display Zoom, Fold cover): only the current step keeps its word on screen; the others stay readable to screen readers */
 @media (max-width:360px){
@@ -328,6 +397,9 @@ html.p-portal .top, html.p-portal .foot, html.p-portal .run{ view-transition-nam
 .p-alert{ display:flex; gap:.6rem; align-items:flex-start; padding:.75rem .95rem; border-radius:3px; border:1px solid; font-size:.95rem; line-height:1.45;
   color:var(--paper-ink); background:#fff; border-color:var(--p-line); }
 .p-alert:empty{ display:none; }
+/* inline messages are shown by style.display or by filling an empty box, so a keyframe entrance replays each time they appear
+   (.msg alone is never listed: every admin chat message is a .msg) */
+:is(#sns-message,#msg,.inline-msg,.otp-msg,.p-alert[role]){ animation:p-down var(--p-base) var(--ease) both; }
 .p-alert__title{ font-weight:800; flex-shrink:0; }
 .p-alert a{ color:inherit; font-weight:700; text-decoration:underline; text-underline-offset:2px; }
 .p-alert--info{ background:var(--p-info-bg); border-color:var(--p-info-line); }
@@ -363,6 +435,13 @@ html.p-portal .top, html.p-portal .foot, html.p-portal .run{ view-transition-nam
 .p-badge{ display:inline-grid; place-items:center; min-width:1.35rem; height:1.35rem; padding:0 .35rem; border-radius:999px; background:var(--orange); color:var(--black);
   font-size:.75rem; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
 .p-badge:empty{ display:none; }
+/* status LED: <i class="p-led" aria-hidden="true"></i> next to a word; set its state with SNS.led() */
+.p-led{ display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--p-led-off); flex-shrink:0; vertical-align:middle; margin:0 .45rem 0 0; position:relative; top:-.08em; }
+.p-led.is-on{ background:var(--led); box-shadow:var(--p-led-glow); }
+.p-led.is-warn{ background:var(--amber); box-shadow:0 0 5px var(--amber); }
+.p-led.is-linked{ animation:linkup var(--p-link) var(--glide) both; }   /* site.css linkup: amber, hold, settle green */
+:is(.p-chip,.p-flag).is-set::before{ animation:p-chip-set var(--p-link) var(--glide) both; }   /* a value your action just changed */
+.p-badge.is-up{ animation:p-badge-up .2s var(--ease); }
 /* presence: a mark and a word */
 .p-presence{ display:inline-flex; align-items:center; gap:.4rem; font-size:.85rem; color:var(--ink-2); }
 .p-presence::before{ content:""; width:.55rem; height:.55rem; border-radius:50%; border:1.5px solid currentColor; }
@@ -468,6 +547,34 @@ html.p-portal .p-tab:focus-visible,html.p-portal .p-thread:focus-visible,html.p-
 }
 @keyframes p-rise{ from{ opacity:0; transform:translateY(8px); } }
 @keyframes p-sheet{ from{ transform:translateY(24px); opacity:.4; } }
+/* open and close (Dec 19). Browsers with discrete display transitions fade the overlay both ways and slide the card;
+   Firefox: fades in, closes at once; older Safari: the keyframe entrance above, instant close.
+   The sign-in overlay (.p-signin) is closed only by style.display and must close at once: excluded. */
+@supports (transition-behavior:allow-discrete){
+  .p-modal:not(.p-signin){ transition:opacity .2s linear, display .2s allow-discrete; }
+  @starting-style{ .p-modal:not(.p-signin){ opacity:0; } }
+  .p-modal--toggle:not(.open):not(.is-open),.cc-modal:not(.on),.p-modal[hidden]{ opacity:0; transition-duration:var(--p-exit); }
+  .p-modal:not(.p-signin) .p-modal__card{ animation:none; transition:transform var(--p-base) var(--ease), opacity var(--p-base) var(--ease); }
+  @starting-style{ .p-modal:not(.p-signin) .p-modal__card{ opacity:0; transform:translateY(8px); } }
+  :is(.p-modal--toggle:not(.open):not(.is-open),.cc-modal:not(.on),.p-modal[hidden]) .p-modal__card{
+    opacity:0; transform:translateY(6px); transition-duration:var(--p-exit); transition-timing-function:var(--glide); }
+}
+@media (max-width:640px){
+  .p-modal--sheet .p-modal__card{ animation:p-sheet-up var(--p-layout) var(--ease) both; }   /* the sheet slides up from the edge */
+  @supports (transition-behavior:allow-discrete){
+    /* margin-bottom: the keyboard lift (--kb) keeps its own transition */
+    /* .p-modal.p-modal--sheet:not(.p-signin) outranks the generic card rules above (0,3,0), so the sheet really rises from the edge */
+    .p-modal.p-modal--sheet:not(.p-signin) .p-modal__card{ animation:none; transition:transform var(--p-layout) var(--ease), margin-bottom .2s var(--ease); }
+    @starting-style{ .p-modal.p-modal--sheet:not(.p-signin) .p-modal__card{ transform:translateY(100%); opacity:1; } }
+    .p-modal--sheet:is(.p-modal--toggle:not(.open):not(.is-open),.cc-modal:not(.on)){ transition-duration:.2s; }   /* the overlay stays painted while the sheet leaves */
+    .p-modal--sheet:is(.p-modal--toggle:not(.open):not(.is-open),.cc-modal:not(.on)) .p-modal__card{
+      transform:translateY(100%); opacity:1; transition-duration:.2s; transition-timing-function:var(--glide); }
+  }
+}
+/* the styled confirm (SNS.confirm) */
+.p-confirm{ --p-modal-w:28rem; }
+.p-confirm .p-modal__foot .p-btn{ min-width:7rem; }
+.p-confirm__body{ margin:0; }
 
 /* ---------- phone drawer (the page's menu script toggles .open on the drawer and the scrim) ---------- */
 .p-scrim{ position:fixed; inset:0; z-index:60; background:rgba(13,12,11,.6); opacity:0; visibility:hidden; transition:opacity .18s, visibility 0s linear .18s; }
@@ -485,6 +592,14 @@ html.p-portal .p-tab:focus-visible,html.p-portal .p-thread:focus-visible,html.p-
 .p-drawer nav a:active{ background:var(--p-paper-2); }
 .p-drawer nav a[aria-current="page"]{ box-shadow:inset 4px 0 0 var(--orange); padding-left:1rem; }   /* the current one: a clear, deliberate indent */
 .p-drawer__actions{ display:grid; gap:.6rem; margin-top:1rem; }
+/* drawer: in .26s, out .14s; the scrim follows (Dec 19) */
+.p-drawer{ transition:transform var(--p-exit) var(--glide), visibility 0s linear var(--p-exit); overscroll-behavior:contain; }
+.p-drawer.open,.p-drawer.is-open{ transition:transform .26s var(--ease); }
+.p-scrim{ transition:opacity var(--p-exit) linear, visibility 0s linear var(--p-exit); }
+.p-scrim.open,.p-scrim.is-open{ transition:opacity .2s linear; }
+/* set by site.js while a drawer is open: iOS scrolls the page behind unless the root stops scrolling too (touch screens only,
+   so a desktop scrollbar never disappears) */
+@media (pointer:coarse){ html.p-lock{ overflow:hidden; } }
 
 /* ---------- toasts ---------- */
 .p-toasts{ position:fixed; right:1rem; bottom:1rem; z-index:90; display:flex; flex-direction:column; align-items:flex-end; gap:.6rem; width:min(24rem, calc(100% - 2rem)); pointer-events:none; }
@@ -516,6 +631,16 @@ html.p-portal .p-tab:focus-visible,html.p-portal .p-thread:focus-visible,html.p-
 .p-empty__title{ margin:0; font-weight:800; font-size:1.08rem; }
 .p-empty__text{ margin:0; color:var(--ink-2); max-width:42ch; font-size:.95rem; }
 .p-empty .p-btn{ margin-top:.5rem; }
+/* content arriving, rows moving and leaving (SNS.replay / SNS.flip add these) */
+.fadeIn,.p-in{ animation:p-fade var(--p-base) var(--glide) both; }    /* .fadeIn is toggled by the dashboard script */
+.p-rows-in > *{ animation:p-fade var(--p-base) var(--glide) both; }   /* the first arrival of a list only */
+.p-rows-in > :nth-child(2){ animation-delay:18ms; } .p-rows-in > :nth-child(3){ animation-delay:36ms; }
+.p-rows-in > :nth-child(4){ animation-delay:54ms; } .p-rows-in > :nth-child(5){ animation-delay:72ms; }
+.p-rows-in > :nth-child(6){ animation-delay:90ms; } .p-rows-in > :nth-child(7){ animation-delay:108ms; }
+.p-rows-in > :nth-child(n+8){ animation-delay:126ms; }
+.p-enter{ animation:p-up var(--p-base) var(--ease) both; }             /* new keys after SNS.flip */
+.is-leaving{ opacity:0; transition:opacity var(--p-exit) var(--glide); }
+tr.is-flash > td,.p-kv > div.is-flash{ animation:p-flash 1.2s var(--glide) both; }   /* on the tds: Safari does not reliably paint tr backgrounds over td */
 
 /* ---------- result page: one card in the middle of the board (inquiry sent, checkout done or canceled) ---------- */
 .p-done{ display:grid; place-items:center; min-height:min(70vh, 40rem); min-height:min(70svh, 40rem); padding-block:clamp(2.5rem, 7vw, 5rem); }
@@ -531,6 +656,21 @@ html.p-portal .p-tab:focus-visible,html.p-portal .p-thread:focus-visible,html.p-
 .p-done__fine{ font-size:.9rem; line-height:1.45; }
 @media (max-width:640px){ .p-done__buttons .p-btn{ flex:1 1 100%; } }
 @media (max-width:480px){ .p-done__kv > div{ grid-template-columns:1fr; gap:.1rem; } }
+/* the result page's moment (Dec 19): the green top edge is the run; it draws across, then its jack LED links up, as on the public
+   closing panel. The text is there from the first frame. Canceled: the same edge laid out as planned lengths, LED off, still. */
+.p-done__card{ position:relative; }
+.p-done__card--ok{ border-top:0; }
+.p-done__card--ok::before{ content:""; position:absolute; left:0; right:0; top:0; height:5px; border-radius:var(--p-radius) var(--p-radius) 0 0;
+  background:linear-gradient(to bottom, var(--green) 0 60%, var(--green-dark) 60%); transform-origin:left; pointer-events:none; }
+.p-done__card--ok::after{ content:""; position:absolute; right:12px; top:12px; width:7px; height:7px; border-radius:50%; background:var(--led); box-shadow:var(--p-led-glow); pointer-events:none; }
+@media (prefers-reduced-motion:no-preference){
+  .p-done__card--ok::before{ animation:p-run .7s var(--glide) .32s both; }   /* .32s: after the page change's content fade */
+  .p-done__card--ok::after{ animation:linkup 1s var(--glide) .98s both; }
+}
+@keyframes p-run{ from{ transform:scaleX(0); } }
+.p-done__card:not(.p-done__card--ok)::before{ content:""; position:absolute; left:0; right:0; top:0; height:5px; border-radius:var(--p-radius) var(--p-radius) 0 0; background:var(--p-line); pointer-events:none;
+  -webkit-mask:repeating-linear-gradient(to right, #000 0 16px, transparent 16px 28px); mask:repeating-linear-gradient(to right, #000 0 16px, transparent 16px 28px); }
+.p-done__card:not(.p-done__card--ok)::after{ content:""; position:absolute; right:12px; top:12px; width:7px; height:7px; border-radius:50%; background:var(--p-led-off); pointer-events:none; }
 
 /* ---------- sign-in card ---------- */
 .p-auth{ min-height:calc(100vh - var(--p-top-h)); min-height:calc(100svh - var(--p-top-h)); display:grid; place-items:center; padding:clamp(1.25rem, 5vw, 3rem) var(--gutter); }
@@ -660,10 +800,9 @@ html.p-portal .p-tab:focus-visible,html.p-portal .p-thread:focus-visible,html.p-
   .p-foot a{ display:inline-flex; align-items:center; justify-content:center; min-width:var(--p-ctl); min-height:var(--p-ctl); }
 }
 @media (max-width:640px){ .p-foot > span:first-child{ flex-basis:100%; padding-top:.5rem; } }
-@media (max-width:900px){
-  html.p-portal body{ min-height:100vh; min-height:100svh; display:flex; flex-direction:column; }
-  html.p-portal body > main{ flex:1 0 auto; }
-}
+/* the footer sits at the bottom of short pages, so it never jumps down when content arrives (every width) */
+html.p-portal body{ min-height:100vh; min-height:100svh; display:flex; flex-direction:column; }
+html.p-portal body > main{ flex:1 0 auto; }
 
 /* ---------- forced colours and print ---------- */
 @media (forced-colors:active){
@@ -681,4 +820,30 @@ html.p-portal .p-tab:focus-visible,html.p-portal .p-thread:focus-visible,html.p-
 @media (pointer:coarse){
   :is(.p-kv dd, .cl-card__line) a:is([href^="mailto:"], [href^="tel:"]){ position:relative; }
   :is(.p-kv dd, .cl-card__line) a:is([href^="mailto:"], [href^="tel:"])::after{ content:""; position:absolute; inset:-13px -.25rem; }
+}
+
+/* ---------- reduced motion (keep this block last) ----------
+   site.css already cuts every transition and animation to ~0. Things that carry meaning get back a .2s fade with no movement,
+   and state colours (LEDs, buttons, fields) change over .2s. No translate, scale, slide, stagger, loop or count. */
+@media (prefers-reduced-motion:reduce){
+  html.p-portal :is(#sns-message,#msg,.inline-msg,.otp-msg,.p-alert[role],.p-error,.p-toast,.p-toasts > .toast,.fadeIn,.p-in,.p-enter,
+    .p-msg.is-new,.cc-msgs .msg.is-new,.p-wizard-panel.active,.p-rows-in > *,#empty){
+    animation-name:p-fade !important; animation-duration:.2s !important; animation-delay:0s !important; animation-timing-function:linear !important; }
+  /* overlays fade as one piece, nothing slides */
+  html.p-portal :is(.p-modal,.cc-modal){ transition-duration:.2s !important; }
+  html.p-portal .p-modal .p-modal__card{ transform:none !important; animation:none !important; }
+  .p-drawer{ transform:none; opacity:0; transition:opacity .2s linear, visibility 0s linear .2s !important; }
+  .p-drawer.open,.p-drawer.is-open{ opacity:1; transition:opacity .2s linear !important; }
+  /* site.css gives every element a ~0 'all' transition here, which also transitions the inherited visibility of drawer and
+     overlay children: the Close button would still be hidden when the menu script focuses it. Only colours and opacity. */
+  html.p-portal :is(.p-drawer,.p-modal) *{ transition-property:background-color,border-color,color,box-shadow,opacity !important; }
+  /* state colour changes stay, at .2s, with no delay */
+  html.p-portal :is(.p-led,.p-step__n,.p-btn,.p-input,.p-choice__ui,.otp-slots > i){
+    transition-property:background-color,border-color,color,box-shadow,opacity !important; transition-duration:.2s !important; transition-delay:0s !important; }
+  html.p-portal .p-led.is-linked{ animation:none !important; }
+  .p-btn:active,.p-btn--primary::before{ transform:none !important; }
+  .p-choice__box svg path{ stroke-dashoffset:0 !important; transition:none !important; }
+  .p-choice__input:not(:checked) + .p-choice__ui .p-choice__box svg{ opacity:0; }
+  .p-step .p-step__n svg path{ animation:none !important; }
+  .otp-slots > i.is-next::after{ animation:none !important; }
 }

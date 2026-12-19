@@ -66,6 +66,14 @@ let chatMessages = [];
 let chatRealtimeSub = null;
 let chatSearchQ = "";
 
+// Motion and jump-button state. Messages that arrive after the first load rise into place; the ones that were
+// already there never animate again on a re-render (search, edit, receipt).
+const chatSeen = new Set();
+let chatPrimed = false;
+let chatViewLen = 0;     // messages shown by the last render (the jump button only appears when there are some)
+let chatNewCount = 0;    // messages that arrived while you were reading further up
+const SNSkit = () => window.SNS || null;   // site.js toolkit; every call below also works without it
+
 
 
 async function requireUser() {
@@ -114,6 +122,7 @@ async function loadInquiry(email){
         <a class="p-btn p-btn--primary" href="/sns-inquiry/">Start an inquiry</a>
       </div>
     `;
+    SNSkit()?.replay(inqBox, "fadeIn");
     return;
   }
 
@@ -154,6 +163,7 @@ async function loadSubscription() {
   if (error) {
     subState.innerHTML = `<div>Error: could not load subscription.</div>`;
     console.error("get-billing-status error:", error);
+    subLed("");
     return;
   }
 
@@ -167,6 +177,7 @@ async function loadSubscription() {
     elPeriodEnd.textContent = "—";
     manageBtn.style.display = "none";
     subLoaded = true;   // known: no plan yet
+    subLed("");
     return;
   }
 
@@ -189,6 +200,11 @@ async function loadSubscription() {
   elPaidAmount.textContent = paid;
   elPeriodEnd.textContent = periodEnd;
 
+  // the plan "links up": the four values crossfade in and the Status LED goes amber, then settles green (warn = amber)
+  subLed(["active","trialing"].includes(statusRaw) ? "on" : ["past_due","unpaid"].includes(statusRaw) ? "warn" : "");
+  const kit = SNSkit();
+  if (kit) [elSubStatus, elPayStatus, elPaidAmount, elPeriodEnd].forEach(el => kit.replay(el.closest("dd"), "p-in"));
+
   const activeish = ["active","trialing","past_due","unpaid","incomplete"].includes(statusRaw);
   manageBtn.style.display = activeish ? "inline-flex" : "none";
   subscribeBtn.style.display = activeish ? "none" : "";   // a plan already exists: no second checkout
@@ -204,6 +220,15 @@ async function loadSubscription() {
 }
 
 
+
+function subLed(state){
+  const led = document.getElementById("subLed");
+  if (!led) return;
+  const kit = SNSkit();
+  if (kit) { kit.led(led, state); return; }
+  led.classList.toggle("is-on", state === "on");
+  led.classList.toggle("is-warn", state === "warn");
+}
 
 async function callFn(name, body) {
   const { data: { session } } = await sb.auth.getSession();
@@ -378,6 +403,7 @@ function chatStartRealtime(){
       }
 
       const wasNear = chatNearBottom();
+      if (!wasNear) chatNewCount++;
 
       chatMessages.push(msg);
 
@@ -426,11 +452,12 @@ function chatStartRealtime(){
       const p = payload?.payload || {};
       if (p.role !== "admin") return;
 
-      chatTyping.style.display = p.on ? "flex" : "none";
+      // the typing line keeps its row (dashboard.css), so showing it never resizes the message list
+      chatTyping.classList.toggle("on", !!p.on);
 
       clearTimeout(chatTypingHideTimer);
       chatTypingHideTimer = setTimeout(() => {
-        chatTyping.style.display = "none";
+        chatTyping.classList.remove("on");
       }, 1600);
     })
     .subscribe();
@@ -489,13 +516,22 @@ function chatNearBottom(){
   return (chatBody.scrollHeight - chatBody.scrollTop - chatBody.clientHeight) < 120;
 }
 
-function chatUpdateJump(){
-  chatJump.classList.toggle("on", !chatNearBottom() && chatMessages.length > 0);
+function chatJumpLabel(){
+  chatJumpBtn.textContent = chatNewCount ? (chatNewCount === 1 ? "1 new message" : `${chatNewCount} new messages`) : "Jump to newest";
 }
 
-chatBody.addEventListener("scroll", chatUpdateJump);
+function chatUpdateJump(){
+  const near = chatNearBottom();
+  if (near && chatNewCount) { chatNewCount = 0; chatJumpLabel(); }
+  chatJump.classList.toggle("on", !near && chatViewLen > 0);
+}
+
+chatBody.addEventListener("scroll", chatUpdateJump, { passive: true });
 chatJumpBtn.addEventListener("click", () => {
-  chatBody.scrollTop = chatBody.scrollHeight;
+  chatNewCount = 0;
+  chatJumpLabel();
+  const kit = SNSkit();
+  chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: kit && !kit.reduce ? "smooth" : "auto" });
 });
 
 function chatRender(){
@@ -505,27 +541,20 @@ function chatRender(){
   // keep the jump button usable
   const wasNear = chatNearBottom();
 
-  // Remove jump container first render-safe
-  chatBody.innerHTML = `
-    <div id="chatJump" class="chatJump">
-      <button id="chatJumpBtn" class="p-btn p-btn--sm" type="button">Jump to newest</button>
-    </div>
-  `;
-
-  // Re-bind jump controls after reset
-  const _jump = chatBody.querySelector("#chatJump");
-  const _jumpBtn = chatBody.querySelector("#chatJumpBtn");
-  _jumpBtn.addEventListener("click", () => { chatBody.scrollTop = chatBody.scrollHeight; });
-  chatBody.addEventListener("scroll", () => {
-    const near = (chatBody.scrollHeight - chatBody.scrollTop - chatBody.clientHeight) < 120;
-    _jump.classList.toggle("on", !near && view.length > 0);
-  });
+  // Empty the list but keep the jump button element (its click handler, label and shown state survive the render;
+  // the scroll listener is bound once, above, so renders no longer add listeners)
+  chatBody.textContent = "";
+  chatBody.appendChild(chatJump);
+  chatViewLen = view.length;
+  chatJumpLabel();
 
   if (!view.length){
     const empty = document.createElement("div");
     empty.className = "dash-chat__empty";
     empty.textContent = q ? "No messages match that search. Clear the search box to see the whole chat." : "No messages yet. Write below to start the conversation.";
     chatBody.appendChild(empty);
+    chatMessages.forEach(x => x.id && chatSeen.add(x.id));
+    chatUpdateJump();
     return;
   }
 
@@ -535,6 +564,7 @@ function chatRender(){
     const isDeleted = !!m.deleted;
 
     div.className = `chatMsg ${who} ${isDeleted ? "deleted is-deleted" : ""} p-msg ${who === "me" ? "p-msg--client p-msg--mine" : "p-msg--admin"}`;
+    if (chatPrimed && m.id && !chatSeen.has(m.id) && !q) div.classList.add("is-new");   // rises in (dashboard.css)
 
     const body = isDeleted ? "Message deleted" : (m.body || "");
     const atts = Array.isArray(m.attachments) ? m.attachments : [];
@@ -581,11 +611,22 @@ function chatRender(){
     `;
     chatBody.appendChild(div);
   });
+  chatMessages.forEach(x => x.id && chatSeen.add(x.id));
 
   // Restore scroll position behavior
   if (wasNear) {
-    requestAnimationFrame(() => { chatBody.scrollTop = chatBody.scrollHeight; });
+    requestAnimationFrame(() => { chatBody.scrollTop = chatBody.scrollHeight; chatUpdateJump(); });
+  } else {
+    chatUpdateJump();
   }
+}
+
+// Chat problems in plain words: what did not happen and what to do. A reason only replaces the sentence when
+// trying again will not help (signed out, not allowed, too many tries). The technical detail goes to the console.
+function chatFail(e, text){
+  console.error(e);
+  const m = String(e?.message || "");
+  chatHint.textContent = /session has ended|not allowed|too many tries/i.test(m) ? m : text;
 }
 
 let replyToId = null;
@@ -649,7 +690,8 @@ async function chatHandleFiles(files){
     }
     chatHint.textContent = "";
   }catch(e){
-    chatHint.textContent = await friendlyError(e, "The file did not upload. Try again.");
+    console.error(e);
+    chatHint.textContent = await friendlyError(e, "Files could not be attached. Try again.");
   }finally{
     chatSend.disabled = false;
     renderAttachTray();
@@ -754,13 +796,17 @@ chatBody.addEventListener("click", async (e) => {
         await chatLoadHistory();
       }
     } catch (e2) {
-      chatHint.textContent = e2?.message || String(e2);
+      chatFail(e2, "The change was not saved. Try again.");
     }
     return;
   }
 
   if (act === "delete") {
-    if (!confirm("Delete this message? It will show as 'Message deleted'.")) return;
+    const kit = SNSkit();
+    const ok = kit
+      ? await kit.confirm({ title: "Delete this message?", body: "It stays in the conversation as \u201cMessage deleted\u201d.", yes: "Delete", no: "Keep it" })
+      : confirm("Delete this message? It will show as 'Message deleted'.");
+    if (!ok) return;
 
     try {
       const j = await callFn("client-chat-delete", { message_id: id });
@@ -772,7 +818,7 @@ chatBody.addEventListener("click", async (e) => {
         await chatLoadHistory();
       }
     } catch (e2) {
-      chatHint.textContent = e2?.message || String(e2);
+      chatFail(e2, "The message was not deleted. Try again.");
     }
     return;
   }
@@ -786,13 +832,14 @@ async function chatLoadHistory(){
     chatMessages = Array.isArray(j.messages) ? j.messages : [];
     chatState.textContent = "";
     chatRender();
+    chatPrimed = true;   // from here on, a message that was not in this list rises in
     chatStartRealtime();
     requestAnimationFrame(() => { chatBody.scrollTop = chatBody.scrollHeight; });
     chatMarkRead();
 
   }catch(e){
     chatState.textContent = "Error: chat unavailable.";
-    chatHint.textContent = e?.message || String(e);
+    chatFail(e, "Messages could not load. Use Refresh to try again.");
   }
 }
 
@@ -813,6 +860,7 @@ async function chatSendMsg(){
     replyToId = null;
     chatHint.textContent = "";
     chatInput.value = "";
+    chatFitInput();
     chatSendTyping(false);
     chatPendingFiles = [];
     renderAttachTray();
@@ -830,12 +878,24 @@ async function chatSendMsg(){
     }
 
   }catch(e){
-    chatHint.textContent = e?.message || String(e);
+    chatFail(e, "Not sent. Your message is still in the box; press Send to try again.");
   }finally{
     chatSending = false;
     chatSend.disabled = false;
   }
 }
+
+// The message box grows with what you type (up to its max-height in portal.css). Browsers with CSS
+// field-sizing do it in dashboard.css; this is the fallback for the others (Firefox, older Safari).
+const chatFitsByCss = !!(window.CSS && CSS.supports && CSS.supports("field-sizing", "content"));
+function chatFitInput(){
+  if (chatFitsByCss) return;
+  const near = chatNearBottom();
+  chatInput.style.height = "";
+  if (chatInput.value) chatInput.style.height = Math.ceil(chatInput.scrollHeight + 3) + "px";   // + the 1.5px borders
+  if (near) chatBody.scrollTop = chatBody.scrollHeight;
+}
+chatInput.addEventListener("input", chatFitInput);
 
 chatBody.addEventListener("scroll", () => {
   if (chatNearBottom()){
@@ -892,30 +952,40 @@ function setUnread(hasNew){
 
 
 
+function btnState(b, state){
+  const kit = SNSkit();
+  if (kit) kit.btn(b, state);
+  else b.disabled = state === "busy";
+}
+// Back/Forward from Stripe: site.js puts the buttons back to idle; the page's own send flag goes with them
+SNSkit()?.onRestore?.(() => { chatSending = false; });
+
 async function startSubscribe(){
   if (subscribeBtn.disabled) return;
   showSubMsg("");
-  subscribeBtn.disabled = true;
+  btnState(subscribeBtn, "busy");
   try {
     const j = await callFn("create-checkout-session");
     if (!j?.url) throw new Error("Checkout did not open. Try again in a minute.");
-    window.location.href = j.url;
+    window.location.href = j.url;   // stays busy while the browser leaves; Back resets it (site.js pageshow)
   } catch (e) {
+    console.error(e);
     showSubMsg(e?.message || String(e));
-    subscribeBtn.disabled = false;
+    btnState(subscribeBtn, "idle");
   }
 }
 async function openManage(){
   if (manageBtn.disabled) return;
   showSubMsg("");
-  manageBtn.disabled = true;
+  btnState(manageBtn, "busy");
   try {
     const j = await callFn("create-portal-session");
     if (!j?.url) throw new Error("Billing did not open. Try again in a minute.");
     window.location.href = j.url;
   } catch (e) {
+    console.error(e);
     showSubMsg(e?.message || String(e));
-    manageBtn.disabled = false;
+    btnState(manageBtn, "idle");
   }
 }
 subscribeBtn.addEventListener("click", startSubscribe);
@@ -932,6 +1002,7 @@ if (user) {
 
     // Hard-fail UI so it doesn't sit on Loading forever
     subState.innerHTML = `<div>Error: subscription unavailable.</div>`;
+    subLed("");
     elSubStatus.textContent = "Unknown";
     elPayStatus.textContent = "—";
     elPaidAmount.textContent = "—";

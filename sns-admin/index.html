@@ -85,25 +85,26 @@
             <h2 class="p-panel__title" id="listTitle">All inquiries</h2>
             <p class="p-panel__sub">Tick rows, then set a status or priority.<span class="adm-hoverhint"> Hover the eye button for a quick look.</span></p>
           </div>
+          <span class="adm-selcount p-num" id="selCount" aria-live="polite"></span>
         </div>
 
         <div class="p-toolbar adm-toolbar">
           <div class="p-toolgroup" role="group" aria-labelledby="tgStatus">
             <span class="p-toolgroup__label" id="tgStatus">Set status</span>
             <div class="p-toolgroup__row">
-              <button class="p-btn p-btn--sm" id="markWorkingBtn" type="button">Working</button>
-              <button class="p-btn p-btn--sm" id="markCompletedBtn" type="button">Completed</button>
-              <button class="p-btn p-btn--sm" id="resetAssignedBtn" type="button">Assigned</button>
+              <button class="p-btn p-btn--sm" id="markWorkingBtn" type="button" data-needs-selection aria-disabled="true" title="Tick rows first">Working</button>
+              <button class="p-btn p-btn--sm" id="markCompletedBtn" type="button" data-needs-selection aria-disabled="true" title="Tick rows first">Completed</button>
+              <button class="p-btn p-btn--sm" id="resetAssignedBtn" type="button" data-needs-selection aria-disabled="true" title="Tick rows first">Assigned</button>
             </div>
           </div>
 
           <div class="p-toolgroup" role="group" aria-labelledby="tgPriority">
             <span class="p-toolgroup__label" id="tgPriority">Set priority</span>
             <div class="p-toolgroup__row">
-              <button class="p-btn p-btn--sm" id="flagRedBtn" type="button"><span class="p-flag p-flag--red">High</span></button>
-              <button class="p-btn p-btn--sm" id="flagYellowBtn" type="button"><span class="p-flag p-flag--yellow">Medium</span></button>
-              <button class="p-btn p-btn--sm" id="flagGreenBtn" type="button"><span class="p-flag p-flag--green">Low</span></button>
-              <button class="p-btn p-btn--sm" id="flagNoneBtn" type="button"><span class="p-flag">Clear</span></button>
+              <button class="p-btn p-btn--sm" id="flagRedBtn" type="button" data-needs-selection aria-disabled="true" title="Tick rows first"><span class="p-flag p-flag--red">High</span></button>
+              <button class="p-btn p-btn--sm" id="flagYellowBtn" type="button" data-needs-selection aria-disabled="true" title="Tick rows first"><span class="p-flag p-flag--yellow">Medium</span></button>
+              <button class="p-btn p-btn--sm" id="flagGreenBtn" type="button" data-needs-selection aria-disabled="true" title="Tick rows first"><span class="p-flag p-flag--green">Low</span></button>
+              <button class="p-btn p-btn--sm" id="flagNoneBtn" type="button" data-needs-selection aria-disabled="true" title="Tick rows first"><span class="p-flag">Clear</span></button>
             </div>
           </div>
 
@@ -115,7 +116,7 @@
           <div class="p-toolgroup" role="group" aria-labelledby="tgManage">
             <span class="p-toolgroup__label" id="tgManage">Manage</span>
             <div class="p-toolgroup__row">
-              <button class="p-btn p-btn--sm p-btn--danger-quiet" id="deleteSelectedBtn" type="button">Delete selected</button>
+              <button class="p-btn p-btn--sm p-btn--danger-quiet" id="deleteSelectedBtn" type="button" data-needs-selection aria-disabled="true" title="Tick rows first">Delete selected</button>
               <button class="p-btn p-btn--sm p-btn--danger-quiet" id="resetWorkOrdersBtn" type="button">Reset work order numbers</button>
               <button class="p-btn p-btn--sm p-btn--primary p-btn--async" id="refreshBtn" type="button">Refresh</button>
             </div>
@@ -145,6 +146,13 @@
             </thead>
             <tbody id="rows">
               <tr class="adm-loading"><td colspan="9"><div class="p-loading"><span class="p-spin" aria-hidden="true"></span>Loading inquiries&#8230;</div></td></tr>
+              <tr class="adm-loading adm-skel" aria-hidden="true"><td colspan="9"><span class="p-skel p-skel--line" style="width:72%"></span><span class="p-skel adm-skel__card"></span></td></tr>
+              <tr class="adm-loading adm-skel" aria-hidden="true"><td colspan="9"><span class="p-skel p-skel--line" style="width:64%"></span><span class="p-skel adm-skel__card"></span></td></tr>
+              <tr class="adm-loading adm-skel" aria-hidden="true"><td colspan="9"><span class="p-skel p-skel--line" style="width:80%"></span><span class="p-skel adm-skel__card"></span></td></tr>
+              <tr class="adm-loading adm-skel" aria-hidden="true"><td colspan="9"><span class="p-skel p-skel--line" style="width:58%"></span><span class="p-skel adm-skel__card"></span></td></tr>
+              <tr class="adm-loading adm-skel" aria-hidden="true"><td colspan="9"><span class="p-skel p-skel--line" style="width:70%"></span><span class="p-skel adm-skel__card"></span></td></tr>
+              <tr class="adm-loading adm-skel" aria-hidden="true"><td colspan="9"><span class="p-skel p-skel--line" style="width:62%"></span><span class="p-skel adm-skel__card"></span></td></tr>
+              <tr class="adm-loading adm-skel" aria-hidden="true"><td colspan="9"><span class="p-skel p-skel--line" style="width:76%"></span><span class="p-skel adm-skel__card"></span></td></tr>
             </tbody>
           </table>
         </div>

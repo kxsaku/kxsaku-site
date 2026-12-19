@@ -67,7 +67,7 @@
       </div>
       <div class="p-panel__body p-stack">
         <dl class="p-kv p-kv--tiles dash-tiles">
-          <div><dt>Status</dt><dd id="subStatus">&#8212;</dd></div>
+          <div><dt>Status</dt><dd><i class="p-led" id="subLed" aria-hidden="true"></i><span id="subStatus">&#8212;</span></dd></div>
           <div><dt>Payment</dt><dd id="payStatus">&#8212;</dd></div>
           <div><dt>Paid</dt><dd id="paidAmount">&#8212;</dd></div>
           <div><dt>Period end</dt><dd id="periodEnd">&#8212;</dd></div>
@@ -93,11 +93,16 @@
         <button id="viewHistory" class="p-btn p-btn--sm" type="button">View inquiry history</button>
       </div>
       <div id="inqBox" class="dash-inq__box">
-        <div class="dash-inq__skel" aria-hidden="true">
-          <span class="p-skel p-skel--line"></span>
-          <span class="p-skel p-skel--line"></span>
-          <span class="p-skel p-skel--line-sm"></span>
-        </div>
+        <!-- placeholder shaped like the details that replace it, so the panel does not jump when they arrive -->
+        <dl class="p-kv dash-kv dash-inq__skel" aria-hidden="true">
+          <div><dt>Contact</dt><dd><span class="p-skel p-skel--line" style="width:58%"></span></dd></div>
+          <div><dt>Business</dt><dd><span class="p-skel p-skel--line" style="width:66%"></span></dd></div>
+          <div><dt>Location</dt><dd><span class="p-skel p-skel--line" style="width:50%"></span></dd></div>
+          <div><dt>Phone</dt><dd><span class="p-skel p-skel--line" style="width:44%"></span></dd></div>
+          <div><dt>Services</dt><dd><span class="p-skel p-skel--line" style="width:72%"></span></dd></div>
+          <div><dt>Timeline</dt><dd><span class="p-skel p-skel--line" style="width:40%"></span></dd></div>
+          <div><dt>Budget</dt><dd><span class="p-skel p-skel--line" style="width:46%"></span></dd></div>
+        </dl>
       </div>
     </section>
 
@@ -127,14 +132,14 @@
           </div>
         </div>
 
-        <div id="chatTyping" class="p-typing dash-chat__typing" style="display:none;"><i></i><i></i><i></i> Saku Network Solutions is typing</div>
+        <div id="chatTyping" class="p-typing dash-chat__typing"><i></i><i></i><i></i> Saku Network Solutions is typing</div>
 
         <div class="chatComposer p-composer">
           <input id="chatFile" type="file" multiple style="display:none" />
           <button id="chatAttachBtn" class="p-btn" type="button" title="Attach files">Attach</button>
           <label class="p-sr" for="chatInput">Message</label>
           <textarea id="chatInput" class="chatInput p-textarea" rows="1" placeholder="Write a message" enterkeyhint="enter" aria-describedby="chatKeys"></textarea>
-          <button id="chatSend" class="p-btn p-btn--primary" type="button">Send</button>
+          <button id="chatSend" class="p-btn p-btn--primary p-btn--async" type="button">Send</button>
         </div>
 
         <div id="chatAttachTray" class="chatAttachTray p-attachments" style="display:none"></div>

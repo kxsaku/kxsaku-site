@@ -71,15 +71,23 @@
               </div>
               <div class="p-field">
                 <label class="p-label" for="pw">Password</label>
-                <input class="p-input" id="pw" type="password" autocomplete="new-password" aria-describedby="meterText" required />
+                <input class="p-input" id="pw" type="password" autocomplete="new-password" aria-describedby="meterText pwRules" required />
                 <div class="meterWrap" aria-hidden="true">
                   <div class="meterBar"><div id="meterFill" class="meterFill"></div></div>
                 </div>
-                <div id="meterText" class="hint">7 to 30 characters, with at least one uppercase letter, one number and one of !@#$%^&amp;*().</div>
+                <div id="meterText" class="hint">Strength: none yet</div>
+                <ul class="au-rules" id="pwRules">
+                  <li data-rule="lenOk">7 to 30 characters<span class="p-sr"> (not met)</span></li>
+                  <li data-rule="upperOk">One uppercase letter<span class="p-sr"> (not met)</span></li>
+                  <li data-rule="numOk">One number<span class="p-sr"> (not met)</span></li>
+                  <li data-rule="specialOk">One of !@#$%^&amp;*()<span class="p-sr"> (not met)</span></li>
+                  <li data-rule="allowedOk">Only letters, numbers and those symbols<span class="p-sr"> (not met)</span></li>
+                </ul>
               </div>
               <div class="p-field">
                 <label class="p-label" for="pw2">Confirm password</label>
-                <input class="p-input" id="pw2" type="password" autocomplete="new-password" required />
+                <input class="p-input" id="pw2" type="password" autocomplete="new-password" aria-describedby="pwMatch" required />
+                <p class="au-match" id="pwMatch" aria-live="polite"></p>
               </div>
             </div>
           </section>
@@ -171,7 +179,6 @@
 </footer>
 
 <script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
-<!-- both scripts load as before the redesign; their handlers overlap -->
 <script src="/assets/js/sns-portal-invite-app.js"></script>
 <script src="/assets/js/desktop-toggle.js"></script>
 <script src="/assets/site/site.js"></script>

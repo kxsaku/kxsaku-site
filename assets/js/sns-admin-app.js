@@ -107,13 +107,26 @@ const refreshBtn = document.getElementById("refreshBtn");
 const resetWorkOrdersBtn = document.getElementById("resetWorkOrdersBtn");
 
 function showErr(msg) {
+  okBox.style.display = "none";
   errBox.style.display = "block"; errBox.textContent = msg;
   // the toolbar or the phone's bottom bar may be far from the message: bring it into view
   const r = errBox.getBoundingClientRect();
   if (r.top < 0 || r.bottom > window.innerHeight) errBox.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 function clearErr() { errBox.style.display = "none"; errBox.textContent = ""; }
-function showOk(msg) { okBox.style.display = "block"; okBox.textContent = msg; setTimeout(() => okBox.style.display="none", 2000); }
+function staleOk() { if (okBox.style.display === "block") okBox.classList.add("is-stale"); }
+function clearOk() { okBox.style.display = "none"; okBox.textContent = ""; okBox.classList.remove("is-stale"); }
+// The result line stays until the next result replaces it (an error takes its place): it used to vanish after 2 s and
+// the table jumped up under the rows that had just changed. A new message comes in where the old one was.
+// Once the admin ticks or unticks rows the line is about an earlier selection: it dims in place (no jump under the
+// pointer) and goes when Refresh is pressed or the search changes (both redraw the list anyway).
+function showOk(msg) {
+  const was = okBox.style.display === "block";
+  okBox.classList.remove("is-stale");
+  errBox.style.display = "none";
+  okBox.style.display = "block"; okBox.textContent = msg;
+  if (was) { okBox.style.animation = "none"; void okBox.offsetWidth; okBox.style.animation = ""; }   // replay the alert entrance (portal.css)
+}
 
 const adminCard = document.getElementById("adminCard");
 
@@ -155,6 +168,7 @@ function applySearchAndRender(){
       <p class="p-empty__text">Search looks at name, email, phone, business, services and work order number. Clear the search box to see every inquiry.</p>
     </div></td></tr>`;
     selectAll.checked = false;
+    updateBulkCount();
     return;
   }
 
@@ -181,14 +195,28 @@ function applySearchAndRender(){
   updateBulkCount();
 }
 
-// phone page: the bar of status / priority / delete buttons appears once a row is ticked, with the count
+// phone page: the bar of status / priority / delete buttons appears once a row is ticked, with the count.
+// Desktop: the count sits in the list head (#selCount), and the buttons that act on ticked rows look unavailable
+// until one is ticked (aria-disabled is the look only: a click still says "Select at least one inquiry.")
 const bulkCount = document.getElementById("bulkCount");
+const selCount = document.getElementById("selCount");
 function updateBulkCount(){
-  if (!bulkCount) return;
   const n = getSelectedIds().length;
-  bulkCount.textContent = n ? n + (n === 1 ? " inquiry selected" : " inquiries selected") : "";
+  const words = n ? n + (n === 1 ? " inquiry selected" : " inquiries selected") : "";
+  if (bulkCount) bulkCount.textContent = words;
+  if (selCount) selCount.textContent = n ? n + " selected" : "";
+  document.querySelectorAll("[data-needs-selection]").forEach(b => {
+    b.setAttribute("aria-disabled", n ? "false" : "true");
+    if (n) b.removeAttribute("title"); else b.title = "Tick rows first";
+  });
+}
+// re-render the list and keep whatever rows were ticked (delete, background re-sync)
+function retick(ids){
+  ids.forEach(id => { const cb = rowsEl.querySelector(`input[data-id="${CSS.escape(String(id))}"]`); if (cb) cb.checked = true; });
+  updateBulkCount();
 }
 rowsEl.addEventListener("change", (e) => {
+  if (e.target && e.target.matches && e.target.matches("input[data-id]")) staleOk();
   updateBulkCount();
   keepTickedRowInView(e.target);
 });
@@ -214,19 +242,17 @@ if (resetWorkOrdersBtn) {
     const user = await requireAdminSession();
     if (!user) return;
 
-    const ok1 = confirm("Are you sure you want to RESET ALL work order numbers? This will renumber every inquiry.");
-    if (!ok1) return;
+    // one styled confirm that asks for the word RESET (the two browser confirms are the fallback without the toolkit)
+    const ok = window.SNS && SNS.confirm
+      ? await SNS.confirm({ title: "Reset all work order numbers?", body: "Every inquiry gets a new work order number. This cannot be undone.", yes: "Reset numbers", no: "Cancel", typeText: "RESET" })
+      : (confirm("Reset all work order numbers? Every inquiry gets a new work order number.") && confirm("This cannot be undone. Reset the numbers?"));
+    if (!ok) return;
 
-    const ok2 = confirm("Last warning: This cannot be undone. Proceed?");
-    if (!ok2) return;
-
-    resetWorkOrdersBtn.disabled = true;
-    resetWorkOrdersBtn.style.opacity = "0.6";
+    if (window.SNS) SNS.btn(resetWorkOrdersBtn, "busy"); else resetWorkOrdersBtn.disabled = true;
 
     const { error } = await sb.rpc("reset_work_orders");
 
-    resetWorkOrdersBtn.disabled = false;
-    resetWorkOrdersBtn.style.opacity = "1";
+    if (window.SNS) SNS.btn(resetWorkOrdersBtn, "idle"); else resetWorkOrdersBtn.disabled = false;
 
     if (error) {
       showErr("Reset failed. " + await friendly(error));
@@ -234,7 +260,7 @@ if (resetWorkOrdersBtn) {
     }
 
     showOk("Work order numbers reset.");
-    await loadInquiries();
+    await loadInquiries({ quiet: true });
   });
 }
 
@@ -346,18 +372,19 @@ async function requireAdminSession() {
 // Prevent overlapping renders (this fixes the duplicates/refresh weirdness)
 let loadNonce = 0;
 
-async function loadInquiries() {
+// quiet: a background re-sync (after a delete or a status change) that nobody asked for with Refresh, so Refresh does not
+// spin; the button that was pressed has already shown busy. Every load ends by re-enabling Refresh, so a quiet load that
+// replaces a Refresh still in flight cannot leave the spinner on.
+async function loadInquiries(opts) {
   const myNonce = ++loadNonce;
   clearErr();
 
-  refreshBtn.disabled = true;
-  refreshBtn.style.opacity = "0.6";
+  if (!(opts && opts.quiet)) refreshBtn.disabled = true;   // .p-btn--async: disabled shows the spinner
 
   // Require admin first
   const user = await requireAdminSession();
   if (!user) {
     refreshBtn.disabled = false;
-    refreshBtn.style.opacity = "1";
     return;
   }
 
@@ -373,10 +400,10 @@ async function loadInquiries() {
   if (myNonce !== loadNonce) return;
 
   refreshBtn.disabled = false;
-  refreshBtn.style.opacity = "1";
 
   if (error) {
     rowsEl.innerHTML = "";
+    updateBulkCount();
     showErr("Could not load inquiries. " + await friendly(error));
     return;
   }
@@ -386,13 +413,17 @@ async function loadInquiries() {
       <p class="p-empty__title">No inquiries yet</p>
       <p class="p-empty__text">New inquiries from the inquiry form show up here. Use Refresh to check again.</p>
     </div></td></tr>`;
+    allInquiries = [];
+    updateBulkCount();
     return;
   }
 
 
-  // Build rows once (avoids duplicate append behavior)
+  // Build rows once (avoids duplicate append behavior). The first arrival replaces the loading rows with one plain fade.
+  const first = !!rowsEl.querySelector(".adm-loading");
   allInquiries = data;
   applySearchAndRender();
+  if (first && window.SNS) SNS.replay(rowsEl, "p-in");
 
 
 
@@ -401,33 +432,62 @@ async function loadInquiries() {
 
 const writeBtns = () => document.querySelectorAll("#markWorkingBtn,#markCompletedBtn,#resetAssignedBtn,#flagRedBtn,#flagYellowBtn,#flagGreenBtn,#flagNoneBtn,#deleteSelectedBtn");
 let writing = false;
-async function updateMany(patch) {
+// btn: the button that was pressed (it shows the spinner while the change saves). After a change the same rows stay
+// ticked, their cells flash green once and the changed chip or flag blinks amber, and the line above says what changed.
+async function updateMany(patch, btn) {
   if (writing) return;
   clearErr();
   const ids = getSelectedIds();
   if (ids.length === 0) { showErr("Select at least one inquiry."); return; }
 
   writing = true;
+  const hadFocus = !!btn && document.activeElement === btn;   // disabling drops keyboard focus: it comes back below
+  if (window.SNS && btn) SNS.btn(btn, "busy");
   writeBtns().forEach(b => b.disabled = true);
+  let saved = false;
   try {
     const { error } = await sb.from("inquiries").update(patch).in("id", ids);
-    if (error) { showErr(await friendly(error)); return; }
-    showOk("Updated " + ids.length + (ids.length === 1 ? " inquiry." : " inquiries."));
-    await loadInquiries();
+    if (error) { showErr(await friendly(error)); return; }   // the selection is left as it was
+    saved = true;
   } catch (e) {
     showErr(await friendly(e));
   } finally {
     writing = false;
+    if (window.SNS && btn) SNS.btn(btn, "idle");
     writeBtns().forEach(b => b.disabled = false);
+    if (hadFocus && (!document.activeElement || document.activeElement === document.body)) btn.focus({ preventScroll: true });
   }
+  if (!saved) return;
+  await loadInquiries({ quiet: true });
+  retick(ids);   // all ticks first, so the phone's bar never sees an empty selection (it would slide in again)
+  if (window.SNS) ids.forEach(id => {
+    const tr = rowsEl.querySelector(`tr[data-rowid="${CSS.escape(String(id))}"]`); if (!tr) return;
+    SNS.replay(tr, "is-flash");
+    SNS.replay(tr.querySelector(patch.status ? ".p-chip" : ".p-flag"), "is-set");
+  });
+  const n = ids.length, noun = n === 1 ? "inquiry" : "inquiries";
+  showOk(patch.status ? `Set ${n} ${noun} to ${titleCase(patch.status)}.` : `Set priority to ${priorityLabel(patch.priority_flag)} on ${n} ${noun}.`);
 }
 
-    async function deleteMany(ids) {
+let deleting = false;
+async function deleteMany(ids, btn) {
+  if (deleting) return;
   clearErr();
   if (!ids || ids.length === 0) { showErr("Select at least one inquiry."); return; }
 
-  const ok = confirm(`Delete ${ids.length} inquiry(s)? This cannot be undone.`);
+  const n = ids.length, noun = n === 1 ? "inquiry" : "inquiries";
+  const rowOf = (id) => rowsEl.querySelector(`tr[data-rowid="${CSS.escape(String(id))}"]`);
+  // one inquiry: name it, so the right row is deleted
+  const one = n === 1 ? allInquiries.find(r => String(r.id) === String(ids[0])) : null;
+  const body = one ? `${fmtWO(one.work_order) || "This inquiry"}${one.contact_name ? " from " + one.contact_name : ""}. This cannot be undone.` : "This cannot be undone.";
+  const ok = window.SNS && SNS.confirm
+    ? await SNS.confirm({ title: `Delete ${n} ${noun}?`, body, yes: `Delete ${n} ${noun}`, no: n === 1 ? "Keep it" : "Keep them" })
+    : confirm(`Delete ${n} ${noun}? This cannot be undone.`);
   if (!ok) return;
+  const opener = document.activeElement;   // a disabled button drops focus: it comes back below
+  deleting = true;
+  if (window.SNS && btn && btn.isConnected) SNS.btn(btn, "busy");
+  try {
 
   const { error, count } = await sb
     .from("inquiries")
@@ -444,8 +504,33 @@ async function updateMany(patch) {
     return;
   }
 
-  showOk(`${count} inquiry deleted.`);
-  await loadInquiries();
+  // the deleted rows fade out, then the rows below glide up into the gap; rows still ticked stay ticked
+  const gone = new Set(ids.map(String));
+  const rows = Array.from(rowsEl.querySelectorAll("tr[data-rowid]"));
+  const at = rows.findIndex(tr => gone.has(tr.getAttribute("data-rowid")));
+  const hadFocus = rows.some(tr => gone.has(tr.getAttribute("data-rowid")) && tr.contains(opener));
+  ids.forEach(id => rowOf(id)?.classList.add("is-leaving"));
+  await new Promise(r => setTimeout(r, window.SNS && !SNS.reduce ? 140 : 0));
+  const kept = getSelectedIds().filter(id => !gone.has(String(id)));
+  allInquiries = allInquiries.filter(r => !gone.has(String(r.id)));
+  const rerender = () => { applySearchAndRender(); retick(kept); };
+  if (window.SNS) SNS.flip(rowsEl, rerender); else rerender();
+  // keyboard focus was on a deleted row: put it on the row that took its place (or the search box)
+  if (hadFocus) {
+    const left = rowsEl.querySelectorAll("tr[data-rowid]");
+    const next = left.length ? left[Math.min(Math.max(at, 0), left.length - 1)].querySelector("[data-view]") : searchBox;
+    try { next?.focus({ preventScroll: true }); } catch { next?.focus(); }
+  }
+  showOk(`${count} ${count === 1 ? "inquiry" : "inquiries"} deleted.`);
+  // re-sync with the server once the rows have settled (same rows: no motion); ticks are kept
+  setTimeout(async () => { const t = getSelectedIds(); await loadInquiries({ quiet: true }); retick(t); }, 400);
+  } catch (e) {
+    showErr("Delete failed. " + await friendly(e));
+  } finally {
+    deleting = false;
+    if (window.SNS && btn) SNS.btn(btn, "idle");
+    if (btn && btn.isConnected && opener === btn && (!document.activeElement || document.activeElement === document.body)) btn.focus({ preventScroll: true });
+  }
 }
 
 
@@ -493,10 +578,14 @@ document.addEventListener("click", async (e) => {
   const delBtn = e.target.closest("[data-del]");
   if (delBtn) {
     const id = delBtn.getAttribute("data-del");
-    await deleteMany([id]);
+    await deleteMany([id], delBtn);
     return;
   }
 });
+
+// Quick look goes away when the page scrolls (it would point at the wrong row) or on Escape
+window.addEventListener("scroll", () => { if (qlTooltip.style.display === "block") hideTooltip(); }, { passive: true });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && qlTooltip.style.display === "block") hideTooltip(); });
 
 // Keep tooltip near cursor when visible
 // Quick look needs a pointer that hovers; a tap on a touch screen would leave the card stuck over the table
@@ -543,7 +632,7 @@ document.addEventListener("mouseover", (e) => {
 });
 
 // Search
-searchBox.addEventListener("input", () => applySearchAndRender());
+searchBox.addEventListener("input", () => { clearOk(); applySearchAndRender(); });
 
 
 
@@ -558,23 +647,24 @@ document.addEventListener("mouseout", (e) => {
   hideTooltip();
 });
 
-document.getElementById("refreshBtn").addEventListener("click", () => loadInquiries());
-document.getElementById("markWorkingBtn").addEventListener("click", () => updateMany({ status: "working" }));
-document.getElementById("markCompletedBtn").addEventListener("click", () => updateMany({ status: "completed" }));
-document.getElementById("resetAssignedBtn").addEventListener("click", () => updateMany({ status: "assigned" }));
+document.getElementById("refreshBtn").addEventListener("click", () => { clearOk(); loadInquiries(); });
+document.getElementById("markWorkingBtn").addEventListener("click", (e) => updateMany({ status: "working" }, e.currentTarget));
+document.getElementById("markCompletedBtn").addEventListener("click", (e) => updateMany({ status: "completed" }, e.currentTarget));
+document.getElementById("resetAssignedBtn").addEventListener("click", (e) => updateMany({ status: "assigned" }, e.currentTarget));
 
-document.getElementById("flagRedBtn").addEventListener("click", () => updateMany({ priority_flag: "red" }));
-document.getElementById("flagYellowBtn").addEventListener("click", () => updateMany({ priority_flag: "yellow" }));
-document.getElementById("flagGreenBtn").addEventListener("click", () => updateMany({ priority_flag: "green" }));
-document.getElementById("flagNoneBtn").addEventListener("click", () => updateMany({ priority_flag: "none" }));
+document.getElementById("flagRedBtn").addEventListener("click", (e) => updateMany({ priority_flag: "red" }, e.currentTarget));
+document.getElementById("flagYellowBtn").addEventListener("click", (e) => updateMany({ priority_flag: "yellow" }, e.currentTarget));
+document.getElementById("flagGreenBtn").addEventListener("click", (e) => updateMany({ priority_flag: "green" }, e.currentTarget));
+document.getElementById("flagNoneBtn").addEventListener("click", (e) => updateMany({ priority_flag: "none" }, e.currentTarget));
 
 
-document.getElementById("deleteSelectedBtn").addEventListener("click", () => deleteMany(getSelectedIds()));
+document.getElementById("deleteSelectedBtn").addEventListener("click", (e) => deleteMany(getSelectedIds(), e.currentTarget));
 
 
 
 
 selectAll.addEventListener("change", (e) => {
+  staleOk();
   document.querySelectorAll("input[data-id]").forEach(cb => cb.checked = e.target.checked);
   updateBulkCount();
 });

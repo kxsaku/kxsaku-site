@@ -198,21 +198,31 @@
       lock(true);
     }
 
-    async function loadClients(){
+    // Refresh shows a spinner (its width held), then says Updated for a moment. The first load says nothing: a
+    // "Refreshed." line that came and went 1.8 s later moved the whole list twice.
+    let loadingClients = false;
+    async function loadClients(e){
+      if (loadingClients) return;
+      loadingClients = true;
+      const manual = !!(e && e.type === "click");
       clearErr();
-      refreshBtn.disabled = true;
-      refreshBtn.textContent = "Refreshing…";
-
+      const kit = window.SNS;   // decided once: the first load can start before site.js has run
+      if (kit) SNS.btn(refreshBtn, "busy");
+      else { refreshBtn.disabled = true; refreshBtn.textContent = "Refreshing…"; }
+      let ok = false;
       try{
         const data = await callEdge("admin-client-list", {});
         allClients = Array.isArray(data?.clients) ? data.clients : [];
         render();
-        showOk("Refreshed.");
+        ok = true;
+        if (manual && !kit) showOk("Refreshed.");
       }catch(e){
         showErr("Clients did not load. " + (e?.message || String(e)));
       }finally{
-        refreshBtn.disabled = false;
-        refreshBtn.textContent = "Refresh";
+        loadingClients = false;
+        if (kit) {
+          if (ok && manual) SNS.btn(refreshBtn, "done", "Updated", 1500); else SNS.btn(refreshBtn, "idle");
+        } else { refreshBtn.disabled = false; refreshBtn.textContent = "Refresh"; }
       }
     }
 
@@ -366,6 +376,8 @@
       sheet.classList.remove("open");
       document.body.style.overflow = "";
       selectedClient = null;
+      if (window.SNS) SNS.btn(copyJsonBtn, "idle");
+      if (copyMsg) copyMsg.textContent = "";
       if (sheetOpener && document.contains(sheetOpener)) sheetOpener.focus();
       sheetOpener = null;
     }
@@ -380,11 +392,24 @@
       }
     });
 
-    function copyClient(clientObj){
+    // btn: the Copy JSON button that was pressed; it says Copied for 1.8 s (the message line can be off screen or behind the sheet)
+    const copyMsg = document.getElementById("copyMsg");
+    async function copyClient(clientObj, btn){
       const raw = clientObj?.raw ?? clientObj;
       const text = JSON.stringify(raw, null, 2);
-      navigator.clipboard?.writeText(text);
-      showOk("Copied.");
+      const inSheet = btn === copyJsonBtn && copyMsg;
+      if (inSheet) copyMsg.textContent = "";
+      try {
+        if (!navigator.clipboard) throw new Error("no clipboard");
+        await navigator.clipboard.writeText(text);
+        if (window.SNS && btn) {
+          SNS.btn(btn, "done", "Copied", 1800);
+          if (inSheet) { copyMsg.classList.add("p-sr"); copyMsg.textContent = "Client JSON copied."; } else showOk("Copied.");
+        } else showOk("Copied.");
+      } catch {
+        if (inSheet) { copyMsg.classList.remove("p-sr"); copyMsg.textContent = "Not copied. The browser blocked the clipboard."; }
+        else showErr("Not copied. The browser blocked the clipboard.");
+      }
     }
 
     refreshBtn.addEventListener("click", loadClients);
@@ -398,6 +423,8 @@
 
       [...chips.querySelectorAll(".chip")].forEach(b => { b.classList.toggle("active", b === btn); b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
       render();
+      // the filtered list changes as one (a short fade); the count fades with it. Search typing never does this.
+      if (window.SNS && !SNS.reduce && listEl.animate) { listEl.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 180, easing: "linear" }); SNS.replay(summaryPill, "p-in"); }
     });
 
     listEl.addEventListener("click", (e) => {
@@ -411,7 +438,7 @@
       if (!clientObj) return;
 
       if (v) openSheet(clientObj);
-      if (c) copyClient(clientObj);
+      if (c) copyClient(clientObj, c);
     });
 
     sheetClose.addEventListener("click", closeSheet);
@@ -420,7 +447,7 @@
 
     copyJsonBtn.addEventListener("click", () => {
       if (!selectedClient) return;
-      copyClient(selectedClient);
+      copyClient(selectedClient, copyJsonBtn);
     });
 
     logoutBtn.addEventListener("click", logout);

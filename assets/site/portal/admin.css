@@ -160,6 +160,7 @@
   padding:.8rem 1rem .9rem; border-radius:var(--p-radius); background:var(--black); color:var(--plate);
   border:1px solid rgba(233,228,218,.18); box-shadow:0 18px 36px -14px rgba(13,11,8,.75);
 }
+.adm-ql{ animation:p-fade .12s linear both; }   /* fades in each time the script shows it (display none -> block) */
 .adm-ql__title{ margin:0 0 .45rem; font-size:.82rem; font-weight:800; color:var(--board-ink-3); }
 .adm-ql__list{ display:grid; gap:.2rem; margin:0; font-size:.9rem; line-height:1.4; }
 .adm-ql__list > div{ display:grid; grid-template-columns:6.5rem minmax(0, 1fr); gap:.75rem; }
@@ -282,3 +283,57 @@ body:not(:has(#loginOverlay[style*="flex"])) .iv #err[style*="none"] + #content[
 /* client list phone page: no Log out button behind the sign-in box */
 body:has(#loginOverlay[style*="flex"]) .cl--m #logoutBtn{ display:none; }
 .iv-actions .iv-acterr{ margin:0; }
+
+/* ---------- motion and feedback (Dec 19 motion pass) ---------- */
+/* loading: skeleton rows about one real row tall each, so the table opens at its final height (desktop: one line) */
+.adm-table tbody tr.adm-skel td{ padding:1.4rem var(--p-inset) !important; }
+.adm-table tbody tr.adm-skel .p-skel{ margin:0; max-width:46rem; }
+.adm-table tbody tr.adm-skel .adm-skel__card{ display:none; }
+.adm-table tbody tr.adm-skel:hover{ background:transparent; }
+/* phone and narrow windows: rows are cards there, so each skeleton is a card: the name line, then a block where the
+   business, details and buttons go, as tall as a real card */
+@media (max-width:960px){
+  .adm-table tbody tr.adm-skel td{ padding:1rem var(--p-inset) !important; border-bottom:1px solid var(--rule); }
+  .adm-table tbody tr.adm-skel .p-skel--line{ height:1.05rem; }
+  .adm-table tbody tr.adm-skel .adm-skel__card{ display:block; height:9.48rem; margin-top:.9rem; max-width:none; opacity:.6; }
+}
+/* desktop: how many rows are ticked, at the right of the list head (empty = takes no room) */
+.adm-selcount{ align-self:center; margin-left:auto; font-weight:800; font-size:.92rem; color:var(--ink); }
+.adm-selcount:empty{ display:none; }
+/* a priority button that is saving: the spinner shows alone (the flag square would sit under it) */
+.p-btn.is-busy > .p-flag{ visibility:hidden; }
+/* inquiry view: a reload (Refresh, a status or priority change) dims the details in place instead of hiding them */
+.iv #content{ transition:opacity var(--p-fast) linear; }
+.iv #content[aria-busy="true"]{ opacity:.55; pointer-events:none; cursor:progress; }
+/* the status and priority LEDs sit before the word inside the tile */
+.iv-tiles dd > .p-led{ top:-.12em; }
+/* client list: the Copy JSON result next to the button in the details box */
+.cl-copymsg{ flex:1 1 auto; align-self:center; margin:0; font-size:.88rem; font-weight:700; color:var(--p-danger-ink); }
+.cl-copymsg:empty{ display:none; }
+.p-modal--sheet .cl-copymsg{ flex-basis:100%; }
+/* the footer waits until the page's content is shown (it was drawn at the bottom of the screen first, then pushed
+   down when the inquiries, client list or inquiry arrived) */
+body:has(#adminCard[style*="none"]) > .p-foot,
+body:has(.iv #err[style*="none"] + #content[style*="none"]) > .p-foot{ visibility:hidden; }
+
+/* ---------- review fixes (Dec 19) ---------- */
+/* desktop toolbar: the buttons that act on ticked rows are dimmed less than a truly disabled button until a row is
+   ticked, so the priority colours still read (while a change saves they are disabled and use the usual .45) */
+.adm-toolbar .p-btn[data-needs-selection][aria-disabled="true"]:not(:disabled){ opacity:.6; }
+/* the result line after the selection changed: it is about earlier rows, so it dims in place (no jump) until Refresh
+   or a search clears it */
+.adm-ok.is-stale{ animation:none; opacity:.55; transition:opacity var(--p-fast) linear; }
+/* client list phone page: Refresh holds the width of its "Updated" state, so the button never grows */
+.cl--m #refreshBtn{ min-width:5.5rem; justify-content:center; }
+/* very narrow phones (320px): the status chip drops under the name so the name has the whole line, and the date goes
+   under the work order instead of on top of it */
+@media (max-width:340px){
+  .adm-table tr[data-rowid] > td[data-label="Contact"]{ grid-column:2 / -1; overflow-wrap:break-word; min-width:0; }
+  .adm-table tr[data-rowid] > td[data-label="Status"]{ grid-column:2 / -1; grid-row:2; justify-self:start; }
+  .adm-table tr[data-rowid] > td[data-label="Business"]{ grid-row:3; }
+  .adm-table tr[data-rowid] > td[data-label="Work order"]{ grid-row:4; grid-column:2 / -1; }
+  .adm-table tr[data-rowid] > td[data-label="Date"]{ grid-row:5; grid-column:2 / -1; justify-self:start; }
+  .adm-table tr[data-rowid] > td[data-label="Priority"]{ grid-row:6; }
+  .adm-table tr[data-rowid] > td.adm-services{ grid-row:7; }
+  .adm-table tr[data-rowid] > td.p-actions{ grid-row:8; }
+}

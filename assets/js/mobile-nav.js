@@ -31,7 +31,13 @@
       openBtn.setAttribute("aria-expanded", "true");
       document.body.style.overflow = "hidden";
       behind().forEach(function(el){ el.inert = true; });
-      (closeBtn || focusables()[0] || menu).focus();
+      var target = closeBtn || focusables()[0] || menu;
+      target.focus();
+      // backstop: if the drawer's children were still computed hidden at this instant (reduced-motion transitions),
+      // focus is refused; try once more when they are visible
+      if (!menu.contains(document.activeElement)) setTimeout(function(){
+        if (isOpen() && !menu.contains(document.activeElement)) target.focus();
+      }, 60);
     }
     function close(returnFocus){
       if (!isOpen()) return;

@@ -66,7 +66,10 @@
 
         <div class="p-field">
           <label class="p-label" for="password">Password</label>
-          <input class="p-input" id="password" type="password" autocomplete="current-password" enterkeyhint="go" required />
+          <div class="au-pw">
+            <input class="p-input" id="password" type="password" autocomplete="current-password" enterkeyhint="go" required />
+            <button class="au-pw__toggle" id="pwToggle" type="button" aria-controls="password" aria-label="Show password">Show</button>
+          </div>
         </div>
 
         <!-- Cloudflare Turnstile CAPTCHA -->

@@ -235,14 +235,19 @@
       detailsModal.classList.add("open");
       detailsModal.setAttribute("aria-hidden","false");
       closeModalBtn.focus();   // focus goes into the dialog, and back to the View button when it closes
+      if (window.SNS && SNS.trap) { if (releaseTrap) releaseTrap(); releaseTrap = SNS.trap(detailsModal); }   // Tab stays inside
     }
+    let releaseTrap = null;
 
     let modalOpener = null;
     function closeModal(){
       if (!detailsModal.classList.contains("open")) return;
       detailsModal.classList.remove("open");
+      if (releaseTrap) { releaseTrap(); releaseTrap = null; }
       detailsModal.setAttribute("aria-hidden","true");
       selectedClientForCopy = null;
+      if (window.SNS) SNS.btn(copyJsonBtn, "idle");
+      if (copyMsg) copyMsg.textContent = "";
       if (modalOpener && document.contains(modalOpener)) modalOpener.focus();
       modalOpener = null;
     }
@@ -263,10 +268,24 @@
     detailsModal.addEventListener("click", (e) => { if (e.target === detailsModal) closeModal(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && detailsModal.classList.contains("open")) closeModal(); });
 
+    // the result shows on the button (the page's message line is behind the box); a failure is said next to it
+    const copyMsg = document.getElementById("copyMsg");
+    function copyNote(msg, ok){
+      if (!copyMsg) return;
+      copyMsg.classList.toggle("p-sr", !!ok);   // success: the button says Copied; the words are for screen readers
+      copyMsg.textContent = msg;
+    }
     copyJsonBtn.addEventListener("click", async () => {
       if (!selectedClientForCopy) return;
-      try { await navigator.clipboard.writeText(JSON.stringify(selectedClientForCopy, null, 2)); showOk("Copied client JSON to clipboard."); }
-      catch { showErr("Copy failed (browser blocked clipboard)." ); }
+      copyNote("");
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(selectedClientForCopy, null, 2));
+        if (window.SNS) { SNS.btn(copyJsonBtn, "done", "Copied", 1800); copyNote("Client JSON copied.", true); }
+        else showOk("Copied client JSON to clipboard.");
+      }
+      catch {
+        if (copyMsg) copyNote("Not copied. The browser blocked the clipboard."); else showErr("Copy failed (browser blocked clipboard).");
+      }
     });
 
     document.querySelectorAll("[data-filter]").forEach(b => {
@@ -274,16 +293,29 @@
         currentFilter = b.getAttribute("data-filter");
         document.querySelectorAll("[data-filter]").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
         render();
+        // the filtered list changes as one (a short fade); the count fades with it. Search typing never does this.
+        if (window.SNS && !SNS.reduce && rowsEl.animate) { rowsEl.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 180, easing: "linear" }); SNS.replay(summaryPill, "p-in"); }
       });
     });
 
     searchBox.addEventListener("input", render);
     refreshBtn.addEventListener("click", () => loadClients(true));
 
+    // The first load shows a loading row inside the table (the line under it used to say "Loading..." and then jump down
+    // when the rows came). Refresh keeps the rows where they are and shows the spinner on its button.
+    let loadingClients = false;
     async function loadClients(force=false){
+      if (loadingClients) return;
+      loadingClients = true;
       clearMsgs();
-      metaEl.textContent = force ? "Refreshing…" : "Loading…";
-      rowsEl.innerHTML = "";
+      const keep = force && rowsEl.querySelector("button[data-view]");
+      if (keep) { metaEl.textContent = "Refreshing…"; }
+      else {
+        metaEl.textContent = "";
+        rowsEl.innerHTML = `<tr class="adm-loading"><td colspan="5"><div class="p-loading"><span class="p-spin" aria-hidden="true"></span>Loading clients&#8230;</div></td></tr>`;
+      }
+      const kit = force && window.SNS;   // decided once (Refresh is a click, so the toolkit is there)
+      if (kit) SNS.btn(refreshBtn, "busy");
 
       try{
         const resp = await callEdge("admin-client-list", {});
@@ -293,7 +325,11 @@
         metaEl.textContent = `Last sync: ${new Date().toLocaleString()}`;
       }catch(e){
         metaEl.textContent = "";
+        if (!keep) rowsEl.innerHTML = "";
         showErr("Could not load the client list. " + await friendly(e) + " Use Refresh to try again.");
+      }finally{
+        loadingClients = false;
+        if (kit) SNS.btn(refreshBtn, "idle");
       }
     }
 

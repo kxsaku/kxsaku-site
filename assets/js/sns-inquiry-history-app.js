@@ -9,6 +9,8 @@
     const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const who = document.getElementById("who");
+    const whoMenu = document.getElementById("whoMenu");            // phone drawer: "Signed in as ..."
+    const whoMenuLine = document.getElementById("whoMenuLine");
     const rows = document.getElementById("rows");
     const empty = document.getElementById("empty");
     const warn = document.getElementById("warn");
@@ -81,12 +83,14 @@
         warn.innerHTML = 'You are signed out. <a href="/sns-login/">Log in</a> to see your inquiry history.';
         if (logoutBtn) logoutBtn.style.display = "none";
         if (logoutBtnMenu) logoutBtnMenu.style.display = "none";
+        if (whoMenuLine) whoMenuLine.hidden = true;
         // Do NOT bounce back to dashboard. Just stop here.
         return;
       }
 
       who.textContent = user.email;
       who.title = user.email;
+      if (whoMenu) whoMenu.textContent = user.email;
 
       const { data, error } = await sb
         .from("inquiries")
@@ -140,6 +144,8 @@
 
         rows.appendChild(tr);
       }
+      // the list arrives as one list: rows fade in top to bottom (portal.css .p-rows-in; the page never re-renders)
+      rows.classList.add("p-rows-in");
     }
 
     load();

@@ -100,6 +100,15 @@ const typingLine = document.getElementById("typingLine");
     let activeClient = null;
     let activeThreadId = null;
     let messages = [];
+    // messages already on screen in this conversation: only ids not in here rise in (renderMessages re-renders the
+    // whole log on every change, so this is what keeps the old ones still)
+    let seen = new Set(), seenReady = false;
+    const bornAt = new Map();   // id -> when it rose; a re-render during the rise continues it instead of snapping
+    const reduceMotion = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+    const touchKeys = window.matchMedia ? window.matchMedia("(hover:none) and (pointer:coarse)") : { matches: false };
+    function resetSeen(){ seen = new Set(); seenReady = false; bornAt.clear(); }
+    const unreadBefore = new Map();   // user_id -> had the New label at the last list render (the label pops when it appears)
+    let listReady = false;
 
     let uiMode = 'home';
     let homeQuery = '';
@@ -129,7 +138,7 @@ const typingLine = document.getElementById("typingLine");
       audioUnlocked = true;
       try{
         const ctx = ensureAudio();
-        if (ctx.state === "suspended") ctx.resume();
+        if (ctx.state === "suspended") Promise.resolve(ctx.resume()).catch(() => {});   // no audio device: stay quiet, no unhandled error
       }catch(_){ }
     }
 
@@ -319,7 +328,7 @@ function isImageAtt(a){
     // --------------------
     async function downloadBlob(url, filename){
       const r = await fetch(url);
-      if (!r.ok) throw new Error(`Download failed: ${r.status}`);
+      if (!r.ok){ console.error("download", r.status, url); throw new Error("The file did not download. Refresh the chat, then try again."); }
       const b = await r.blob();
       const a = document.createElement("a");
       const obj = URL.createObjectURL(b);
@@ -361,7 +370,7 @@ function isImageAtt(a){
 
       // Multiple attachments: zip
       if (!window.JSZip){
-        throw new Error("JSZip failed to load (cannot create .zip).");
+        throw new Error("The zip tool did not load, so these files cannot be bundled. Download them one at a time.");
       }
 
       const zip = new JSZip();
@@ -393,7 +402,7 @@ function isImageAtt(a){
         }
 
         const r = await fetch(url);
-        if (!r.ok) throw new Error(`Download failed (${r.status}) for ${name}`);
+        if (!r.ok){ console.error("download", r.status, name); throw new Error(`${name} did not download. Refresh the chat, then try again.`); }
         const b = await r.blob();
         folder.file(name, b);
         i++;
@@ -416,7 +425,7 @@ async function downloadOneForMessage(m){
   if (!atts.length) return;
   const a = atts[0];
       const url = a.url || a.signed_url;
-      if (!url) throw new Error("Link unavailable");
+      if (!url) throw new Error("This file has no download link. Refresh the chat, then try again.");
       const name = a.file_name || a.original_name || "attachment";
       await downloadBlob(url, name);
     }
@@ -512,6 +521,7 @@ async function goHome(){
     activeClient = null;
     activeThreadId = null;
     messages = [];
+    resetSeen();
     clearChatErr();
 
     sendBtn.disabled = true;
@@ -654,12 +664,13 @@ async function goHome(){
 
       if (!r.ok){
         const t = await r.text().catch(() => "");
-        throw new Error(`Upload failed: ${r.status} ${t}`);
+        console.error("upload", r.status, t);
+        throw new Error("The file did not upload. Try again in a minute.");
       }
     }
 
     async function uploadOneFileToThread(file){
-      if (!activeThreadId) throw new Error("No thread_id yet. Open a client chat first.");
+      if (!activeThreadId) throw new Error("Wait for the conversation to load, then attach the file again.");
 
       // 1) get signed upload url + attachment_id
       const up = await callEdge("chat-attachment-upload-url", {
@@ -671,7 +682,8 @@ async function goHome(){
 
       const upload = up?.upload;
       if (!upload?.signed_upload_url || !upload?.attachment_id || !upload?.path){
-        throw new Error("Upload URL response missing fields.");
+        console.error("chat-attachment-upload-url reply", up);
+        throw new Error("The file did not upload. Try again in a minute.");
       }
 
       // 2) PUT the file bytes to signed url
@@ -707,7 +719,16 @@ async function goHome(){
     }
 
     function showChatErr(msg){
+      const shown = chatErr.style.display === "block";
+      const again = shown && chatErr.textContent.replace(/\u200B$/, "") === msg;
       chatErr.style.display = "block";
+      if (again){
+        // the same words again: an invisible change makes screen readers say it again (no reflow), and the box fades in again
+        chatErr.textContent = chatErr.textContent.endsWith("\u200B") ? msg : msg + "\u200B";
+        window.SNS && SNS.replay(chatErr, "is-again");
+        return;
+      }
+      chatErr.classList.remove("is-again");
       chatErr.textContent = msg;
     }
     function clearChatErr(){
@@ -817,10 +838,13 @@ async function goHome(){
     }
 
     function stopRealtime(){
+      // Leave the channel but keep the socket. sb.removeChannel() also closes the socket when no channel is left, and the
+      // next conversation's join, sent while that close is still running, was dropped: no live messages or typing until reload.
       try{
         if (rtChannel){
-          sb.removeChannel(rtChannel);
+          const ch = rtChannel;
           rtChannel = null;
+          Promise.resolve(ch.unsubscribe()).then(() => { try{ ch.teardown && ch.teardown(); }catch(_){ } }, () => {});
         }
       }catch(_){}
     }
@@ -903,7 +927,7 @@ async function goHome(){
           }
 
           // If this is NOT the active client thread, refresh client list order/badges
-          loadClientList().catch(() => {});
+          loadClientList({ quiet: true }).catch(() => {});
         })
         .on("postgres_changes", {
           event: "UPDATE",
@@ -977,7 +1001,7 @@ async function goHome(){
       const j = await callEdge("admin-chat-view-original", { message_id: messageId });
 
       const m = j?.message;
-      if (!m) throw new Error("No message returned.");
+      if (!m) throw new Error("That message could not be found. Refresh the chat, then try again.");
 
       const deleted = !!m.deleted;
       const edited = !!m.edited;
@@ -1038,12 +1062,13 @@ async function goHome(){
       clientList.innerHTML = view.map(c => {
         const isActive = activeClient && activeClient.user_id === c.user_id;
         const hasNew = !!c.has_unread;
+        const pop = listReady && hasNew && !unreadBefore.get(c.user_id);   // newly unread since the last render
         const onlineDot = c.is_online ? "dot-online" : "dot-offline";
         const onlineLabel = c.is_online ? "Online" : (c.last_seen ? `Last seen: ${fmt(c.last_seen)}` : "Offline");
         return `
           <button type="button" class="client p-thread ${isActive ? "active" : ""} ${hasNew ? "has-new" : ""}" data-user="${sanitize(c.user_id)}"${isActive ? ` aria-current="true"` : ``}>
             <span class="name p-thread__name">${sanitize(c.full_name || c.email || "—")}</span>
-            ${hasNew ? `<span class="cc-new">New</span>` : `<span></span>`}
+            ${hasNew ? `<span class="cc-new${pop ? " is-up" : ""}">New</span>` : `<span></span>`}
             <span class="biz p-thread__preview">${sanitize(c.business_name || "No business name")}</span>
             <span class="meta">
               <span class="p-presence ${c.is_online ? "on" : ""} ${onlineDot}">${sanitize(onlineLabel)}</span>
@@ -1052,6 +1077,8 @@ async function goHome(){
           </button>
         `;
       }).join("");
+      view.forEach(c => unreadBefore.set(c.user_id, !!c.has_unread));
+      listReady = true;
     }
 
     function renderHome(){
@@ -1080,8 +1107,8 @@ async function goHome(){
       }
       if (hb){
         hb.addEventListener("click", () => {
-          // Placeholder only (you said we can implement later)
-          alert("Broadcast is not built yet. Pick a client to chat with them.");
+          // Broadcast is not built: show the same in-page note as the menu's Broadcast (no browser alert box)
+          if (broadcastBtn) broadcastBtn.click();
         });
       }
     }
@@ -1102,6 +1129,7 @@ async function goHome(){
         return;
       }
 
+      const now = performance.now();
       messagesEl.innerHTML = messages.map(m => {
         const isDeleted = !!m.deleted || !!m.deleted_at;
         const cls = isDeleted ? "deleted" : (m.sender_role === "admin" ? "admin" : "client");
@@ -1115,8 +1143,18 @@ async function goHome(){
         const receiptText = r ? r : "";   // the template adds its own separator
         const isEdited = !!m.edited || !!m.edited_at;
 
+        // a message that was not on screen before rises in; one re-rendered mid-rise (a receipt, an echo) carries on from where it was
+        const mid = String(m.id);
+        let riseCls = "", riseStyle = "";
+        if (seenReady && !seen.has(mid)){ riseCls = " is-new"; bornAt.set(mid, now); }
+        else if (bornAt.has(mid)){
+          const age = now - bornAt.get(mid);
+          if (age < 260 && !reduceMotion.matches){ riseCls = " is-new"; riseStyle = ` style="animation-delay:-${Math.round(age)}ms"`; }
+          else bornAt.delete(mid);
+        }
+
         return `
-        <div class="msg ${cls}" data-mid="${sanitize(m.id)}">
+        <div class="msg ${cls}${riseCls}" data-mid="${sanitize(m.id)}"${riseStyle}>
           ${(() => {
             const atts = Array.isArray(m.attachments) ? m.attachments : [];
             const safeText = sanitize(body);
@@ -1215,6 +1253,7 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
           </div>        </div>
         `;
       }).join("");
+      messages.forEach(x => seen.add(String(x.id)));
       hookMediaAutoScroll();
       if (opts && opts.forceBottom) {
         pinnedToBottom = true;
@@ -1240,6 +1279,7 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
         stopRealtime();
         typingLine.classList.remove("on");
         activeThreadId = null;
+        resetSeen();
         activeClient = c;
 
         chatTitle.textContent = `${c.full_name || c.email || "Client"}`;
@@ -1259,16 +1299,22 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
     }
 
 
-    async function loadClientList(){
-      refreshBtn.disabled = true;
-      refreshBtn.textContent = "Refreshing…";
-      clientsSub.textContent = "Loading…";
-      renderClientsSkeleton();
+    async function loadClientList(opts){
+      // quiet: the refresh after a new message. No skeleton or button change, the rows glide to their new order,
+      // and a failed refresh leaves the list and the open conversation as they are
+      const quiet = !!(opts && opts.quiet === true);
+      if (!quiet){
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = "Refreshing…";
+        clientsSub.textContent = "Loading…";
+        renderClientsSkeleton();
+      }
 
       try{
         const data = await callEdge("admin-chat-client-list", {});
         clients = Array.isArray(data?.clients) ? data.clients : [];
-        renderClients();
+        if (quiet && window.SNS && SNS.flip) SNS.flip(clientList, renderClients, { key: n => n.getAttribute("data-user"), enter: false });
+        else renderClients();
 
         // IMPORTANT: do NOT auto-open the first client.
         // If the user has no active chat selected, keep the Home view.
@@ -1276,6 +1322,8 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
           renderMessages();
         }
       }catch(e){
+        console.error(e);
+        if (quiet) return;
         clients = [];
         activeClient = null;
         messages = [];
@@ -1283,8 +1331,10 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
         renderMessages();
         showChatErr(e?.message || String(e));
       }finally{
-        refreshBtn.disabled = false;
-        refreshBtn.textContent = "Refresh";
+        if (!quiet){
+          refreshBtn.disabled = false;
+          refreshBtn.textContent = "Refresh";
+        }
       }
     }
 
@@ -1301,11 +1351,13 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
         messages = Array.isArray(data?.messages) ? data.messages : [];
 
         renderMessages({ forceBottom: !!forceBottom });
+        seenReady = true;   // the conversation is on screen: from now on only new messages rise
 
         // Start realtime AFTER you have thread_id
         startRealtime();
         if (forceBottom){ pinnedToBottom = true; scrollToBottom(true); }
       }catch(e){
+        console.error(e);
         showChatErr(e?.message || String(e));
       }
     }
@@ -1320,6 +1372,7 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
       if (!text && !hasFiles) return;
 
       composer.value = "";
+      fitComposer();
       composer.focus();
       // reply state is consumed on send
       const replyToSend = replyToMessageId;
@@ -1354,10 +1407,15 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
         }
       }catch(e){
         // nothing typed is lost: the text and attachments go back in the message box
-        if (!(composer.value || "").trim()) composer.value = text;
+        if (!(composer.value || "").trim()){ composer.value = text; fitComposer(); }
         chatPendingFiles = savedFiles.concat(chatPendingFiles.filter(a => !savedFiles.includes(a)));
         renderAttachTray();
-        showChatErr("Not sent. " + (e?.message || String(e)));
+        console.error(e);
+        // the general network/server words are replaced by what to do; a specific reason (signed out, too many tries) is kept
+        const why = String(e?.message || "");
+        const generic = !why || /reach the server|server had a problem/i.test(why);
+        showChatErr(generic ? "Not sent. Your message is back in the box; press Send to try again."
+                            : `Not sent. ${why.replace(/\.?$/, ".")} Your message is back in the box.`);
       }
     }
 
@@ -1553,13 +1611,24 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
       chatAttachBtn.disabled = true;
     });
 
+// The message box grows with its text up to its CSS max-height: CSS field-sizing does it in Chromium, this does it in Safari
+    // and Firefox (it matters on touch screens, where Return adds a line)
+    const growByScript = !(window.CSS && CSS.supports && CSS.supports("field-sizing", "content"));
+    function fitComposer(){
+      if (!growByScript || !composer) return;
+      composer.style.height = "auto";
+      composer.style.height = (composer.scrollHeight + composer.offsetHeight - composer.clientHeight) + "px";
+    }
+    if (growByScript) composer.addEventListener("input", fitComposer);
+
 composer.addEventListener("keydown", (e) => {
       // typing on (debounced off)
       sendTyping(true);
       clearTimeout(typingSendTimer);
       typingSendTimer = setTimeout(() => sendTyping(false), 900);
 
-      if (e.key === "Enter" && !e.shiftKey){
+      // on touch screens (phones, iPads) Return makes a new line and the Send button sends
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !touchKeys.matches){
         e.preventDefault();
         sendTyping(false);
         sendMessage();
@@ -1598,8 +1667,10 @@ composer.addEventListener("keydown", (e) => {
       return m.charAt(0).toUpperCase() + m.slice(1) + (s?.updated_at ? `, since ${fmt(s.updated_at)}` : "");
     }
 
+    const statusErr = document.getElementById("statusErr");
     function openStatusModal(){
       if (!statusModal) return;
+      if (statusErr) statusErr.textContent = "";
       statusModal.classList.add("on");
       statusModal.style.display = "flex";
       statusModal.setAttribute("aria-hidden","false");
@@ -1624,21 +1695,33 @@ composer.addEventListener("keydown", (e) => {
     if (statusClose) statusClose.addEventListener("click", closeStatusModal);
     if (statusModal) statusModal.addEventListener("click", (e) => { if (e.target === statusModal) closeStatusModal(); });
 
-    if (statusNormal) statusNormal.addEventListener("click", async () => {
-      await setSystemStatus("normal");
-      const s = await getSystemStatus();
-      if (statusCurrent) statusCurrent.textContent = statusLabel(s);
-    });
-    if (statusMaintenance) statusMaintenance.addEventListener("click", async () => {
-      await setSystemStatus("maintenance");
-      const s = await getSystemStatus();
-      if (statusCurrent) statusCurrent.textContent = statusLabel(s);
-    });
+    // one mode change at a time: the pressed button spins (width held), a failure is said in words under the buttons
+    let statusBusy = false;
+    async function applyStatus(btn, mode){
+      if (statusBusy) return;
+      statusBusy = true;
+      if (statusErr) statusErr.textContent = "";
+      if (window.SNS) SNS.btn(btn, "busy"); else btn.disabled = true;
+      try{
+        await setSystemStatus(mode);
+        const s = await getSystemStatus();
+        if (statusCurrent) statusCurrent.textContent = statusLabel(s);
+      }catch(e){
+        console.error(e);
+        if (statusErr) statusErr.textContent = "Not changed. " + (e?.message || "Try again in a minute.");
+      }finally{
+        if (window.SNS) SNS.btn(btn, "idle"); else btn.disabled = false;
+        statusBusy = false;
+      }
+    }
+    if (statusNormal) statusNormal.addEventListener("click", () => applyStatus(statusNormal, "normal"));
+    if (statusMaintenance) statusMaintenance.addEventListener("click", () => applyStatus(statusMaintenance, "maintenance"));
     if (statusEmergency) statusEmergency.addEventListener("click", async () => {
-      if (!confirm("Emergency Mode will BLOCK the client chat page from loading. Continue?")) return;
-      await setSystemStatus("emergency");
-      const s = await getSystemStatus();
-      if (statusCurrent) statusCurrent.textContent = statusLabel(s);
+      if (statusBusy) return;
+      const o = { title: "Turn on emergency mode?", body: "Clients cannot open their chat page until you turn it off.", yes: "Turn on emergency mode", no: "Cancel" };
+      const ok = window.SNS && SNS.confirm ? await SNS.confirm(o) : confirm(o.title + " " + o.body);
+      if (!ok) return;
+      await applyStatus(statusEmergency, "emergency");
     });
 
     // --------------------
@@ -1735,16 +1818,26 @@ composer.addEventListener("keydown", (e) => {
     }
 
 
-    function showSaved(){
+    // Save state in words with a steady LED: "dirty" | "saving" | "saved" | "failed" | "" (hidden). Autosave runs on every
+    // typing pause, so the words stay put (no flash) and only a failure is announced.
+    const SAVE_WORDS = { dirty: "Unsaved changes", saving: "Saving", saved: "Saved", failed: "Not saved. Check your connection." };
+    function setSaveState(state){
       if (!noteSavedEl) return;
-      noteSavedEl.classList.add("on");
+      if (savedFlashTimer){ clearTimeout(savedFlashTimer); savedFlashTimer = null; }
+      noteSavedEl.setAttribute("aria-live", state === "failed" ? "assertive" : "off");
+      noteSavedEl.classList.toggle("on", !!state);
+      if (!state){ noteSavedEl.removeAttribute("data-state"); noteSavedEl.style.opacity = "0"; return; }
+      noteSavedEl.dataset.state = state;
       noteSavedEl.style.opacity = "1";
-      if (savedFlashTimer) clearTimeout(savedFlashTimer);
-      savedFlashTimer = setTimeout(() => {
-        noteSavedEl.classList.remove("on");
-        noteSavedEl.style.opacity = "0";
-      }, 900);
+      if (state === "failed"){
+        // the live region switches on first, then the words arrive, so the failure is read out (also when it repeats)
+        noteSavedEl.textContent = "";
+        savedFlashTimer = setTimeout(() => { savedFlashTimer = null; if (noteSavedEl.dataset.state === "failed") noteSavedEl.textContent = SAVE_WORDS.failed; }, 60);
+        return;
+      }
+      noteSavedEl.textContent = SAVE_WORDS[state];
     }
+    function showSaved(){ setSaveState("saved"); }
 
     function openNotes(){
       if (!notesView) return;
@@ -1794,6 +1887,7 @@ composer.addEventListener("keydown", (e) => {
     function setActiveNote(id){
       activeNoteId = id;
       const n = notes.find(x => x.id === id) || null;
+      setSaveState(pendingSaveId === id ? "dirty" : (failedNotes.has(id) ? "failed" : ""));
 
       if (noteTitleEl) noteTitleEl.value = n?.title || "";
       if (noteBodyEl) noteBodyEl.value = n?.body || "";
@@ -1895,32 +1989,79 @@ composer.addEventListener("keydown", (e) => {
       setActiveNote(real.id);
       showSaved();
     }
-  }catch(_){
-    // keep temp locally; save will retry on next input
+  }catch(e){
+    // keep temp locally; the next save creates it
+    console.error(e);
+    failedNotes.add(tempId);
+    if (activeNoteId === tempId) setSaveState("failed");
   }finally{
     setNotesBusy(false);
+    // the title box was disabled while the note was created, so focus it now (unless focus already moved on)
+    const ae = document.activeElement;
+    if (noteTitleEl && (!ae || ae === document.body || ae === noteNewBtn)) noteTitleEl.focus();
   }
 }
 
 
     if (noteNewBtn) noteNewBtn.addEventListener("click", createNewNote);
 
-    function scheduleSave(){
-      if (saveTimer) clearTimeout(saveTimer);
-      saveTimer = setTimeout(async () => {
-        const n = notes.find(x => x.id === activeNoteId);
-        if (!n) return;
-        const title = (noteTitleEl?.value || "").trim();
-        const body = String(noteBodyEl?.value || "");
-        const res = await callNotes("upsert", { note: { id: activeNoteId, title, body, client_user_id: n.client_user_id || null, client_label: n.client_label || null } });
-        if (res?.note){
-          // merge updated fields
-          const idx = notes.findIndex(x => x.id === activeNoteId);
-          if (idx >= 0) notes[idx] = { ...notes[idx], ...res.note };
-          renderNotesList();
-          showSaved();
+    // Autosave. The note id is taken when the save is scheduled, so switching notes never saves the wrong one; a pending save
+    // for another note goes at once; only the newest reply per note sets the state; a failure says so and stays until a save works.
+    let pendingSaveId = null;
+    const failedNotes = new Set();
+    const noteSeq = new Map();       // note id -> newest save number
+    const tempCreating = new Map();  // temp id -> promise of the real id (the first create call failed; a save creates it)
+    let saveCount = 0;
+
+    async function saveNote(id){
+      if (tempCreating.has(id)){ const real = await tempCreating.get(id); if (real) return saveNote(real); return; }
+      const n = notes.find(x => x.id === id);
+      if (!n) return;
+      const isTemp = String(id).startsWith("temp_");
+      const seq = ++saveCount;
+      noteSeq.set(id, seq);
+      const note = { title: String(n.title || "").trim(), body: String(n.body || ""), client_user_id: n.client_user_id || null, client_label: n.client_label || null };
+      if (!isTemp) note.id = id;
+      if (activeNoteId === id) setSaveState("saving");
+      let resolveTemp = null;
+      if (isTemp) tempCreating.set(id, new Promise(r => { resolveTemp = r; }));
+      try{
+        const res = await callNotes("upsert", { note });
+        if (!res?.note) throw new Error("admin-notes upsert returned no note");
+        const realId = res.note.id || id;
+        const idx = notes.findIndex(x => x.id === id);
+        if (idx >= 0){
+          // take the server's ids and times, keep the words typed since this save left
+          const { title: _t, body: _b, ...meta } = res.note;
+          notes[idx] = { ...notes[idx], ...meta };
         }
-      }, 450);
+        if (realId !== id){
+          if (activeNoteId === id) activeNoteId = realId;
+          if (pendingSaveId === id) pendingSaveId = realId;
+          noteSeq.set(realId, noteSeq.get(id)); noteSeq.delete(id);
+          failedNotes.delete(id);
+        }
+        if (resolveTemp){ tempCreating.delete(id); resolveTemp(realId); }
+        if (noteSeq.get(realId) !== seq) return;   // a newer save of this note is on its way
+        failedNotes.delete(realId);
+        renderNotesList();
+        if (activeNoteId === realId) setSaveState(pendingSaveId === realId ? "dirty" : "saved");
+      }catch(e){
+        console.error(e);
+        if (resolveTemp){ tempCreating.delete(id); resolveTemp(null); }
+        if (noteSeq.get(id) !== seq) return;
+        failedNotes.add(id);
+        if (activeNoteId === id) setSaveState("failed");
+      }
+    }
+
+    function scheduleSave(){
+      const id = activeNoteId;
+      if (!id) return;
+      if (saveTimer && pendingSaveId && pendingSaveId !== id){ clearTimeout(saveTimer); saveNote(pendingSaveId); }
+      if (saveTimer) clearTimeout(saveTimer);
+      pendingSaveId = id;
+      saveTimer = setTimeout(() => { const sid = pendingSaveId; saveTimer = null; pendingSaveId = null; saveNote(sid); }, 450);
     }
 
     function onNoteInput(){
@@ -1930,6 +2071,7 @@ composer.addEventListener("keydown", (e) => {
       n.body = String(noteBodyEl?.value || "");
       n.updated_at = new Date().toISOString();
       renderNotesList();
+      setSaveState("dirty");
       scheduleSave();
     }
 
@@ -2007,6 +2149,7 @@ if (noteClientChip){
           noteClientChip.textContent = `Client: ${label}`;
         }
         closeClientPicker();
+        setSaveState("dirty");
         scheduleSave();
       });
     }
@@ -2023,6 +2166,10 @@ if (noteClientChip){
       noteDeleteConfirm.addEventListener("click", async () => {
         const n = notes.find(x => x.id === activeNoteId);
         if (!n) return;
+        // a save still waiting for this note would bring it back
+        if (saveTimer && pendingSaveId === activeNoteId){ clearTimeout(saveTimer); saveTimer = null; pendingSaveId = null; }
+        failedNotes.delete(activeNoteId);
+        setSaveState("");
 
         // If it's a temp note that never got created server-side, just remove locally.
         if (String(activeNoteId || "").startsWith("temp_")){
@@ -2168,17 +2315,25 @@ if (noteClientChip){
   const openBtn = document.getElementById("mnavOpen");
   const closeBtn = document.getElementById("mnavClose");
   if (!drawer || !scrim || !openBtn) return;
+  let release = null;   // Tab stays inside the open menu (window.SNS.trap; without it, focus still moves in and back)
 
   function open(){
+    if (window.SNS && SNS.trap && !release) release = SNS.trap(drawer);
     drawer.classList.add("open");
     scrim.classList.add("open");
     drawer.setAttribute("aria-hidden","false");
     openBtn.setAttribute("aria-expanded","true");
     document.body.style.overflow = "hidden";
-    closeBtn?.focus();
+    const target = closeBtn || drawer;
+    target.focus();
+    // backstop (same as mobile-nav.js): if the drawer was still computed hidden, focus is refused; try once more
+    if (!drawer.contains(document.activeElement)) setTimeout(() => {
+      if (drawer.classList.contains("open") && !drawer.contains(document.activeElement)) target.focus();
+    }, 60);
   }
   function close(){
     if (!drawer.classList.contains("open")) return;
+    if (release){ release(); release = null; }
     drawer.classList.remove("open");
     scrim.classList.remove("open");
     drawer.setAttribute("aria-hidden","true");

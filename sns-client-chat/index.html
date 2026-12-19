@@ -189,28 +189,28 @@
         <div id="noteClientChip" class="notesClientChip p-chip p-chip--info cc-notes__chip" style="display:none;"></div>
         <label class="p-sr" for="noteBody">Note</label>
         <textarea id="noteBody" class="notesBody p-textarea cc-notes__body" placeholder="Start typing. Notes save on their own."></textarea>
-        <div id="noteSaved" class="notesSaved cc-notes__saved" style="opacity:0;" aria-live="polite">Saved</div>
-      </div>
-    </div>
-
-    <!-- Client picker -->
-    <div id="notesClientPick" class="origModal p-modal cc-modal" aria-hidden="true" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
-      <div class="origCard p-modal__card p-modal__card--wide">
-        <div class="origHeader p-modal__head">
-          <h2 class="origTitle p-modal__title" id="pickTitle">Link a client</h2>
-          <button id="notesClientClose" class="origClose p-btn p-btn--sm" type="button">Close</button>
-        </div>
-        <div class="origBody p-modal__body">
-          <div class="origBlock">
-            <label class="p-sr" for="notesClientSearch">Search clients</label>
-            <input id="notesClientSearch" class="search p-input p-search" type="search" autocomplete="off" placeholder="Search clients" />
-          </div>
-          <div id="notesClientList" class="notesPickList cc-picklist"></div>
-        </div>
+        <div id="noteSaved" class="notesSaved cc-notes__saved" style="opacity:0;">Saved</div>
       </div>
     </div>
   </div>
 </main>
+
+<!-- Client picker (outside <main>: main carries a view-transition name, which makes it a stacking context) -->
+<div id="notesClientPick" class="origModal p-modal cc-modal" aria-hidden="true" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+  <div class="origCard p-modal__card p-modal__card--wide">
+    <div class="origHeader p-modal__head">
+      <h2 class="origTitle p-modal__title" id="pickTitle">Link a client</h2>
+      <button id="notesClientClose" class="origClose p-btn p-btn--sm" type="button">Close</button>
+    </div>
+    <div class="origBody p-modal__body">
+      <div class="origBlock">
+        <label class="p-sr" for="notesClientSearch">Search clients</label>
+        <input id="notesClientSearch" class="search p-input p-search" type="search" autocomplete="off" placeholder="Search clients" />
+      </div>
+      <div id="notesClientList" class="notesPickList cc-picklist"></div>
+    </div>
+  </div>
+</div>
 
 <footer class="p-foot p-foot--wide">
   <span>&copy; 2026 Saku Network Solutions</span>
@@ -273,6 +273,7 @@
         <button id="statusMaintenance" class="p-btn" type="button">Set all to maintenance</button>
         <button id="statusEmergency" class="p-btn p-btn--danger-quiet" type="button">Emergency mode</button>
       </div>
+      <div id="statusErr" class="p-alert p-alert--error cc-status-err" role="alert"></div>
 
       <div class="origBlock">
         <h3 class="origLabel p-section-label">What each mode does</h3>

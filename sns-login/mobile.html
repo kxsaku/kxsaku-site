@@ -65,7 +65,10 @@
 
         <div class="p-field">
           <label class="p-label" for="password">Password</label>
-          <input class="p-input" id="password" type="password" autocomplete="current-password" enterkeyhint="go" required />
+          <div class="au-pw">
+            <input class="p-input" id="password" type="password" autocomplete="current-password" enterkeyhint="go" required />
+            <button class="au-pw__toggle" id="pwToggle" type="button" aria-controls="password" aria-label="Show password">Show</button>
+          </div>
         </div>
 
         <!-- Cloudflare Turnstile CAPTCHA -->
@@ -109,8 +112,7 @@
   <div class="wordmark" aria-hidden="true"><span>Saku</span></div>
 </footer>
 
-<!-- legacy scroll reveal (no .reveal elements remain, so it does nothing) and the "View desktop site" footer link -->
-<script src="/assets/js/sns-login-mobile-reveal.js"></script>
+<!-- the "View desktop site" footer link -->
 <script src="/assets/js/desktop-toggle.js"></script>
 <script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
 <script type="module" src="/assets/js/sns-login-app.js"></script>

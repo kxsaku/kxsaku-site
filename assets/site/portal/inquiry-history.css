@@ -36,3 +36,9 @@
 .hist-back{ margin:0 0 .35rem -.6rem; padding-inline:.6rem .8rem; gap:.3rem; color:var(--ink-2); }
 .hist-back svg{ width:1.05rem; height:1.05rem; }
 @media (hover:hover){ .hist-back:hover{ color:var(--ink); } }
+.hist-drawer .p-drawer__who{ margin:0; font-size:.88rem; color:var(--ink-2); overflow-wrap:anywhere; }
+.hist-drawer .p-drawer__who span{ color:var(--ink); font-weight:700; }
+
+/* ---------- arrival ----------
+   The list arrives as one list (the script adds portal.css .p-rows-in to #rows on the first load); the empty state fades in. */
+#empty[style*="block"]{ animation:p-fade var(--p-base) var(--glide) both; }

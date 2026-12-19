@@ -22,14 +22,28 @@
   const billingWrap = document.getElementById("billingWrap");
   const billingAddr = document.getElementById("billing_address");
 
+  // Written in place: the box never leaves the layout for a frame, so nothing around it jumps. The same text twice in a row
+  // gets a zero-width space so a screen reader reads it again (#msg is role="alert"), and the entrance replays.
+  let msgZw = false, msgLast = "";
+  const reduceMotion = () => !!(window.SNS ? SNS.reduce : window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   function showMsg(text, ok = false, focusEl) {
-    msg.style.display = "block";
+    const same = msgLast === text;   // the last text written, even if it was cleared since
+    msgZw = same ? !msgZw : false;
+    msgLast = text;
     msg.className = "msg " + (ok ? "ok" : "err");
-    msg.textContent = text;
+    msg.textContent = msgZw ? text + "\u200B" : text;
+    msg.style.display = "block";
+    msg.style.setProperty("animation", "none", "important");
+    void msg.offsetWidth;
+    msg.style.removeProperty("animation");
     if (focusEl) focusEl.focus();
-    else if (!ok) msg.scrollIntoView({ block: "center", behavior: "smooth" });
+    else if (!ok) msg.scrollIntoView({ block: "center", behavior: reduceMotion() ? "auto" : "smooth" });
   }
   function clearMsg() { msg.style.display = "none"; msg.textContent = ""; }
+  const setBtn = (state) => {
+    if (window.SNS) SNS.btn(submitBtn, state);
+    else submitBtn.disabled = state !== "idle";
+  };
 
   // The link is dead: say so at the top instead of showing a form that cannot work
   function showDead() {
@@ -43,6 +57,11 @@
   billingSame.addEventListener("change", () => {
     billingWrap.style.display = billingSame.checked ? "none" : "block";
     billingAddr.required = !billingSame.checked;
+    // the billing field arrives with a short fade-in (hiding it stays instant)
+    if (!billingSame.checked && billingWrap.animate && !reduceMotion()) {
+      billingWrap.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }],
+        { duration: 220, easing: "cubic-bezier(.16,1,.3,1)" });
+    }
   });
 
   function pwPolicy(pw) {
@@ -55,18 +74,37 @@
     };
   }
 
+  // Five segments, one per rule met; the rules below say met / not met in words; the strength label is the summary
+  const ruleEls = Array.from(document.querySelectorAll("#pwRules li"));
+  const pwMatch = document.getElementById("pwMatch");
   function updateMeter() {
-    const p = pwPolicy(pwEl.value || "");
+    const pw = pwEl.value || "";
+    const p = pwPolicy(pw);
     const score = [p.lenOk, p.upperOk, p.numOk, p.specialOk, p.allowedOk].filter(Boolean).length;
-    meterFill.style.width = Math.min(100, (score / 5) * 100) + "%";
+    meterFill.style.width = Math.min(100, (score / 5) * 100) + "%";   // older layout fallback; auth.css draws --m
+    meterFill.style.setProperty("--m", String(score / 5));
     let color = "var(--p-red)";   /* portal red / amber / green on paper (tokens) */
     let label = "Weak";
     if (score >= 4) { color = "var(--green)"; label = "Strong"; }
     else if (score >= 3) { color = "var(--p-amber-ink)"; label = "Fine"; }
     meterFill.style.background = color;
-    meterText.textContent = `${label} — Must be 7–30 chars; include 1 uppercase, 1 number, 1 special (!@#$%^&*()).`;
+    meterText.textContent = pw ? `Strength: ${label}` : "Strength: none yet";
+    ruleEls.forEach(li => {
+      const ok = !!p[li.dataset.rule] && pw.length > 0;
+      li.classList.toggle("ok", ok);
+      const sr = li.querySelector(".p-sr");
+      if (sr) sr.textContent = ok ? " (met)" : " (not met)";
+    });
   }
-  pwEl.addEventListener("input", updateMeter);
+  function updateMatch() {
+    if (!pwMatch) return;
+    const pw2 = pw2El.value || "";
+    const same = pw2 !== "" && pw2 === (pwEl.value || "");
+    pwMatch.textContent = pw2 ? (same ? "Passwords match" : "Passwords do not match yet") : "";
+    pwMatch.className = "au-match" + (pw2 ? (same ? " ok" : " bad") : "");
+  }
+  pwEl.addEventListener("input", () => { updateMeter(); updateMatch(); });
+  pw2El.addEventListener("input", updateMatch);
 
   async function inviteSession() {
     const hash = new URLSearchParams((location.hash || "").replace(/^#/, ""));
@@ -125,6 +163,9 @@
   window.onTurnstileExpired = function () { turnstileToken = null; };
 
   let busy = false;
+  // Back from the dashboard can bring this page back from memory: let a new submit start (site.js resets the button)
+  // (pageshow directly: this classic script can run before site.js has set window.SNS, so SNS.onRestore may not exist yet)
+  window.addEventListener("pageshow", (e) => { if (e.persisted) busy = false; });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (busy) return;
@@ -156,12 +197,12 @@
     if (!cfToken) return showMsg("Please complete the CAPTCHA verification.");
 
     busy = true;
-    submitBtn.disabled = true;
+    setBtn("busy");
     try {
       const { data: s, error: sErr } = await sb.auth.getSession();
       if (sErr) throw sErr;
       const user = s?.session?.user;
-      if (!user) { showDead(); return; }
+      if (!user) { busy = false; setBtn("idle"); showDead(); return; }
 
       const { error: pwErr } = await sb.auth.updateUser({ password: pw });
       if (pwErr) throw pwErr;
@@ -172,13 +213,14 @@
           { onConflict: "user_id" });
       if (profErr) throw profErr;
 
+      setBtn("done");   // green with the tick; the line below says what happens next
       showMsg("Account created. Redirecting to dashboard…", true);
       setTimeout(() => { window.location.href = "/sns-dashboard/"; }, 900);
     } catch (err) {
       console.error(err);
-      showMsg(await friendlyError(err, "The account was not created. Try again."));
       busy = false;
-      submitBtn.disabled = false;
+      setBtn("idle");
+      showMsg(await friendlyError(err, "The account was not created. Try again."));
     }
   });
 })();
