@@ -35,6 +35,14 @@
   --p-ok-bg:#e3f1e7; --p-ok-line:#86bf98;
   --p-info-bg:#e9effb; --p-info-line:#7d9ee0;
   --p-warn-bg:#fcf3d3; --p-warn-line:#dcc06a; --p-warn-ink:#6b4f00;
+  --p-amber-ink:#8f6a00;      /* amber on paper: the "Fine" step of the password meter */
+  /* status chips: a deeper tint than the message boxes so a small chip still reads */
+  --p-chip-info-bg:#dde6f8; --p-chip-info-line:#9db4e6;
+  --p-chip-ok-bg:#dcefe2; --p-chip-ok-line:#93c6a3; --p-chip-ok-ink:#1d5e34;
+  --p-chip-warn-bg:#fbefc6;
+  --p-chip-danger-bg:#f8dcd6; --p-chip-danger-ink:#9a2a17;
+  --p-chip-progress-bg:#fce0d2; --p-chip-progress-line:#edaa86; --p-chip-progress-ink:#8a3d08;
+  --p-chip-muted-ink:#4d4436;
   --p-flag-red:#d2402a;       /* priority mark */
   --p-online:#3a9e5c;         /* presence mark */
   --board-sub:#cfc8bb;        /* secondary text on the board where it must stay AA over the lit ground */
@@ -329,14 +337,14 @@ html.p-portal .top, html.p-portal .foot, html.p-portal .run{ view-transition-nam
   color:var(--paper-text); background:var(--p-paper-3); border-color:rgba(23,19,14,.25); }
 .p-chip::before{ content:""; width:.5rem; height:.5rem; border-radius:1px; background:currentColor; flex-shrink:0; }
 .p-chip--plain::before{ display:none; }
-.p-chip--info{ color:var(--cat6-dark); background:#dde6f8; border-color:#9db4e6; }
-.p-chip--ok{ color:#1d5e34; background:#dcefe2; border-color:#93c6a3; }
-.p-chip--warn{ color:var(--p-warn-ink); background:#fbefc6; border-color:var(--p-warn-line); }
+.p-chip--info{ color:var(--cat6-dark); background:var(--p-chip-info-bg); border-color:var(--p-chip-info-line); }
+.p-chip--ok{ color:var(--p-chip-ok-ink); background:var(--p-chip-ok-bg); border-color:var(--p-chip-ok-line); }
+.p-chip--warn{ color:var(--p-warn-ink); background:var(--p-chip-warn-bg); border-color:var(--p-warn-line); }
 .p-chip--warn::before{ clip-path:polygon(50% 0, 100% 100%, 0 100%); border-radius:0; width:.6rem; }
-.p-chip--danger{ color:#9a2a17; background:#f8dcd6; border-color:var(--p-err-line); }
+.p-chip--danger{ color:var(--p-chip-danger-ink); background:var(--p-chip-danger-bg); border-color:var(--p-err-line); }
 .p-chip--danger::before{ border-radius:50%; }
-.p-chip--progress{ color:#8a3d08; background:#fce0d2; border-color:#edaa86; }   /* tint and border keep the orange hue */
-.p-chip--muted{ color:#4d4436; background:transparent; border-color:rgba(23,19,14,.3); border-style:dashed; }
+.p-chip--progress{ color:var(--p-chip-progress-ink); background:var(--p-chip-progress-bg); border-color:var(--p-chip-progress-line); }   /* tint and border keep the orange hue */
+.p-chip--muted{ color:var(--p-chip-muted-ink); background:transparent; border-color:rgba(23,19,14,.3); border-style:dashed; }
 .p-chips{ display:flex; flex-wrap:wrap; gap:.4rem; }
 /* priority flags: a word plus a mark */
 .p-flag{ display:inline-flex; align-items:center; gap:.4rem; font-size:.85rem; font-weight:700; white-space:nowrap; }

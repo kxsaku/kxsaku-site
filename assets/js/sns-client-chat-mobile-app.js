@@ -1687,8 +1687,7 @@ composer.addEventListener("keydown", (e) => {
       if (noteNewBtn) noteNewBtn.disabled = !!on;
       if (noteClientBtn) noteClientBtn.disabled = !!on;
       if (noteDeleteBtn) noteDeleteBtn.disabled = !!on;
-      if (notesSearch) notesSearch.disabled = !!on;
-      if (notesSearchMode) notesSearchMode.disabled = !!on;
+      // the search box and its mode stay usable while a search loads (disabling them threw the cursor out mid-typing)
     }
 
     function renderNotesSkeleton(){
@@ -1785,15 +1784,18 @@ composer.addEventListener("keydown", (e) => {
       renderNotesList();
     }
 
+    let notesSeq = 0;   // only the newest search may render; older replies are dropped
     async function loadNotes(){
       const q = (notesSearch?.value || "").trim();
       const mode = (notesSearchMode?.value || "keywords");
+      const seq = ++notesSeq;
 
       setNotesBusy(true, "Loading…");
       renderNotesSkeleton();
 
       try{
         const res = await callNotes("list", { q, mode, limit: 100 });
+        if (seq !== notesSeq) return;
         notes = Array.isArray(res?.notes) ? res.notes : [];
         renderNotesList();
 
@@ -1805,7 +1807,7 @@ composer.addEventListener("keydown", (e) => {
           if (!still && notes.length) setActiveNote(notes[0].id);
         }
       }finally{
-        setNotesBusy(false);
+        if (seq === notesSeq) setNotesBusy(false);
       }
     }
 
@@ -1906,7 +1908,12 @@ composer.addEventListener("keydown", (e) => {
 
     if (noteTitleEl) noteTitleEl.addEventListener("input", onNoteInput);
     if (noteBodyEl) noteBodyEl.addEventListener("input", onNoteInput);
-if (notesSearch) notesSearch.addEventListener("input", () => { loadNotes().catch(() => {}); });
+// Search as you type, but only once typing pauses (~300 ms): one admin-notes call per pause, not per key
+    let notesSearchTimer = null;
+    if (notesSearch) notesSearch.addEventListener("input", () => {
+      clearTimeout(notesSearchTimer);
+      notesSearchTimer = setTimeout(() => { notesSearchTimer = null; loadNotes().catch(() => {}); }, 300);
+    });
     if (notesSearchMode) notesSearchMode.addEventListener("change", () => { loadNotes().catch(() => {}); });
 
     // Client picker for note linking

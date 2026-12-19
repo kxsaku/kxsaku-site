@@ -27,7 +27,7 @@
   unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
 /* code-like text only (work order numbers, the verification code, IDs, VLAN and port numbers): Overpass Mono, same
-   Overpass family, subset to ASCII; its 0 is slashed by default (OFL, see OverpassMono-OFL.txt next to it) */
+   Overpass family, subset to ASCII plus the en dash (U+2013, keep it if re-subsetting); its 0 is slashed by default (OFL, see OverpassMono-OFL.txt next to it) */
 @font-face{
   font-family:"Overpass Mono";
   src:url("/assets/site/fonts/overpass-mono-code.woff2") format("woff2");
@@ -43,6 +43,7 @@
   /* text tokens follow their surface: light on the board, dark on paper (see "paper" below) */
   --board-ink:#e9e4da;      /* the board values, kept under their own names because --ink switches on paper */
   --board-ink-2:#b5ad9f;
+  --board-ink-3:#c9c1b3;    /* quieter labels on the dark board (between ink and ink-2) */
   --board-rule:rgba(233,228,218,.14);
   --board-focus:#7ea7f7;    /* focus ring on the dark board (6:1 and more); paper switches --focus to --cat6 */
   --board-danger-ink:#f0907e;
@@ -69,7 +70,14 @@
   --green-dark:#1c5e32;
   --led:#4fd17a;            /* a lit status LED on dark */
   --red-hi:#e0482f;         /* red on dark */
+  --red-lit:#e5533d;        /* a lit red mark in diagrams: record LED, blocked ring */
+  --red-line:#d4462f;       /* red strokes and heat in diagrams on paper */
+  --red-text:#c23b26;       /* red diagram labels ("blocked") */
+  --red-text-dark:#b23a26;  /* red label text on a white tag */
   --amber:#e9a32b;          /* activity / changed (status LED) */
+  --mustard:#c4910d;        /* the camera-network cable (VLAN 20) in diagrams */
+  --label-white:#fbfaf6;    /* white cable and label stock in the hero bundle */
+  --jack:#2a241c;           /* dark plastic: strap buckles, jack bodies */
   --rack:#14110d;           /* the dark rack panels */
   --rack-ink:#f3ede2;
 
@@ -85,6 +93,7 @@
 }
 
 *,*::before,*::after{ box-sizing:border-box; }
+/* #1e1d1c is also every page's meta theme-color and the inline no-flash background: change all together */
 html{ background:#1e1d1c radial-gradient(120% 90% at 78% 20%, #373635 0, #252423 45%, #181716 100%) fixed; -webkit-text-size-adjust:100%; scroll-behavior:smooth; scroll-padding-top:5rem; }
 body{
   margin:0;
@@ -276,6 +285,8 @@ ul,ol{ margin:0; padding:0; }
   .ceil-4{ stop-opacity:.5; } .ceil-5{ stop-opacity:.684; } .ceil-6{ stop-opacity:.844; } .ceil-7{ stop-opacity:.957; }
 }
 .bundle text{ font-family:var(--tape-font); font-weight:700; letter-spacing:.05em; }
+/* the patch-panel tag ("PP-A 01–06") is code-like: the mono face with its slashed zero, like the VLAN/port labels */
+.bundle .code{ font-family:var(--code-font); font-variant-numeric:slashed-zero tabular-nums; font-feature-settings:"zero" 1; letter-spacing:0; }
 @media (max-width:860px){
   .bundle{ max-height:320px; overflow:visible;
     }
@@ -581,7 +592,7 @@ html:not(.returning).motion .ready .actions{ transition-delay:.22s; }
 .close{ position:relative; }
 .close-jack{ position:absolute; left:calc(-1.6rem - 3px); top:50%; width:calc(1.6rem + 3px); height:var(--cw); margin-top:calc(var(--cw) / -2); pointer-events:none;
   background:linear-gradient(to bottom, var(--orange-dark) 0 12%, var(--orange) 12% 38%, var(--orange-hi) 44% 56%, var(--orange) 62% 88%, var(--orange-dark) 88%); border-radius:0; }
-.close-jack::after{ content:""; position:absolute; right:-2px; top:-7px; width:12px; height:20px; border-radius:2px 0 0 2px; background:#2a241c; box-shadow:inset -3px 0 0 #4a4136; }
+.close-jack::after{ content:""; position:absolute; right:-2px; top:-7px; width:12px; height:20px; border-radius:2px 0 0 2px; background:var(--jack); box-shadow:inset -3px 0 0 #4a4136; }
 .close-jack i{ position:absolute; right:14px; top:-12px; width:6px; height:6px; border-radius:50%; background:#5a4f40; z-index:1; }
 .close.linked .close-jack i{ animation:linkup 1s var(--glide) both; }
 .close .btn:not(.btn--plain){ transition:transform .25s var(--ease), box-shadow .6s var(--ease); }
@@ -758,7 +769,7 @@ html.lenis{ scroll-behavior:auto; }
 .topo .ic .ic-dot{ fill:var(--ink); }
 .topo .ic .ic-lens{ fill:#1e2634; stroke:var(--ink); stroke-width:2; }
 .topo .ic .ic-ok{ fill:var(--green); }
-.topo .ic .ic-rec{ fill:#e5533d; }
+.topo .ic .ic-rec{ fill:var(--red-lit); }
 .topo .lane .ic .ic-body{ fill:none; stroke:var(--ic); }
 .topo .lane .ic .ic-line{ stroke:var(--ic); }
 .topo .lane .ic .ic-dot{ fill:var(--ic); }
@@ -769,8 +780,8 @@ html.lenis{ scroll-behavior:auto; }
 /* VLAN ids and port numbers are code-like: the mono face with its slashed zero (sizes and fills stay as set above) */
 .topo .code{ font-family:var(--code-font); font-variant-numeric:slashed-zero tabular-nums; font-feature-settings:"zero" 1; letter-spacing:0; }
 .topo .pk{ filter:drop-shadow(0 0 3px rgba(255,255,255,.9)); }
-.topo .deny{ fill:none; stroke:#e5533d; stroke-width:2; }
-.topo .deny-t{ font-family:var(--body-font); font-size:12px; font-weight:800; fill:#c23b26; }
+.topo .deny{ fill:none; stroke:var(--red-lit); stroke-width:2; }
+.topo .deny-t{ font-family:var(--body-font); font-size:12px; font-weight:800; fill:var(--red-text); }
 .motion .topo .ic .ic-rec{ animation:rec 1.6s steps(1) infinite; }
 @keyframes rec{ 50%{ opacity:.25; } }
 .motion .topo .links path{ stroke-dasharray:var(--len); stroke-dashoffset:var(--len); }
@@ -881,9 +892,9 @@ html.lenis{ scroll-behavior:auto; }
 .proc .dr.line-g{ stroke:var(--green); stroke-width:3; }
 .proc .ink-f{ fill:var(--ink); }
 .proc .devs rect{ fill:var(--paper-ink-2); }
-.proc .tag-bg{ fill:#fff; stroke:#d4462f; stroke-width:1.5; }
+.proc .tag-bg{ fill:#fff; stroke:var(--red-line); stroke-width:1.5; }
 .proc .svg-t{ font-family:var(--body-font); font-size:13px; fill:var(--ink-2); }
-.proc .tag-bg + .svg-t{ fill:#b23a26; font-weight:700; }
+.proc .tag-bg + .svg-t{ fill:var(--red-text-dark); font-weight:700; }
 .proc .svg-h{ font-family:var(--body-font); font-size:17px; font-weight:800; fill:var(--ink); }
 .proc .svg-h.sm{ font-size:13px; }
 .proc .sheet{ fill:#fff; stroke:rgba(23,19,14,.3); stroke-width:1.5; }
@@ -892,7 +903,7 @@ html.lenis{ scroll-behavior:auto; }
 .proc .stamp{ transform-box:fill-box; transform-origin:center; transform:rotate(-8deg); }
 .proc .unit{ fill:#25221e; }
 .proc .ports rect{ fill:#0b0a09; stroke:#8a857c; stroke-width:1; }
-.proc .unit-t{ font-family:var(--body-font); font-size:10px; fill:#c9c1b3; }
+.proc .unit-t{ font-family:var(--body-font); font-size:10px; fill:var(--board-ink-3); }
 .proc .led{ fill:var(--led); }
 .proc .led.blue{ fill:#5b8be6; }
 .proc .badge circle{ fill:var(--green); }

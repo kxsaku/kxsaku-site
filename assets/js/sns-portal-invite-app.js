@@ -173,10 +173,10 @@
         const percent = Math.min(100, (score / 5) * 100);
         meterFill.style.width = percent + "%";
 
-        let color = "var(--p-red)";   /* portal red / amber / green on paper (tokens; the amber has no token of its own) */
+        let color = "var(--p-red)";   /* portal red / amber / green on paper (tokens) */
         let label = "Weak";
         if (score >= 4) { color = "var(--green)"; label = "Strong"; }
-        else if (score >= 3) { color = "#8f6a00"; label = "Fine"; }
+        else if (score >= 3) { color = "var(--p-amber-ink)"; label = "Fine"; }
 
         meterFill.style.background = color;
         meterText.textContent = `${label} — Must be 7–30 chars; include 1 uppercase, 1 number, 1 special (!@#$%^&*()).`;

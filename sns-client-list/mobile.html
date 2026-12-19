@@ -7,14 +7,14 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="Admin: Saku Network Solutions clients.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com;" />
-<meta name="theme-color" content="#1f1d1b">
+<meta name="theme-color" content="#1e1d1c">
 <meta name="color-scheme" content="light only">
 <meta name="darkreader-lock">
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
 <!-- no unstyled flash: the body stays hidden until site.css shows it; if site.css never arrives it shows after 3 s
      (the page CSP blocks the onerror fallback the public pages use) -->
-<style>html{background:#1f1d1b}body{visibility:hidden;animation:nocss 0s 3s forwards}@keyframes nocss{to{visibility:visible}}</style>
+<style>html{background:#1e1d1c}body{visibility:hidden;animation:nocss 0s 3s forwards}@keyframes nocss{to{visibility:visible}}</style>
 <link rel="stylesheet" href="/assets/site/site.css">
 <link rel="stylesheet" href="/assets/site/portal.css">
 <link rel="stylesheet" href="/assets/site/portal/admin.css">
@@ -43,6 +43,9 @@
     <a href="/resources/">Resources</a>
     <a href="/contact/">Contact</a>
   </nav>
+  <div class="p-drawer__actions">
+    <a class="p-btn p-btn--block p-btn--ghost" href="#" id="viewDesktop">View desktop site</a>
+  </div>
 </aside>
 
 <header class="p-top p-top--ctx-keep">
@@ -168,6 +171,7 @@
 <script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
 <script src="/assets/js/sns-client-list-mobile-app.js"></script>
 <script src="/assets/js/mobile-nav.js"></script>
+<script src="/assets/js/desktop-toggle.js"></script>
 <script src="/assets/site/site.js"></script>
 </body>
 </html>

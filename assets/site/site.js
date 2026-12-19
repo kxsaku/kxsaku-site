@@ -10,6 +10,8 @@
   if (!portal) doc.classList.add("motion");
 
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  // a colour token from site.css, for SVG attributes drawn here (attributes cannot take var())
+  function tok(name) { return getComputedStyle(doc).getPropertyValue(name).trim(); }
 
   var returning = doc.classList.contains("returning");
 
@@ -208,25 +210,47 @@
   // stay longer than 1/24 s, the ground (and at the last step the headline) is drawn with fewer pixels: a softer field,
   // not fewer frames. After about 10 s of steady frames it tries one step sharper; once it has had to step back down,
   // it stays there for the rest of the visit (no back and forth). Still for reduced motion.
+  // "Late" is judged against the screen's own frame interval: on a 48 or 72 Hz screen every second or third vsync
+  // lands exactly on 1/24 s, which is that screen's normal pace (24 fps), not a slow device; there only a missed
+  // vsync counts. Every judged gap (capped at one missed 24 fps frame, so a one-off stall stays small) also feeds a
+  // running average; once it has seen 30 gaps, an average more than 4% slower than 1/24 s counts as late, so a device
+  // that keeps missing vsyncs still steps down, whatever the screen.
   if (!reduce && flows.length) {
     var GAP = 1000 / 30 - 4, FLOOR = 1000 / 24;
     var lastF = 0, startF = 0, slow = 0, good = 0, raised = false, settled = false;
+    // the screen's frame interval: the shortest of the last 32 rAF steps (a slow frame can only make a step longer)
+    var lastT = 0, steps = [], vsync = 0, avg = 0, avgN = 0;
+    var lateAfter = function () {
+      if (!vsync || vsync > FLOOR + 1) return FLOOR;
+      var pace = Math.ceil(GAP / vsync) * vsync;            // the gap this screen gives when nothing is late
+      return pace > FLOOR - 4 ? pace + vsync / 2 : FLOOR;    // pace at about 1/24 s (48, 72, 24 Hz): late = a missed vsync
+    };
     var setQ = function (n) {
-      qi = n; slow = good = 0;
+      qi = n; slow = good = 0; avg = avgN = 0;
       if (groundResize) groundResize();
       if (n === Q.length - 1 || n === Q.length - 2) headResize.forEach(function (fn) { fn(); });   // into or out of the last step
     };
-    document.addEventListener("visibilitychange", function () { lastF = 0; });   // back from another tab: not a slow frame
+    document.addEventListener("visibilitychange", function () { lastF = lastT = 0; });   // back from another tab: not a slow frame
     (function tick(ts) {
       requestAnimationFrame(tick);
-      if (document.hidden) { lastF = 0; return; }
+      if (document.hidden) { lastF = lastT = 0; return; }
+      if (lastT) {
+        var step = ts - lastT;
+        if (step > 3 && step < 100) { steps.push(step); if (steps.length > 32) steps.shift(); if (steps.length >= 8) vsync = Math.min.apply(null, steps); }
+      }
+      lastT = ts;
       if (lastF && ts - lastF < GAP) return;
       var gap = lastF ? ts - lastF : 0;
       if (!startF) startF = ts;
       lastF = ts;
       // judge only real frame gaps: not the first 2 s of a page (loading), not a tab switch or a one-off stall
       if (gap && gap < 1500 && ts - startF > 2000) {
-        if (gap > FLOOR) {
+        // a gap past the limit is late on its own; every gap also feeds the average (capped at 1.5 x 1/24 s), and
+        // after a warm-up an average slower than 24 fps counts as late too
+        var lim = lateAfter();
+        var g = Math.min(gap, 1.5 * FLOOR);
+        avg = avgN++ ? avg + (g - avg) * .05 : g;
+        if (gap > lim || (avgN > 30 && avg > FLOOR * 1.04)) {
           good = 0;
           if (++slow >= 4 && qi < Q.length - 1) { if (raised) settled = true; setQ(qi + 1); }
         } else {
@@ -562,9 +586,9 @@
       { t: "Guests", s: "Guests", ic: "guest", col: 6, lane: 2 }
     ];
     var lanes = [
-      { t: "Staff network", s: "VLAN 10", ic: "staff", c: "#1f5bd0", cols: [0, 3], tape: "Staff 1-8" },
-      { t: "Camera network", s: "VLAN 20", ic: "cams", c: "#c4910d", cols: [4, 5], tape: "Cams 9-12" },
-      { t: "Guest Wi-Fi", s: "VLAN 30, internet only", ic: "globe", c: "#2c8a4c", cols: [6, 7], tape: "Guest 13-16" }
+      { t: "Staff network", s: "VLAN 10", ic: "staff", c: tok("--cat6"), cols: [0, 3], tape: "Staff 1-8" },
+      { t: "Camera network", s: "VLAN 20", ic: "cams", c: tok("--mustard"), cols: [4, 5], tape: "Cams 9-12" },
+      { t: "Guest Wi-Fi", s: "VLAN 30, internet only", ic: "globe", c: tok("--green"), cols: [6, 7], tape: "Guest 13-16" }
     ];
 
     // the switch is drawn in its own 800 x 112 space and placed with a transform
@@ -716,7 +740,7 @@
           var tx = el("text", { x: blockAt[0], y: blockAt[1] - 10 * swK - 4, class: "deny-t", "text-anchor": "middle" }, P);
           tx.textContent = "Guest to staff: blocked";
           notes.push({ ring: ring, tx: tx, t0: ts });
-          fwLed.setAttribute("fill", "#e5533d"); setTimeout(function () { fwLed.setAttribute("fill", "#5b8be6"); }, 600);
+          fwLed.setAttribute("fill", tok("--red-lit")); setTimeout(function () { fwLed.setAttribute("fill", "#5b8be6"); }, 600);
           return false;
         }
         else if (d < k.la + 40) { k.c.setAttribute("opacity", 0); if (portLed[k.port]) portLed[k.port].setAttribute("opacity", 1); }
@@ -1041,14 +1065,14 @@
   var svg = bundleSvg;
   if (!svg) return;
   var NS = "http://www.w3.org/2000/svg";
-  // colours mirror the site.css tokens (--cat6, --cat6-dark, --yellow, --orange, --orange-dark, --orange-hi, --green, --green-dark)
+  // colours mirror the site.css tokens (--cat6, --cat6-dark, --yellow, --orange, --orange-dark, --orange-hi, --green, --green-dark; the white one reads --label-white)
   var cables = [
     { c: "#1f5bd0", d: "#163f93", h: "#5b8be6" },
     { c: "#1f5bd0", d: "#163f93", h: "#5b8be6" },
     { c: "#f1bf2a", d: "#b88a0c", h: "#f8d76e" },
     { c: "#e46c17", d: "#a94a0a", h: "#f89157" },
     { c: "#2c8a4c", d: "#1c5e32", h: "#55ad72" },
-    { c: "#fbfaf6", d: "#9a8f7e", h: "#ffffff" }
+    { c: tok("--label-white"), d: "#9a8f7e", h: "#ffffff" }
   ];
   var ORANGE = 3;
   var Y = [-300, 70, 150, 230, 310, 390, 470, 900];

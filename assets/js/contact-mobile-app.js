@@ -59,9 +59,33 @@ let turnstileToken = null;
 window.onTurnstileSuccess = function(token) { turnstileToken = token; };
 window.onTurnstileExpired = function() { turnstileToken = null; };
 
+// Turnstile tokens are single-use (contact-email rejects a used one): after every send attempt the
+// stored token is cleared and the widget reset, and the next send waits for the new token (the widget
+// re-solves on its own in a second or two). Same pattern as the inquiry form.
+function freshToken(timeoutMs){
+  const read = () => turnstileToken || (window.turnstile ? window.turnstile.getResponse() : null) || null;
+  return new Promise(resolve => {
+    const now = read();
+    if (now) return resolve(now);
+    const started = Date.now();
+    const t = setInterval(() => {
+      const v = read();
+      if (v || Date.now() - started >= timeoutMs) { clearInterval(t); resolve(v); }
+    }, 250);
+  });
+}
+
+function spendToken(){
+  turnstileToken = null;
+  try { if (window.turnstile) window.turnstile.reset(); } catch (_) { /* widget not loaded */ }
+}
+
+let isSending = false;
+
 // ===== form submit -> Supabase Edge Function =====
 $("#contactForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (isSending) return;
 
   const btn = $("#sendBtn");
 
@@ -81,16 +105,21 @@ $("#contactForm").addEventListener("submit", async (e) => {
     return;
   }
 
-  // Verify Turnstile CAPTCHA token
-  const cfToken = turnstileToken || (typeof turnstile !== "undefined" ? turnstile.getResponse() : null);
-  if (!cfToken) {
-    toast("CAPTCHA required", "Please complete the verification.", "warn");
-    return;
-  }
-
+  isSending = true;
   btn.disabled = true;
   btn.style.opacity = ".8";
   btn.textContent = "Sending...";
+
+  // Turnstile token (after an earlier send the widget is re-solving: give it a moment)
+  const cfToken = await freshToken(4000);
+  if (!cfToken) {
+    isSending = false;
+    btn.disabled = false;
+    btn.style.opacity = "1";
+    btn.textContent = "Send";
+    toast("CAPTCHA required", "Please complete the verification.", "warn");
+    return;
+  }
 
   try{
     const res = await fetch(CONTACT_ENDPOINT, {
@@ -122,6 +151,8 @@ $("#contactForm").addEventListener("submit", async (e) => {
     console.error(err);
     toast("Not sent", "Send failed. Use the email button for now.", "err");
   } finally{
+    spendToken();   // the token is used up whether the send worked or not
+    isSending = false;
     btn.disabled = false;
     btn.style.opacity = "1";
     btn.textContent = "Send";

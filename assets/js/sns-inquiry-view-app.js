@@ -13,6 +13,7 @@
     }
 
     const whoami = document.getElementById("whoami");
+    const logoutBtn = document.getElementById("logoutBtn");
     const errEl = document.getElementById("err");
     const content = document.getElementById("content");
 
@@ -58,6 +59,7 @@
 
       if (!user) {
         whoami.textContent = "Not signed in";
+        if (logoutBtn) logoutBtn.style.display = "none";
         showLogin("Sign in to view this inquiry.");
         return null;
       }
@@ -65,11 +67,13 @@
       if (!(await checkIsAdmin(user.id))) {
         await sb.auth.signOut();
         whoami.textContent = "Wrong account";
+        if (logoutBtn) logoutBtn.style.display = "none";
         showLogin("Use your admin email to sign in.");
         return null;
       }
 
       whoami.textContent = "Signed in: " + user.email;
+      if (logoutBtn) logoutBtn.style.display = "inline-flex";
       hideLogin();
       return user;
     }
@@ -84,16 +88,13 @@
       clearErr();
       content.style.display = "none";
 
+      const user = await requireAdminSession();
+      if (!user) return;
+
       if (!inquiryId) {
         showErr("No inquiry selected: this link has no inquiry id. Open an inquiry from the inquiries list.");
         return;
       }
-
-
-
-
-      const user = await requireAdminSession();
-      if (!user) return;
 
       const { data, error } = await sb
         .from("inquiries")
@@ -253,6 +254,16 @@ if (saveNotesBtn && notesBoxEl) {
         loginErr.style.display = "block";
         loginErr.textContent = e.message || "Login failed.";
       }
+    });
+
+    // Log out: same as the inquiries list (sign out, then the page re-checks and shows the sign-in box)
+    if (logoutBtn) logoutBtn.addEventListener("click", async () => {
+      const { error } = await sb.auth.signOut();
+      if (error) await sb.auth.signOut({ scope: "local" });   // server unreachable: still end the session on this device
+      logoutBtn.style.display = "none";
+      whoami.textContent = "Not signed in";
+      content.style.display = "none";
+      showLogin("Signed out. Sign in to view this inquiry.");
     });
 
     sb.auth.onAuthStateChange(() => { loadInquiry(); });
