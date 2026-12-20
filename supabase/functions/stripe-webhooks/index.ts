@@ -2,6 +2,7 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
+import { isSubscriptionInvoice, upsertInvoiceRow } from "../_shared/billing.ts";
 import { checkRateLimitDB, RATE_LIMITS } from "../_shared/rate-limit-db.ts";
 import { getEnv } from "../_shared/env.ts";
 
@@ -227,12 +228,12 @@ serve(async (req) => {
       }
     }
 
-    if (
+    if ((
       type === "invoice.payment_succeeded" ||
       type === "invoice_payment_succeeded" ||
       type === "invoice.paid" ||
       type === "invoice_payment.paid"
-    ) {
+    ) && isSubscriptionInvoice(event.data.object)) {
       const inv = event.data.object;
 
       const stripeCustomerId = inv.customer as string | null;
@@ -256,7 +257,7 @@ serve(async (req) => {
       }
     }
 
-    if (type === "invoice.payment_failed" || type === "invoice_payment_failed") {
+    if ((type === "invoice.payment_failed" || type === "invoice_payment_failed") && isSubscriptionInvoice(event.data.object)) {
       const inv = event.data.object;
 
       const stripeCustomerId = inv.customer as string | null;
@@ -272,6 +273,16 @@ serve(async (req) => {
           last_payment_currency: (inv.currency ?? null),
           last_payment_at: null,
         });
+      }
+    }
+
+    // One-time work invoices (Bill job): mirror every state change into billing_invoices.
+    if (type.startsWith("invoice.") && !isSubscriptionInvoice(event.data.object)) {
+      const inv = event.data.object;
+      if (type === "invoice.deleted") {
+        await sb.from("billing_invoices").delete().eq("id", inv.id);
+      } else {
+        await upsertInvoiceRow(sb, inv);
       }
     }
 

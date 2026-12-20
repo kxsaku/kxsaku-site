@@ -14,7 +14,10 @@ export type AuditAction =
   | "note_update"
   | "note_delete"
   | "inquiry_update"
-  | "inquiry_delete";
+  | "inquiry_delete"
+  | "invoice_create"
+  | "invoice_mark_paid"
+  | "invoice_void";
 
 export interface AuditLogEntry {
   action: AuditAction;
