@@ -361,6 +361,10 @@ async function requireAdminSession() {
 
   whoami.textContent = "Signed in: " + user.email;
   whoami.title = user.email;
+  // the public pages' account button (site.js) shows this account's name and links here
+  sb.from("user_profiles").select("full_name").eq("user_id", user.id).maybeSingle().then(({ data }) => {
+    try { localStorage.setItem("sns-account", JSON.stringify({ uid: user.id, role: "admin", name: (data && data.full_name) || "" })); } catch (e) {}
+  }, () => {});
   logoutBtn.style.display = "inline-flex";
   setLocked(false);
   if (adminCard) adminCard.style.display = "block";

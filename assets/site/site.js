@@ -450,9 +450,198 @@
       if (!login || !row || !brand) return;
       if (rowMq.matches) {
         if (login.parentNode !== row) { row.insertBefore(login, nav); login.classList.add("login--row"); }
-        if (login.offsetTop > brand.offsetTop + brand.offsetHeight / 2) { nav.appendChild(login); login.classList.remove("login--row"); }
+        login.classList.remove("acct--tight");
+        var below = function () { return login.offsetTop > brand.offsetTop + brand.offsetHeight / 2; };
+        // a signed-in name too wide for the row: shorten it (ellipsis) before giving up the row
+        if (below() && login.classList.contains("acct")) login.classList.add("acct--tight");
+        if (below()) { nav.appendChild(login); login.classList.remove("login--row", "acct--tight"); }
       } else if (login.parentNode !== nav) { nav.appendChild(login); login.classList.remove("login--row"); }
     }
+    // ---- signed in (a client or the admin): the login tape becomes the account button, a green light and the person's
+    // first name. It opens a small panel: who is signed in, the way into their portal (admin portal / dashboard) and Log out.
+    // Read from the session supabase-js keeps in this browser (no network); the role and name come from what the login
+    // page and the portal pages saved under "sns-account" for this same account. Not on the sign-in pages themselves.
+    var AUTH_KEY = "sb-api-auth-token", ACCT_KEY = "sns-account";
+    var ANON = "eyJhbGciOiAiSFMyNTYiLCAidHlwIjogIkpXVCJ9.eyJyb2xlIjogImFub24iLCAiaXNzIjogInN1cGFiYXNlIiwgImlhdCI6IDE3NzUyNDk4NTksICJleHAiOiAyMDkwNjA5ODU5fQ.jZdjxM_NH1gBhAYNBCV9tXEAPrLr36-JqhdduwWGBEI";
+    var authPage = /^\/sns-(login|reset-password|portal-invite)\//.test(location.pathname);
+    try { if (!localStorage.getItem(AUTH_KEY)) localStorage.removeItem(ACCT_KEY); } catch (e) {}   // logged out: the saved name goes too
+    var loginText = login ? login.textContent : "Log in";
+    var acct = null, panel = null;
+    function readAccount() {
+      try {
+        var s = JSON.parse(localStorage.getItem(AUTH_KEY) || "null");
+        if (!s || !s.refresh_token || !s.user || !s.user.id) return null;
+        var a = null;
+        try { a = JSON.parse(localStorage.getItem(ACCT_KEY) || "null"); } catch (e) {}
+        if (!a || a.uid !== s.user.id) a = null;
+        var email = String(s.user.email || ""), name = String((a && a.name) || "").trim();
+        var first = name.split(/\s+/)[0] || "Account";
+        return { email: email, name: name, first: first, role: a ? a.role : null, token: s.access_token, refresh: s.refresh_token, exp: s.expires_at || 0, raw: s };
+      } catch (e) { return null; }
+    }
+    // an unknown role goes to the login page, which sees the session and opens the right portal
+    function portalUrl(a) { return a.role === "admin" ? "/sns-admin/" : a.role === "client" ? "/sns-dashboard/" : "/sns-login/"; }
+    function portalLabel(a) { return a.role === "admin" ? "Admin portal" : a.role === "client" ? "My dashboard" : "Open my account"; }
+    function syncFoot() {   // the footer's "Log in" link (again after each in-place page switch: the footer is new then)
+      var f = document.querySelector('footer.foot a[href="/sns-login/"], footer.foot a[data-acct]');
+      if (!f || authPage) return;
+      f.setAttribute("data-acct", "");
+      f.textContent = acct ? portalLabel(acct) : "Log in";
+      f.setAttribute("href", acct ? portalUrl(acct) : "/sns-login/");
+    }
+    function renderAccount() {
+      if (!login || authPage) return;
+      acct = readAccount();
+      closePanel();
+      if (!acct) {
+        login.textContent = loginText;
+        login.setAttribute("href", "/sns-login/");
+        login.classList.remove("acct");
+        ["role", "aria-expanded", "aria-controls", "aria-label"].forEach(function (n) { login.removeAttribute(n); });
+      } else {
+        var led = document.createElement("span"); led.className = "acct-led"; led.setAttribute("aria-hidden", "true");
+        login.textContent = "";
+        var nm = document.createElement("span"); nm.className = "acct-name"; nm.textContent = acct.first;
+        login.append(led, nm);
+        login.setAttribute("href", portalUrl(acct));
+        login.classList.add("acct");
+        login.setAttribute("role", "button");
+        login.setAttribute("aria-expanded", "false");
+        login.setAttribute("aria-controls", "acctPanel");
+        login.setAttribute("aria-label", "Signed in as " + (acct.name || acct.email || acct.first) + ". Account");
+      }
+      syncFoot();
+      placeLogin(); setH();
+    }
+    function buildPanel() {
+      panel = document.createElement("div");
+      panel.id = "acctPanel"; panel.className = "acct-panel"; panel.hidden = true;
+      var who = document.createElement("p"); who.className = "acct-who";
+      var cap = document.createElement("span"); cap.textContent = "Signed in as";
+      var nm = document.createElement("strong"), em = document.createElement("span"); em.className = "acct-email";
+      who.append(cap, nm, em);
+      var go = document.createElement("a"); go.className = "acct-go";
+      var out = document.createElement("button"); out.type = "button"; out.className = "acct-out"; out.textContent = "Log out";
+      panel.append(who, go, out);
+      document.body.appendChild(panel);
+      out.addEventListener("click", logOut);
+      // Tab past the last item closes the panel (focus has left it)
+      panel.addEventListener("focusout", function (e) {
+        var to = e.relatedTarget;
+        if (to ? (!panel.contains(to) && to !== login) : !panel.contains(document.activeElement)) closePanel();
+      });
+      panel.addEventListener("keydown", function (e) {
+        if (e.key !== "Tab") return;
+        var items = panel.querySelectorAll("a, button"), firstI = items[0], lastI = items[items.length - 1];
+        if ((e.shiftKey && document.activeElement === firstI) || (!e.shiftKey && document.activeElement === lastI)) {
+          e.preventDefault(); closePanel(); login.focus();
+        }
+      });
+    }
+    function placePanel() {
+      var r = login.getBoundingClientRect(), w = panel.offsetWidth;
+      panel.style.top = Math.round(r.bottom + 8) + "px";
+      panel.style.left = Math.round(Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8))) + "px";
+    }
+    function openPanel() {
+      if (!panel) buildPanel();
+      panel.querySelector("strong").textContent = acct.name || acct.first;
+      var em = panel.querySelector(".acct-email");
+      em.textContent = acct.email;
+      em.hidden = !acct.email;
+      var go = panel.querySelector(".acct-go");
+      go.textContent = portalLabel(acct);
+      go.setAttribute("href", portalUrl(acct));
+      panel.hidden = false;
+      placePanel();
+      login.setAttribute("aria-expanded", "true");
+      try { go.focus({ preventScroll: true }); } catch (e) { go.focus(); }
+    }
+    function closePanel() {
+      if (!panel || panel.hidden) return;
+      panel.hidden = true;
+      if (login) login.setAttribute("aria-expanded", "false");
+    }
+    function logOut() {
+      var tok = acct && acct.token;
+      var exp = acct && acct.exp, refresh = acct && acct.refresh;
+      // signed out on this screen at once, whatever the network does; the server is told in the background
+      try { localStorage.removeItem(AUTH_KEY); localStorage.removeItem(ACCT_KEY); } catch (e) {}
+      renderAccount();
+      if (login) login.focus();
+      if (!tok || !window.fetch) return;
+      // This browser only (the account stays signed in on its other devices); signed out here even if the server can't be
+      // reached. The server ends the session only with a live access token: one that has run out is renewed first, so the
+      // session's refresh token really stops working (as the portal's own Log out does).
+      var API = "https://api.kxsaku.com/auth/v1/";
+      var fresh = exp * 1000 > Date.now() + 30000 ? Promise.resolve(tok)
+        : fetch(API + "token?grant_type=refresh_token", { method: "POST", keepalive: true, headers: { apikey: ANON, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: refresh }) })
+            .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return (j && j.access_token) || tok; });
+      fresh.then(function (t2) { return fetch(API + "logout?scope=local", { method: "POST", keepalive: true, headers: { apikey: ANON, Authorization: "Bearer " + t2 } }); })
+        .catch(function () {});
+    }
+    // The stored session may have ended on the server (Log out in the portal signs the account out everywhere, a password
+    // reset, a removed account). Check it quietly, at most once per tab every 5 minutes: a live token is checked as is;
+    // one that has run out is renewed and written back the way supabase-js keeps it. Ended -> signed out here too.
+    // No connection or a server problem changes nothing.
+    function checkSession() {
+      if (!acct || !window.fetch) return;
+      try { var last = +sessionStorage.getItem("sns-acct-check") || 0; if (Date.now() - last < 300000) return; sessionStorage.setItem("sns-acct-check", String(Date.now())); } catch (e) {}
+      var API = "https://api.kxsaku.com/auth/v1/", mine = acct;
+      var ended = function () {
+        try { var cur = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); if (cur && cur.refresh_token !== mine.refresh) return; } catch (e) {}   // replaced meanwhile (a new sign-in or a portal refresh)
+        try { localStorage.removeItem(AUTH_KEY); localStorage.removeItem(ACCT_KEY); } catch (e) {}
+        renderAccount();
+      };
+      if (mine.exp * 1000 > Date.now() + 60000) {
+        fetch(API + "user", { headers: { apikey: ANON, Authorization: "Bearer " + mine.token } })
+          .then(function (r) { if (r.status === 401 || r.status === 403) ended(); }, function () {});
+      } else {
+        fetch(API + "token?grant_type=refresh_token", { method: "POST", headers: { apikey: ANON, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: mine.refresh }) })
+          .then(function (r) {
+            if (r.status === 400 || r.status === 401 || r.status === 403) { ended(); return null; }
+            return r.ok ? r.json() : null;
+          }, function () { return null; })
+          .then(function (j) {
+            if (!j || !j.access_token || !j.refresh_token) return;
+            try {
+              var cur = JSON.parse(localStorage.getItem(AUTH_KEY) || "null");
+              if (!cur || cur.refresh_token !== mine.refresh) return;   // another tab renewed it first: keep theirs
+              var next = Object.assign({}, cur, j);
+              if (!next.expires_at && j.expires_in) next.expires_at = Math.floor(Date.now() / 1000) + j.expires_in;
+              localStorage.setItem(AUTH_KEY, JSON.stringify(next));
+              acct = readAccount();
+            } catch (e) {}
+          });
+      }
+    }
+
+    if (login && !authPage) {
+      login.addEventListener("click", function (e) {
+        if (!acct) return;   // signed out: a plain link to the login page
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // a new tab or window: straight to the portal
+        e.preventDefault();
+        if (panel && !panel.hidden) closePanel(); else openPanel();
+      });
+      login.addEventListener("keydown", function (e) {   // role="button": Space opens it too
+        if (acct && e.key === " ") { e.preventDefault(); login.click(); }
+      });
+      document.addEventListener("click", function (e) {
+        if (panel && !panel.hidden && !panel.contains(e.target) && !login.contains(e.target)) closePanel();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && panel && !panel.hidden) { closePanel(); login.focus(); }
+      });
+      window.addEventListener("scroll", closePanel, { passive: true });   // the header may slide away under it
+      window.addEventListener("resize", closePanel);
+      // signed in or out in another tab, or this page brought back from memory: show the current state
+      window.addEventListener("storage", function (e) { if (e.key === AUTH_KEY || e.key === ACCT_KEY || e.key === null) renderAccount(); });
+      window.addEventListener("pageshow", function (e) { if (e.persisted) renderAccount(); });
+      (window.SNS = window.SNS || {}).acctFoot = syncFoot;
+      renderAccount();
+      checkSession();
+    }
+
     placeLogin(); setH();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { placeLogin(); setH(); });
     var rq = false;
@@ -513,6 +702,7 @@
     window.__snsLink = null;
   }
   function initPage() {
+    if (window.SNS && window.SNS.acctFoot) window.SNS.acctFoot();   // the footer is new after an in-place page switch: its "Log in" link follows the account
     var G = gen;
     function listen(t, type, fn, o) { t.addEventListener(type, fn, o); cleanups.push(function () { t.removeEventListener(type, fn, o); }); }
     var requestAnimationFrame = function (cb) { return window.requestAnimationFrame(function (ts) { if (G === gen) cb(ts); }); };

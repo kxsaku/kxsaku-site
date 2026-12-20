@@ -1354,3 +1354,36 @@ body::after{ content:""; position:fixed; left:0; top:0; width:100%; height:100vh
   .bundle{ max-height:min(70svh, 320px); }
   .stepper-stage .proc,.stp-art svg{ max-height:60svh; }
 }
+
+/* ---------- signed in: the login tape becomes the account button (site.js), and its panel ---------- */
+.nav .login.acct,.top-row > .login.acct{ display:inline-flex; align-items:center; gap:.45em; }
+.acct-name{ display:inline-block; max-width:7.5em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom; }
+.acct--tight .acct-name{ max-width:4.2em; }
+.acct-led{ width:7px; height:7px; border-radius:50%; flex:0 0 auto; background:var(--led); box-shadow:0 0 6px 1px rgba(79,209,122,.75); }
+.acct-panel{
+  position:fixed; z-index:45; width:min(17rem, calc(100vw - 1rem)); box-sizing:border-box;
+  display:grid; gap:.7rem; padding:1rem; border-radius:3px;
+  background:var(--plate); color:var(--black); font-family:var(--body-font);
+  box-shadow:0 0 0 1px rgba(23,19,14,.14), 0 14px 32px -10px rgba(8,6,4,.75);
+  animation:acct-in .16s var(--ease) both;
+}
+.acct-panel[hidden]{ display:none; }
+@keyframes acct-in{ from{ opacity:0; transform:translateY(-4px); } }
+.acct-who{ margin:0; display:grid; gap:.15rem; font-size:.8rem; line-height:1.35; color:#5b5750; }
+.acct-who strong{ font-size:1.05rem; color:var(--black); }
+.acct-email{ font-size:.85rem; overflow-wrap:anywhere; }
+.acct-email[hidden]{ display:none; }
+.acct-go{
+  display:block; text-align:center; text-decoration:none; border-radius:2px;
+  font-family:var(--tape-font); font-weight:700; letter-spacing:.01em; padding:.75em .9em .7em;
+  background:var(--black); color:var(--plate);
+}
+.acct-go:hover{ background:var(--orange); color:var(--black); }
+.acct-out{
+  justify-self:start; appearance:none; background:none; border:0; padding:.35em 0; cursor:pointer;
+  font:inherit; font-size:.9rem; font-weight:700; color:var(--black); text-decoration:underline; text-underline-offset:.2em;
+}
+.acct-out:hover{ color:#9a3c0a; }
+.acct-go:focus-visible,.acct-out:focus-visible{ outline:2px solid var(--orange); outline-offset:2px; }
+@media (pointer:coarse){ .acct-go{ min-height:2.75rem; display:flex; align-items:center; justify-content:center; } .acct-out{ min-height:2.75rem; } }
+@media (prefers-reduced-motion:reduce){ .acct-panel{ animation:none; } }

@@ -90,6 +90,10 @@ async function requireUser() {
   if (prof?.is_admin === true) { window.location.replace("/sns-admin/"); return null; }
 
   if (who) { who.textContent = user.email; who.title = user.email; }
+  // the public pages' account button (site.js) shows this account's name and links here
+  sb.from("client_profiles").select("contact_name").eq("user_id", user.id).maybeSingle().then(({ data }) => {
+    try { localStorage.setItem("sns-account", JSON.stringify({ uid: user.id, role: "client", name: data?.contact_name || "" })); } catch {}
+  }, () => {});
   return user;
 }
 

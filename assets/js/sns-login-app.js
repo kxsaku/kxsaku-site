@@ -81,6 +81,18 @@ async function isAdmin(userId){
   if (error) throw error;
   return data?.is_admin === true;
 }
+// What the public pages show for a signed-in account (site.js: the header's account button): the role and the name,
+// saved for this account only (the uid must match the stored session there)
+async function rememberAccount(user, admin){
+  let name = "";
+  try {
+    const q = admin
+      ? await supabase.from("user_profiles").select("full_name").eq("user_id", user.id).maybeSingle()
+      : await supabase.from("client_profiles").select("contact_name").eq("user_id", user.id).maybeSingle();
+    name = (admin ? q.data?.full_name : q.data?.contact_name) || "";
+  } catch {}
+  try { localStorage.setItem("sns-account", JSON.stringify({ uid: user.id, role: admin ? "admin" : "client", name })); } catch {}
+}
 // A page that keeps sending the person back here (a check that fails on that page but passes here) must not bounce
 // them between the two forever: after two quick hops the login page stays put and says so
 function mayHop(){
@@ -106,6 +118,7 @@ if (session) {
     back.href = CLIENT_HOME; back.textContent = "Open my dashboard"; back.className = "au-link";
     msg.append(" ", back);
   } else if (mayHop()) {
+    await rememberAccount(session.user, admin);
     window.location.replace(destination(admin));
   } else {
     showMsg("That page did not open. Refresh to try again, or log in again below.");
@@ -172,7 +185,7 @@ form.addEventListener("submit", async (e) => {
     // "Signed in" only where the button is already wide enough for it (auth.css min-width), so it never grows
     setBtn("done", btn.getBoundingClientRect().width >= 8.2 * parseFloat(getComputedStyle(document.documentElement).fontSize) ? "Signed in" : undefined);
     let dest;
-    try { dest = destination(await isAdmin(data.user.id)); }
+    try { const admin = await isAdmin(data.user.id); dest = destination(admin); await rememberAccount(data.user, admin); }
     catch { dest = next || CLIENT_HOME; }   // the check failed: the page it lands on checks the account again
     try { sessionStorage.removeItem("sns-login-hops"); } catch {}
     turnstileToken = null;   // used up by this login (the widget itself starts over if this page is brought back)
