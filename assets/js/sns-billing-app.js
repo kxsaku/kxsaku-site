@@ -7,7 +7,8 @@
   const SUPABASE_URL = "https://api.kxsaku.com";
   const SUPABASE_ANON_KEY = "eyJhbGciOiAiSFMyNTYiLCAidHlwIjogIkpXVCJ9.eyJyb2xlIjogImFub24iLCAiaXNzIjogInN1cGFiYXNlIiwgImlhdCI6IDE3NzUyNDk4NTksICJleHAiOiAyMDkwNjA5ODU5fQ.jZdjxM_NH1gBhAYNBCV9tXEAPrLr36-JqhdduwWGBEI";
   if (!window.supabase) return;
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  // reuse the page's client (two GoTrue clients on one storage key race each other's token refreshes)
+  const sb = window.__snsSb = window.__snsSb || window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   const $ = (id) => document.getElementById(id);
   const panel = $("billPanel"), listEl = $("billList"), errEl = $("billErr"), subEl = $("billSub");

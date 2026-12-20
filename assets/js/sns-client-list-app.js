@@ -1,6 +1,6 @@
     const SUPABASE_URL = "https://api.kxsaku.com";
     const SUPABASE_ANON_KEY = "eyJhbGciOiAiSFMyNTYiLCAidHlwIjogIkpXVCJ9.eyJyb2xlIjogImFub24iLCAiaXNzIjogInN1cGFiYXNlIiwgImlhdCI6IDE3NzUyNDk4NTksICJleHAiOiAyMDkwNjA5ODU5fQ.jZdjxM_NH1gBhAYNBCV9tXEAPrLr36-JqhdduwWGBEI";
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const sb = window.__snsSb = window.__snsSb || window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);   // shared with sns-billing-app.js: one auth client per page
     const commonP = import("/assets/js/sns-portal-common.js").catch(() => null);
     async function friendly(e, fallback){
       const c = await commonP;
