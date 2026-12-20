@@ -181,6 +181,7 @@
             <td data-label="Phone" class="p-nowrap">${escapeHtml(phone)}</td>
             <td class="p-actions">
               <button class="p-btn p-btn--sm" type="button" data-view="${escapeAttr(id)}">View details</button>
+              <button class="p-btn p-btn--sm" type="button" data-bill="${escapeAttr(id)}">Bill job</button>
             </td>
           </tr>
         `;

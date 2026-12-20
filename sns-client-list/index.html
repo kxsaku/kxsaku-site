@@ -106,6 +106,19 @@
 
       <p class="p-hint adm-meta" id="meta" aria-live="polite"></p>
     </section>
+
+    <!-- One-time work invoices (Bill job / Mark paid / Void); filled by sns-billing-app.js -->
+    <section class="p-panel bill" id="billPanel" aria-labelledby="billTitle" hidden>
+      <div class="p-panel__head">
+        <div>
+          <h2 class="p-panel__title" id="billTitle">Invoices</h2>
+          <div class="p-panel__sub" id="billSub" aria-live="polite">One-time work: assessments, fixes, hourly IT help.</div>
+        </div>
+        <button class="p-btn p-btn--sm p-btn--primary" id="billNewBtn" type="button">Bill job</button>
+      </div>
+      <div class="p-alert p-alert--error" id="billErr" role="alert"></div>
+      <div class="bill-list" id="billList"></div>
+    </section>
   </div>
 </main>
 
@@ -170,8 +183,98 @@
   </div>
 </div>
 
+<!-- Bill job (sns-billing-app.js toggles .open) -->
+<div class="p-modal p-modal--toggle bill-modal" id="billModal" aria-hidden="true">
+  <form class="p-modal__card p-modal__card--wide" id="billForm" role="dialog" aria-modal="true" aria-labelledby="billModalTitle" novalidate>
+    <div class="p-modal__head">
+      <div>
+        <h3 class="p-modal__title" id="billModalTitle">Bill job</h3>
+        <p class="bill-who" id="billWho"></p>
+      </div>
+      <button class="p-iconbtn" data-bill-close type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="p-modal__body" id="billStepEdit">
+      <div class="p-fields" id="billNoAccount" hidden>
+        <div class="p-field">
+          <label class="p-label" for="billEmail">Email the invoice to</label>
+          <input class="p-input" id="billEmail" type="email" maxlength="254" autocomplete="off" />
+        </div>
+        <div class="p-field">
+          <label class="p-label" for="billBiz">Business name</label>
+          <input class="p-input" id="billBiz" maxlength="120" autocomplete="off" />
+        </div>
+      </div>
+      <div class="p-field">
+        <label class="p-label" for="billDesc">What the job was</label>
+        <input class="p-input" id="billDesc" maxlength="200" placeholder="Network closet cleanup" autocomplete="off" />
+      </div>
+      <fieldset class="p-fieldset">
+        <legend class="p-label">Lines</legend>
+        <div class="bill-lines" id="billLines"></div>
+        <div class="p-row bill-addrow">
+          <button class="p-btn p-btn--sm" type="button" data-add="labour">Add labour</button>
+          <button class="p-btn p-btn--sm" type="button" data-add="parts">Add parts</button>
+          <button class="p-btn p-btn--sm" type="button" data-add="fee">Add fee</button>
+        </div>
+        <p class="p-hint">Labour is $75/h, billed in 15-minute blocks with a 1-hour minimum: 80 minutes bills as 1.5 h, $112.50.</p>
+      </fieldset>
+    </div>
+    <div class="p-modal__body" id="billStepConfirm" hidden>
+      <p class="bill-confirm" id="billConfirmText"></p>
+      <ul class="bill-confirm-lines" id="billConfirmLines"></ul>
+      <p class="p-hint">Stripe emails the invoice now. The client can pay by card or bank transfer; it is due in 15 days.</p>
+    </div>
+    <div class="p-modal__foot">
+      <p class="bill-msg" id="billMsg" role="alert"></p>
+      <span class="bill-total" id="billTotal" aria-live="polite">Total $0.00</span>
+      <button class="p-btn p-btn--ghost" type="button" id="billBack" hidden>Back</button>
+      <button class="p-btn" type="button" data-bill-close>Cancel</button>
+      <button class="p-btn p-btn--primary p-btn--async" type="submit" id="billGo">Review</button>
+    </div>
+  </form>
+</div>
+
+<!-- Mark paid / Void (sns-billing-app.js) -->
+<div class="p-modal p-modal--toggle bill-modal" id="billActModal" aria-hidden="true">
+  <form class="p-modal__card" id="billActForm" role="dialog" aria-modal="true" aria-labelledby="billActTitle" novalidate>
+    <div class="p-modal__head">
+      <h3 class="p-modal__title" id="billActTitle">Mark paid</h3>
+      <button class="p-iconbtn" data-act-close type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="p-modal__body">
+      <p id="billActText"></p>
+      <div class="p-fields" id="billPaidFields">
+        <div class="p-field">
+          <label class="p-label" for="billMethod">Paid by</label>
+          <select class="p-input p-select" id="billMethod">
+            <option value="cash">Cash</option>
+            <option value="check">Check</option>
+            <option value="zelle">Zelle</option>
+            <option value="bank">Bank transfer</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="p-field">
+          <label class="p-label" for="billNote">Note <span class="p-opt">(optional)</span></label>
+          <input class="p-input" id="billNote" maxlength="120" placeholder="Check 1042" autocomplete="off" />
+        </div>
+      </div>
+    </div>
+    <div class="p-modal__foot">
+      <p class="bill-msg" id="billActMsg" role="alert"></p>
+      <button class="p-btn" type="button" data-act-close>Cancel</button>
+      <button class="p-btn p-btn--primary p-btn--async" type="submit" id="billActGo">Mark paid</button>
+    </div>
+  </form>
+</div>
+
 <script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
 <script src="/assets/js/sns-client-list-app.js"></script>
+<script src="/assets/js/sns-billing-app.js"></script>
 <script src="/assets/site/site.js"></script>
 </body>
 </html>

@@ -301,6 +301,7 @@
             <div class="cl-card__actions">
               <button class="p-btn p-btn--sm" type="button" data-view="${idx}">View details</button>
               <button class="p-btn p-btn--sm" type="button" data-copy="${idx}">Copy JSON</button>
+              <button class="p-btn p-btn--sm" type="button" data-bill="${sanitize(p.user_id || x.user_id || "")}">Bill job</button>
             </div>
           </article>
         `;
