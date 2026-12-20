@@ -382,7 +382,7 @@ function chatStartRealtime(){
     }, (payload) => {
       const m = payload.new;
       if (!m?.id) return;
-      if (isSealed(m.body)){
+      if (isSealed(m.body) || !m.body){
         if (chatMessages.some(x => x.id === m.id)) return;
         if (m.sender_role === "admin" && document.visibilityState === "visible" && shouldPlayIncomingSound(chatThreadId)) playTone("incoming");
         chatSyncFromServer();
@@ -533,7 +533,8 @@ function chatUpdateJump(){
   chatJump.classList.toggle("on", !near && chatViewLen > 0);
 }
 
-chatBody.addEventListener("scroll", chatUpdateJump, { passive: true });
+let chatPinned = true;   // the reader is at the newest message (set by scrolling, not by content growing)
+chatBody.addEventListener("scroll", () => { chatPinned = chatNearBottom(); chatUpdateJump(); }, { passive: true });
 chatJumpBtn.addEventListener("click", () => {
   chatNewCount = 0;
   chatJumpLabel();
@@ -626,6 +627,14 @@ function chatRender(){
   } else {
     chatUpdateJump();
   }
+
+  // Pictures and videos grow after they load: stay on the newest message if the reader was there
+  chatBody.querySelectorAll("img, video").forEach(el => {
+    if (el.dataset.pinWatch || (el.tagName === "IMG" ? el.complete : el.readyState >= 1)) return;
+    el.dataset.pinWatch = "1";
+    const keep = () => { if (chatPinned) { chatBody.scrollTop = chatBody.scrollHeight; chatUpdateJump(); } };
+    el.addEventListener(el.tagName === "IMG" ? "load" : "loadedmetadata", keep, { once: true });
+  });
 }
 
 // Chat problems in plain words: what did not happen and what to do. A reason only replaces the sentence when
@@ -834,7 +843,8 @@ chatBody.addEventListener("click", async (e) => {
 // Realtime rows carry the stored (encrypted) text; the history function returns it readable.
 function isSealed(t){ return typeof t === "string" && t.startsWith("enc:"); }
 let chatSyncTimer = null;
-function chatSyncFromServer(){
+// A file message is saved a moment before its file is linked: if one comes back empty, look again shortly.
+function chatSyncFromServer(tries = 0){
   clearTimeout(chatSyncTimer);
   chatSyncTimer = setTimeout(async () => {
     try{
@@ -856,8 +866,9 @@ function chatSyncFromServer(){
         chatNewCount++;
         setUnread(true);
       }
+      if (tries < 4 && chatMessages.some(x => !x.deleted && !x.deleted_at && !x.body && !(Array.isArray(x.attachments) && x.attachments.length))) chatSyncFromServer(tries + 1);
     }catch(e){ console.error(e); }
-  }, 120);
+  }, tries ? 900 : 120);
 }
 
 async function chatLoadHistory(){
@@ -887,6 +898,7 @@ async function chatSendMsg(){
 
   chatSending = true;
   chatSend.disabled = true;
+  const sentFiles = chatPendingFiles.length > 0;
   try{
     const j = await callFn("client-chat-send", {
       body: text,
@@ -909,6 +921,8 @@ async function chatSendMsg(){
       }
       chatRender();
       requestAnimationFrame(() => { chatBody.scrollTop = chatBody.scrollHeight; });
+      // the send reply has no file details: fetch the saved copy so the picture shows right away
+      if (sentFiles) chatSyncFromServer();
     } else {
       await chatLoadHistory();
     }

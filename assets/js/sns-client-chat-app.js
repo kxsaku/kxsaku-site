@@ -876,7 +876,8 @@ async function goHome(){
     // Realtime rows carry the stored (encrypted) text; the history function returns it readable.
     function isSealed(t){ return typeof t === "string" && t.startsWith("enc:"); }
     let syncTimer = null;
-    function syncFromServer(){
+    // A file message is saved a moment before its file is linked: if one comes back empty, look again shortly.
+    function syncFromServer(tries = 0){
       clearTimeout(syncTimer);
       syncTimer = setTimeout(async () => {
         if (!activeClient) return;
@@ -891,8 +892,9 @@ async function goHome(){
           messages.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
           renderMessages({ preserveScroll: true });
           if (wasNear){ requestAnimationFrame(() => { messagesEl.scrollTop = messagesEl.scrollHeight; }); } else { updateJump(); }
+          if (tries < 4 && messages.some(x => !x.deleted && !x.deleted_at && !x.body && !(Array.isArray(x.attachments) && x.attachments.length))) syncFromServer(tries + 1);
         }catch(e){ console.error(e); }
-      }, 120);
+      }, tries ? 900 : 120);
     }
 
     function startRealtime(){
@@ -909,7 +911,7 @@ async function goHome(){
         }, (payload) => {
           const m = payload.new;
           if (!m?.id) return;
-          if (isSealed(m.body)){
+          if (isSealed(m.body) || !m.body){
             if (messages.some(x => x.id === m.id)) return;
             if (m.sender_role === "client") maybePlayIncoming(activeThreadId);
             syncFromServer();
