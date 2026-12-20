@@ -1,0 +1,59 @@
+/* Saku Network Solutions: admin Texts (/sns-texts/), desktop and phone.
+   Loaded after site.css + portal.css (+ admin.css on the phone page, for the drawer).
+   Prefix: tx-. Body: .tx-page (both), .tx-page--m (phone). The chat grid is portal.css .p-chat. */
+
+.tx-page{ --tx-h:max(32rem, calc(100dvh - var(--p-top-h) - 14rem)); }
+@supports (height:100svh){ .tx-page{ --tx-h:max(32rem, calc(100svh - var(--p-top-h) - 14rem)); } }
+.tx [hidden]{ display:none !important; }
+.tx{ padding-bottom:1.5rem; }
+.tx-card{ overflow:hidden; }
+.tx .p-chat{ height:var(--tx-h); min-height:0; }
+.tx-gate{ max-width:44rem; }
+.tx-gate a{ color:inherit; font-weight:800; }
+
+/* list */
+.tx-listtop{ display:flex; align-items:center; justify-content:space-between; gap:.75rem; }
+.tx-h{ margin:0; font-size:1.05rem; font-weight:800; line-height:1.2; }
+.tx-threads .p-thread{ text-align:left; font:inherit; color:inherit; cursor:pointer; min-height:3.6rem; }
+.tx-threads .p-thread:focus-visible{ outline:3px solid var(--p-focus); outline-offset:-3px; }
+.tx-thread__tags{ grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:.3rem; margin-top:.2rem; }
+.tx-thread__tags .p-chip{ font-size:.72rem; padding:.12rem .4rem .1rem; }
+.tx-listempty{ padding:1rem .9rem; font-size:.9rem; color:var(--ink-2); }
+
+/* conversation */
+.tx-convo__head{ justify-content:flex-start; }
+.tx-titles{ min-width:0; flex:1; }
+.tx-titles .p-convo__title{ overflow-wrap:anywhere; }
+.tx-actions{ display:flex; flex-wrap:wrap; gap:.4rem; justify-content:flex-end; }
+.tx-back{ display:none; }
+.tx-state{ margin:0; padding:.55rem var(--p-inset); border-bottom:1px solid var(--p-warn-line); background:var(--p-warn-bg); color:var(--paper-ink); font-size:.88rem; font-weight:700; }
+.tx-empty{ margin:auto; text-align:center; }
+.tx-msgs .p-msg__bubble{ white-space:pre-wrap; overflow-wrap:anywhere; }
+.tx-msg__media{ display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.45rem; }
+.tx-msg__media img{ display:block; max-width:min(16rem, 100%); max-height:14rem; border-radius:4px; object-fit:cover; border:1px solid var(--rule); background:var(--p-paper-3); }
+.tx-msg__media a{ color:inherit; font-weight:700; }
+.tx-status{ font-weight:800; }
+.tx-status--bad{ color:var(--p-danger-ink); }
+.tx-status--wait{ color:var(--p-warn-ink); }
+.tx-day{ align-self:center; margin:.4rem 0 .1rem; font-size:.76rem; font-weight:800; color:var(--ink-2); }
+.tx-composer{ grid-template-columns:minmax(0, 1fr) auto; }
+.tx-foot{ margin:0; padding:0 var(--p-inset) .6rem; font-size:.8rem; color:var(--ink-2); }
+.tx-foot:empty{ display:none; }
+
+/* dialog */
+.tx-modal .p-modal__foot{ align-items:center; }
+.tx-modal__text{ margin:0; line-height:1.45; }
+.tx-modal__text:empty{ display:none; }
+.tx-modal__msg{ flex:1 1 100%; margin:0; font-size:.9rem; font-weight:700; color:var(--p-danger-ink); }
+.tx-modal__msg:empty{ display:none; }
+.tx-modal [hidden]{ display:none !important; }
+
+/* narrow: one column; list, then the open conversation with a Back button (portal.css .p-chat .is-convo) */
+@media (max-width:900px){
+  .tx-back{ display:inline-grid; }
+  .tx .p-chat:not(.p-chat--split){ height:auto; }
+  .tx .p-chat:not(.p-chat--split) .p-threads{ min-height:24rem; }
+  .tx .p-chat:not(.p-chat--split) .p-convo{ height:calc(100vh - var(--p-top-h) - 2rem); height:calc(100svh - var(--p-top-h) - 2rem); }
+  .tx .p-chat--split .tx-back{ display:none; }
+}
+.tx--m .p-head{ margin-bottom:.75rem; }
