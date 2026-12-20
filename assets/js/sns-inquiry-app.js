@@ -429,6 +429,9 @@ form.addEventListener("submit", async (e) => {
       budget: budget,
       timeline: timeline,
       extra_notes: (fd.get("extraNotes") || "").toString().trim() || null,
+      // Optional text-message consent; the box's value is the wording version the visitor saw.
+      sms_consent: fd.get("smsConsent") !== null,
+      sms_consent_version: fd.get("smsConsent") ? String(fd.get("smsConsent")) : null,
     };
 
     // Send OTP (Turnstile token + form for backend checks); the token is used up either way

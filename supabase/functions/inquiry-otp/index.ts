@@ -8,6 +8,7 @@
 // RESEND_GRACE_MAX more codes without a new token: "Resend code" and fix-and-resubmit on the
 // still-live old pages), Twilio expired/too-many mapped to plain 400s, generic 500 text.
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { clientIp, knownConsentVersion } from "../_shared/sms-consent.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders, handleCorsPrefllight } from "../_shared/cors.ts";
 import { RATE_LIMITS } from "../_shared/rate-limit.ts";
@@ -408,9 +409,18 @@ serve(async (req) => {
         return json(req, { ok: false, error: "Invalid code." }, 400);
       }
 
+      // Optional text-message consent (Policies Art. 20): only a known wording version counts.
+      const p = (payload && typeof payload === "object") ? payload as Record<string, unknown> : {};
+      const consentVersion = p.sms_consent === true ? knownConsentVersion(p.sms_consent_version) : null;
+      const consent = consentVersion
+        ? { sms_consent: true, sms_consent_at: new Date().toISOString(), sms_consent_version: consentVersion,
+            sms_consent_ip: clientIp(req) }
+        : {};
+
       // Only whitelisted, validated fields - never spread the raw client payload.
       const { error } = await sb.from("inquiries").insert({
         ...v.data,
+        ...consent,
         phone: phoneE164,
         phone_verified: true,
       });

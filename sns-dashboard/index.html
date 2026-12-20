@@ -106,6 +106,23 @@
       </div>
     </section>
 
+    <!-- Text messages (optional consent, Policies Art. 20) -->
+    <section class="p-panel dash-sms" aria-labelledby="smsTitle">
+      <div class="p-panel__head">
+        <div>
+          <h2 class="p-panel__title" id="smsTitle">Text messages</h2>
+          <div id="smsState" class="p-panel__sub" aria-live="polite">Loading&#8230;</div>
+        </div>
+      </div>
+      <div class="p-panel__body p-stack">
+        <label class="p-check dash-sms__check">
+          <input type="checkbox" id="smsToggle" value="portal-2026-12-20" disabled />
+          <span>Yes, Saku Network Solutions may text me at the phone number on my account about my service (scheduling, quotes, reminders). Msg frequency varies. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase. See <a href="/resources/policies/#sms">SMS Terms</a> and <a href="/resources/policies/#collect">Privacy Policy</a>.</span>
+        </label>
+        <div id="smsMsg" class="p-alert p-alert--error" role="alert"></div>
+      </div>
+    </section>
+
     <!-- Messages -->
     <section class="p-panel dash-chat" aria-labelledby="chatTitle">
       <div class="p-panel__head dash-chat__head">

@@ -127,3 +127,8 @@ form[data-dir="back"] .p-wizard-panel.active{ animation:p-back var(--p-base) var
   .iq .p-wizard-foot .iq-buttons{ width:100%; flex-wrap:nowrap; }
   .iq .p-wizard-foot .iq-buttons .p-btn--primary{ flex:1 1 auto; justify-content:center; }
 }
+
+/* optional text-message consent under the phone field */
+.iq-sms{ margin-top:-.35rem; }
+.iq-sms .p-check{ min-height:0; padding-block:.25rem; font-size:.875rem; line-height:1.5; color:var(--ink-2); max-width:72ch; }
+.iq-sms .p-check a{ color:var(--ink); font-weight:700; text-underline-offset:.15em; }

@@ -99,3 +99,7 @@ html.au-is-dead .au-invite__wrap{ grid-template-columns:minmax(0, 44rem); }
 @media (max-width:640px){
   .au-auth{ min-height:0; place-items:start center; padding-block:1.75rem 3rem; }
 }
+
+/* optional text-message consent (account setup) */
+.inv-sms .p-check{ min-height:0; padding-block:.2rem; font-size:.875rem; line-height:1.5; color:var(--ink-2); }
+.inv-sms .p-check a{ color:var(--ink); font-weight:700; text-underline-offset:.15em; }

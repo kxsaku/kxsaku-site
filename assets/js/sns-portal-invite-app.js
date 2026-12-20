@@ -192,6 +192,9 @@
       const el = document.getElementById(missing[0]);
       return showMsg("Please fill in all required fields (business + addresses).", false, el && el.offsetParent ? el : null);
     }
+    if (document.getElementById("sms_consent")?.checked && !/^\D*1?\D*[2-9](\D*\d){9}\D*$/.test(phone)) {
+      return showMsg("To get texts, enter a 10-digit US mobile number, or untick the text box.", false, document.getElementById("phone"));
+    }
 
     const cfToken = turnstileToken || (typeof turnstile !== "undefined" ? turnstile.getResponse() : null);
     if (!cfToken) return showMsg("Please complete the CAPTCHA verification.");
@@ -212,6 +215,18 @@
         .upsert({ user_id: user.id, email: user.email, contact_name, business_name, phone, business_location, mailing_address, billing_address },
           { onConflict: "user_id" });
       if (profErr) throw profErr;
+
+      // Optional text-message consent, saved with the account (never blocks account creation)
+      const smsBox = document.getElementById("sms_consent");
+      if (smsBox?.checked && phone) {
+        try {
+          const { data: ss } = await sb.auth.getSession();
+          await sb.functions.invoke("client-sms-consent", {
+            body: { action: "set", consent: true, version: smsBox.value },
+            headers: { Authorization: `Bearer ${ss?.session?.access_token || ""}` },
+          });
+        } catch (e) { console.error("sms consent not saved:", e); }
+      }
 
       setBtn("done");   // green with the tick; the line below says what happens next
       showMsg("Account created. Redirecting to dashboard…", true);

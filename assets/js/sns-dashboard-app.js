@@ -245,6 +245,44 @@ async function callFn(name, body) {
   return data;
 }
 
+// ---------- Text messages: the client's own consent (saved by client-sms-consent, append-only log) ----------
+const smsToggle = document.getElementById("smsToggle");
+const smsState = document.getElementById("smsState");
+const smsMsg = document.getElementById("smsMsg");
+function fmtPhone(e164){
+  const d = String(e164 || "").replace(/\D/g, "").slice(-10);
+  return d.length === 10 ? `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}` : "";
+}
+function smsShow(r){
+  if (!smsToggle || !smsState) return;
+  if (!r?.phone_e164){
+    smsToggle.checked = false;
+    smsToggle.disabled = true;
+    smsState.textContent = "No mobile number on your account. Send one in Messages to get texts.";
+    return;
+  }
+  smsToggle.disabled = false;
+  smsToggle.checked = Boolean(r.consent);
+  smsState.textContent = r.consent ? `On for ${fmtPhone(r.phone_e164)}` : `Off. Number on file: ${fmtPhone(r.phone_e164)}`;
+}
+async function loadSmsConsent(){
+  if (!smsToggle) return;
+  try { smsShow(await callFn("client-sms-consent", { action: "get" })); }
+  catch (e) { console.error(e); smsState.textContent = "Could not load this setting."; }
+}
+smsToggle?.addEventListener("change", async () => {
+  const want = smsToggle.checked;
+  smsToggle.disabled = true;
+  if (smsMsg) smsMsg.textContent = "";
+  try {
+    smsShow(await callFn("client-sms-consent", { action: "set", consent: want, version: smsToggle.value }));
+  } catch (e) {
+    smsToggle.checked = !want;
+    smsToggle.disabled = false;
+    if (smsMsg) smsMsg.textContent = e?.message || "Could not save. Try again.";
+  }
+});
+
 // Subscribe / Manage problems show next to the buttons, not in a browser alert
 let subActive = false;
 let subLoaded = false;   // true only once the plan state came back; ?subscribe=1 waits for it
@@ -1044,6 +1082,7 @@ manageBtn.addEventListener("click", openManage);
 const user = await requireUser();
 if (user) {
   await loadInquiry(user.email);
+  loadSmsConsent();
 
   try {
     await loadSubscription(user.id);

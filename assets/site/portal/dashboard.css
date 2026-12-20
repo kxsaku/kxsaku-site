@@ -6,16 +6,17 @@
 .dash-grid{
   display:grid; gap:clamp(.9rem, 2vw, 1.35rem); align-items:start;
   grid-template-columns:minmax(20rem, 1fr) minmax(0, 1.6fr);
-  grid-template-areas:"sub chat" "inq chat";   /* Messages on the right, so reading and tab order match the HTML */
+  grid-template-areas:"sub chat" "inq chat" "sms chat";   /* Messages on the right, so reading and tab order match the HTML */
 }
 .dash-sub{ grid-area:sub; }
 .dash-inq{ grid-area:inq; }
+.dash-sms{ grid-area:sms; }
 .dash-chat{ grid-area:chat; }
 @media (max-width:1100px){
-  .dash-grid{ grid-template-columns:repeat(2, minmax(0, 1fr)); grid-template-areas:"sub inq" "chat chat"; }
+  .dash-grid{ grid-template-columns:repeat(2, minmax(0, 1fr)); grid-template-areas:"sub inq" "sub sms" "chat chat"; }
 }
 @media (max-width:760px){
-  .dash-grid{ grid-template-columns:minmax(0, 1fr); grid-template-areas:"sub" "inq" "chat"; }
+  .dash-grid{ grid-template-columns:minmax(0, 1fr); grid-template-areas:"sub" "inq" "sms" "chat"; }
 }
 
 /* ---------- subscription ---------- */
@@ -35,6 +36,11 @@
 .dash-kv dt{ font-size:.88rem; }
 .dash-empty{ justify-items:start; text-align:left; gap:.75rem; padding:.9rem 0 .65rem; }
 .dash-empty .p-btn{ margin-top:0; }
+
+/* ---------- text messages (consent) ---------- */
+.dash-sms__check{ min-height:0; padding-block:.15rem; font-size:.875rem; line-height:1.5; color:var(--ink-2); max-width:62ch; }
+.dash-sms__check a{ color:var(--ink); font-weight:700; text-underline-offset:.15em; }
+.dash-sms__check:has(input:disabled){ cursor:default; }
 
 /* ---------- messages ---------- */
 .dash-chat{ display:flex; flex-direction:column; overflow:hidden;
@@ -113,7 +119,7 @@ html.p-portal .dash .chatBody:focus-visible{ outline-offset:-3px; }   /* inside 
 .dash--m .p-head{ align-items:flex-start; }
 .dash--m .p-sub{ overflow-wrap:anywhere; }
 .dash--m .dash-grid{ grid-template-columns:minmax(0, 1fr); grid-template-areas:none; }
-.dash--m .dash-sub,.dash--m .dash-inq,.dash--m .dash-chat{ grid-area:auto; }
+.dash--m .dash-sub,.dash--m .dash-inq,.dash--m .dash-sms,.dash--m .dash-chat{ grid-area:auto; }
 .dash--m .dash-sub .p-row .p-btn{ flex:1 1 100%; justify-content:center; }
 .dash--m .dash-inq .p-panel__foot .p-btn,.dash--m .dash-empty .p-btn{ width:100%; justify-content:center; }
 .dash--m .dash-empty{ justify-items:stretch; }
