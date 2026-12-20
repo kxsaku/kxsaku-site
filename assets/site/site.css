@@ -162,7 +162,7 @@ ul,ol{ margin:0; padding:0; }
 }
 .brand-name small{ display:block; font-weight:500; letter-spacing:0; text-transform:none; font-size:.8rem; color:var(--ink-2); margin-top:.2rem; }
 .nav{ display:flex; gap:.5rem; margin-left:auto; align-items:center; }
-.nav a{ font-size:.95rem; transition:transform .25s var(--ease), background-color .2s, color .2s; }
+.nav a{ font-size:.95rem; transition:transform .25s var(--ease), background-color .2s, color .2s, box-shadow .42s var(--glide); }
 @media (hover:hover){ .nav a:hover{ transform:translateY(-2px); } }
 .nav a:active{ transform:translateY(1px); }
 .nav a[aria-current="page"]{ background:var(--black); color:var(--plate); }
@@ -448,7 +448,7 @@ ul,ol{ margin:0; padding:0; }
 /* ---------- document (terms) ---------- */
 /* terms: a drawing-sheet header, a contents rail that follows you, and clauses you can scan by their "in short" line */
 .terms{ display:grid; gap:var(--s4); }
-.sheet-meta{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); margin:0; background:var(--plate); border:1.5px solid var(--ink); }
+.sheet-meta{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); margin:0; background:var(--plate); border:1.5px solid var(--ink); }
 .sheet-meta div{ padding:.75rem 1rem; border-left:1px solid var(--ink); }
 .sheet-meta div:first-child{ border-left:0; }
 .sheet-meta dt{ font-size:.78rem; font-weight:800; color:var(--ink-2); margin-bottom:.15rem; }
@@ -493,8 +493,7 @@ ul,ol{ margin:0; padding:0; }
   .toc a{ border-left:0; padding-left:0; margin-left:0; padding-right:1rem; }
   .toc-bar{ display:none; }
   .sheet-meta{ grid-template-columns:repeat(2, minmax(0,1fr)); }
-  .sheet-meta div:nth-child(3){ border-left:0; }
-  .sheet-meta div:nth-child(n+3){ border-top:1px solid var(--ink); }
+  .sheet-meta div:nth-child(3){ border-left:0; grid-column:1 / -1; border-top:1px solid var(--ink); }
 }
 @media (max-width:560px){
   .toc ol{ grid-template-columns:1fr; }
@@ -540,12 +539,18 @@ ul,ol{ margin:0; padding:0; }
 
 /* ---------- footer: revision block ---------- */
 .foot{ border-top:1px solid var(--rule); padding-block:var(--s4) var(--s5); font-size:.95rem; }
-.foot-grid{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:var(--s3) var(--s4); align-items:start; }
+.foot-grid{ display:grid; grid-template-columns:minmax(0,1fr); gap:var(--s3) var(--s4); align-items:start; }
 .foot nav{ display:flex; flex-wrap:wrap; gap:.4rem 1.2rem; margin-top:.6rem; }
 .foot .admin{ color:var(--ink-2); font-size:.85rem; }
-.rev{ border-collapse:collapse; background:var(--plate); font-size:.82rem; }
-.rev th,.rev td{ border:1.5px solid var(--ink); padding:.3rem .65rem; text-align:left; }
-.rev th{ font-weight:700; white-space:nowrap; }
+/* the colophon: copyright and the sheet's revision, set small on the board under the footer links (no paper, no box) */
+.colophon{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:.35rem 2rem;
+  margin-top:var(--s3); padding-top:.9rem; border-top:1px solid var(--rule); font-size:.8rem; line-height:1.5; color:var(--ink-2); font-variant-numeric:tabular-nums; }
+.colophon p,.colophon dl,.colophon dd{ margin:0; }
+.colophon-meta{ display:flex; flex-wrap:wrap; gap:.2rem 1.5rem; }
+.colophon-meta div{ display:flex; gap:.45rem; }
+.colophon-meta dt{ font-weight:700; }
+/* Overpass draws the copyright sign below cap height: lift it to the size of the figures beside it */
+.cpy{ display:inline-block; font-size:1.16em; line-height:0; vertical-align:-.035em; margin-right:.04em; }
 .spec{ width:100%; font-size:.92rem; position:sticky; top:6rem; }
 .spec caption{ text-align:left; font-weight:800; font-size:1.15rem; padding:0 0 .5rem; }
 .spec td{ padding-block:.5rem; }
@@ -675,8 +680,20 @@ main.board{ view-transition-name:sns-main; }
 @keyframes pt-out{ to{ opacity:0; transform:translateY(-6px); } }
 @keyframes pt-in{ from{ opacity:0; transform:translateY(8px); } }
 html.pt main,html.pt .foot{ transition:opacity .22s var(--glide), transform .22s var(--glide); }
-html.pt.pt-enter main,html.pt.pt-enter .foot{ opacity:.55; transform:translateY(8px); }
+html.pt.pt-enter main,html.pt.pt-enter .foot{ opacity:0; transform:translateY(10px); }
 html.pt.pt-enter-go main,html.pt.pt-enter-go .foot{ opacity:1; transform:none; transition:opacity .28s var(--glide), transform .32s var(--glide); }
+
+/* moving between pages in place (site.js): a thin orange line under the header while a slow page is on its way, and the
+   new page's title read out to screen readers */
+.nav-wait{ position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--orange); transform:scaleX(0); transform-origin:left; opacity:0; pointer-events:none; }
+html.nav-waiting .nav-wait{ opacity:1; animation:nav-wait 1.1s cubic-bezier(.3,0,.2,1) infinite; }
+@keyframes nav-wait{ 0%{ transform:scaleX(0); transform-origin:left; } 50%{ transform:scaleX(1); transform-origin:left; } 50.01%{ transform:scaleX(1); transform-origin:right; } 100%{ transform:scaleX(0); transform-origin:right; } }
+.nav-say{ position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+main#main:focus{ outline:none; }
+@media (prefers-reduced-motion:reduce){
+  .nav a.tape::before{ transition:none; }
+  html.nav-waiting .nav-wait{ animation:none; transform:scaleX(.35); }
+}
 
 /* smooth wheel scrolling (Lenis) */
 html.lenis,html.lenis body{ height:auto; }
@@ -1053,12 +1070,8 @@ html.lenis{ scroll-behavior:auto; }
 
 /* what the experience means: a house-standards sheet, one numbered standard per row */
 .standards{ padding:0; }
-.std-head{ display:flex; justify-content:space-between; align-items:stretch; border-bottom:1.5px solid var(--ink); }
-.std-title{ margin:0; padding:1.1rem clamp(1.2rem, 3vw, 2rem); font-weight:900; font-size:clamp(1.3rem, 2.4vw, 1.8rem); letter-spacing:-.01em; align-self:center; }
-.std-meta{ display:flex; margin:0; }
-.std-meta div{ padding:.7rem 1.2rem; border-left:1.5px solid var(--ink); display:flex; flex-direction:column; justify-content:center; }
-.std-meta dt{ font-size:.75rem; font-weight:800; color:var(--ink-2); }
-.std-meta dd{ margin:0; font-weight:700; }
+.std-head{ border-bottom:1.5px solid var(--ink); }
+.std-title{ margin:0; padding:1.1rem clamp(1.2rem, 3vw, 2rem); font-weight:900; font-size:clamp(1.3rem, 2.4vw, 1.8rem); letter-spacing:-.01em; }
 .principles{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); }
 .pr{ display:grid; grid-template-columns:auto 2.4rem minmax(0,1fr); grid-template-rows:auto 1fr; column-gap:1rem; align-items:start;
   padding:1.3rem clamp(1.2rem, 3vw, 2rem); border-top:1px solid var(--rule); position:relative; transition:background-color .35s var(--glide); }
@@ -1075,7 +1088,7 @@ html.lenis{ scroll-behavior:auto; }
 .motion .pr-ic *{ stroke-dasharray:1; stroke-dashoffset:1; }
 .motion .principles.in .pr-ic *{ stroke-dashoffset:0; transition:stroke-dashoffset 1.2s var(--glide) calc(var(--k) * 90ms + .1s); }
 @media (max-width:760px){ .principles{ grid-template-columns:1fr; } .pr:nth-child(2){ border-top:1px solid var(--rule); } .pr:nth-child(2n){ border-left:0; } }
-@media (max-width:560px){ .std-head{ flex-direction:column; } .std-title{ align-self:stretch; } .std-meta div:first-child{ border-left:0; } .std-meta{ border-top:1.5px solid var(--ink); } .pr{ grid-template-columns:2.4rem minmax(0,1fr); } .std-code{ grid-row:auto; grid-column:1 / -1; justify-self:start; margin-bottom:.7rem; } .pr-ic{ grid-row:auto; } .pr h3,.pr p{ grid-column:2; } }
+@media (max-width:560px){ .pr{ grid-template-columns:2.4rem minmax(0,1fr); } .std-code{ grid-row:auto; grid-column:1 / -1; justify-self:start; margin-bottom:.7rem; } .pr-ic{ grid-row:auto; } .pr h3,.pr p{ grid-column:2; } }
 @media (prefers-reduced-motion:reduce){ .pr-ic *{ stroke-dashoffset:0 !important; } }
 #history .split--aside{ grid-template-columns:minmax(0, 1.25fr) minmax(18rem, 1fr); align-items:start; }
 /* phones and short screens: no screen that follows you; each job shows its own scene under its heading (site.js) */
@@ -1142,16 +1155,22 @@ html.motion:not(.returning) .shot img{ animation:shot-in 1.8s var(--glide) both;
 .stp-art .tagw{ transform-box:fill-box; transform-origin:100% 50%; transform:scale(1.45); }
 
 /* ---------- paper: anything printed or taped onto the board reads dark-on-light ---------- */
-.tape,.btn--plain,.plate,.creds,.panel,.prices,.faq details,.photo,.sheet-meta,.doc,.rev,.stp-art,.tier:not(.tier--main),.in-short,.aside-plate,.standards,.terms .doc,.cmp{
+.tape,.btn--plain,.plate,.creds,.panel,.prices,.faq details,.photo,.sheet-meta,.doc,.stp-art,.tier:not(.tier--main),.in-short,.aside-plate,.standards,.terms .doc,.cmp{
   --ink:var(--paper-ink); --ink-2:var(--paper-ink-2); --rule:var(--paper-rule); color:var(--ink);
 }
 /* the focus ring is drawn on the paper inside these, so it switches to the action blue there (4.9:1);
    not on .tape or .btn--plain: their ring sits outside them, on the board */
-.plate,.creds,.panel,.prices,.faq details,.photo,.sheet-meta,.doc,.rev,.stp-art,.tier:not(.tier--main),.in-short,.aside-plate,.standards,.cmp{ --focus:var(--cat6); }
+.plate,.creds,.panel,.prices,.faq details,.photo,.sheet-meta,.doc,.stp-art,.tier:not(.tier--main),.in-short,.aside-plate,.standards,.cmp{ --focus:var(--cat6); }
 .tape--ink{ background:var(--black); color:var(--plate); box-shadow:0 0 0 1px rgba(233,228,218,.16), 0 3px 6px -2px rgba(13,11,8,.5); }
 .nav .login{ --ink:var(--board-ink); color:var(--ink); box-shadow:inset 0 0 0 2px rgba(233,228,218,.7); }
 .nav .login:hover{ background:var(--plate); color:var(--black); }
-.nav a[aria-current="page"]{ background:var(--orange); color:var(--black); box-shadow:0 1px 0 rgba(94,41,5,.35), 0 3px 6px -2px rgba(94,41,5,.35); }   /* the orange tape casts an orange-dark shadow */
+.nav a[aria-current="page"]{ background:var(--plate); color:var(--black); box-shadow:0 1px 0 rgba(94,41,5,.35), 0 3px 6px -2px rgba(94,41,5,.35); }   /* the orange tape casts an orange-dark shadow */
+/* the orange of the current tab is a tape laid over the paper one (::before), so moving between pages can peel it off one
+   tab and lay it on the next, from the side the page travels toward (site.js sets --wo) */
+.nav a.tape:not(.login){ position:relative; isolation:isolate; }
+.nav a.tape:not(.login)::before{ content:""; position:absolute; inset:0; z-index:-1; background:var(--orange); transform:scaleX(0); transform-origin:var(--wo, left) center;
+  transition:transform .42s var(--glide); pointer-events:none; }
+.nav a.tape[aria-current="page"]:not(.login)::before{ transform:none; }
 .top{ background-color:var(--ply-2); border-bottom-color:rgba(233,228,218,.1); box-shadow:0 8px 20px -14px rgba(13,11,8,.9); }
 ::selection{ background:var(--yellow); color:var(--black); }
 
@@ -1266,9 +1285,6 @@ body::after{ content:""; position:fixed; left:0; top:0; width:100%; height:100vh
 }
 /* house standards on a phone: one left edge for heading and text, the code as a sheet reference on the heading line */
 @media (max-width:560px){
-  .std-head{ flex-direction:row; flex-wrap:wrap; }
-  .std-title{ flex:1 1 100%; }
-  .std-meta{ flex:1 1 100%; }
   .pr{ grid-template-columns:2.1rem minmax(0,1fr) auto; grid-template-rows:auto auto; column-gap:.85rem; padding:1.05rem 1.1rem 1.15rem; }
   .pr-ic{ grid-column:1; grid-row:1 / span 2; width:2.1rem; height:2.1rem; }
   .pr h3{ grid-column:2; grid-row:1; align-self:center; margin:0 0 .3rem; }
