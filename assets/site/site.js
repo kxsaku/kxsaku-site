@@ -1305,7 +1305,7 @@
         onEnter(box, function () { started = true; it0 = performance.now(); }, "0px 0px -15% 0px");
         liveWhileVisible(isvg, function (ts, still) {
           if (still) { R1(ts, 0, true); return; }
-          if (started) R1(ts, it0);
+          if (started) R1(Math.max(ts, it0), it0);   // a frame's timestamp can predate the trigger: never run time backwards
         });
       });
       var cur = -1, t0 = {};
@@ -1326,7 +1326,7 @@
       var R = rigJobs(svg);
       liveWhileVisible(svg, function (ts, still) {
         if (still) { [0, 1, 2].forEach(function (k) { if (R[k]) R[k](ts, 0, true); }); return; }
-        if (R[cur]) R[cur](ts, t0[cur]);
+        if (R[cur]) R[cur](Math.max(ts, t0[cur]), t0[cur]);
       });
     });
 
