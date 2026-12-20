@@ -1,4 +1,5 @@
 -- 005_billing_invoices.sql (2026-12-20)
+-- APPLIED LIVE 2026-12-20 (as postgres).
 -- One-time work invoices (assessment, fix & deploy, hourly IT help), tracked automatically.
 -- Written by: admin-invoice-create / -mark-paid / -void / -sync and stripe-webhooks (service role).
 -- Read by: admins (portal), the client (own rows), and saku-texts through v_billing_flags (grant in 007,

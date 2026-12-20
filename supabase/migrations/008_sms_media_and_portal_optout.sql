@@ -1,4 +1,5 @@
 -- 008: portal opt-out source for sms_suppression + private MMS bucket (owner: saku-texts; applied by the kxsaku chat)
+-- APPLIED LIVE 2026-12-20 as supabase_admin.
 -- RUN AS supabase_admin (not postgres): storage.objects/buckets belong to supabase_storage_admin and
 -- postgres is not a superuser on this DB, so CREATE POLICY there fails as postgres.
 -- storage-api (v1.44.2) connects as supabase_storage_admin and SETs the JWT role; it reaches saku_texts*

@@ -1,4 +1,5 @@
 -- 007_sms_core.sql - Saku Texts core tables (owner: saku-texts service; reviewed/applied by the kxsaku chat)
+-- APPLIED LIVE 2026-12-20 as supabase_admin (inquiries and most public tables belong to supabase_admin; running as postgres fails with "must be owner of table inquiries").
 -- Plan: ~/texting-assistant/PLAN.md sections 3.7, 13.H, 14.1, 15, 17.
 -- Access model:
 --   * role saku_texts  = the saku-texts service (PostgREST JWT with role claim). INSERT/SELECT on sms_*,

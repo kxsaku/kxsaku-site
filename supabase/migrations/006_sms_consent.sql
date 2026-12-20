@@ -1,4 +1,5 @@
 -- 006_sms_consent.sql (2026-12-20)
+-- APPLIED LIVE 2026-12-20 as supabase_admin (inquiries and most public tables belong to supabase_admin; running as postgres fails with "must be owner of table inquiries").
 -- Text-message consent captured on the site (Policies Art. 20, Section 6.1(b)(c)).
 --   * inquiry form: optional checkbox, stored on the inquiry row by inquiry-otp after the code verifies
 --   * portal: account-setup checkbox + dashboard toggle, stored in text_consent_log by client-sms-consent
