@@ -243,36 +243,6 @@
   <a href="/contact/">Contact</a>
 </footer>
 
-<!-- Sign-in (shown by the page script when there is no admin session) -->
-<div class="overlay p-modal p-signin cc-login" id="loginOverlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
-  <div class="login-card p-auth__card cc-login__card">
-    <div class="p-auth__head cc-login__head">
-      <div>
-        <h2 class="login-title p-auth__title" id="loginTitle">Admin sign-in</h2>
-        <p class="login-sub p-auth__sub">Sign in with your admin account to open client chat.</p>
-      </div>
-      <button class="login-close p-iconbtn" id="loginCloseBtn" type="button" aria-label="Close and go back">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
-    </div>
-    <div class="p-auth__body">
-      <div class="p-field">
-        <label class="p-label" for="loginEmail">Email</label>
-        <input class="p-input" id="loginEmail" type="email" autocomplete="username" />
-      </div>
-      <div class="p-field">
-        <label class="p-label" for="loginPass">Password</label>
-        <input class="p-input" id="loginPass" type="password" autocomplete="current-password" />
-      </div>
-      <div class="login-err p-alert p-alert--error cc-login__err" id="loginErr" role="alert" style="display:none;"></div>
-      <div class="login-actions p-auth__foot">
-        <span class="p-hint cc-login__hint" id="loginHint"></span>
-        <button class="p-btn p-btn--primary" id="loginBtn" type="button">Sign in</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- Client status -->
 <div id="statusModal" class="origModal p-modal p-modal--sheet cc-modal" aria-hidden="true" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="statusTitle">
   <div class="origCard p-modal__card p-modal__card--wide">

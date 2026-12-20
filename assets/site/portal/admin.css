@@ -214,8 +214,8 @@
 @media (max-width:760px), (max-height:780px){ .iv-side{ position:static; } }
 /* Status, priority and Refresh reload the inquiry, and the script hides #content while it loads. Once an inquiry
    has been shown (#createdAt is filled), keep its space and dim it instead, so the page does not jump to the top
-   and the button just pressed keeps keyboard focus. A load error (#err shown) or the sign-in box still hides it. */
-body:not(:has(#loginOverlay[style*="flex"])) .iv #err[style*="none"] + #content[style*="none"]:has(#createdAt:not(:empty)){
+   and the button just pressed keeps keyboard focus. A load error (#err shown) still hides it. */
+.iv #err[style*="none"] + #content[style*="none"]:has(#createdAt:not(:empty)){
   display:block !important; opacity:.55; pointer-events:none; cursor:progress;
 }
 .iv-tiles{ grid-template-columns:repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
@@ -280,8 +280,6 @@ body:not(:has(#loginOverlay[style*="flex"])) .iv #err[style*="none"] + #content[
 /* phone pages: every small button still gets a 44px touch target, whatever the browser reports for its pointer */
 .adm--m .p-btn--sm,.cl--m .p-btn--sm,.iv--m .p-btn--sm{ min-height:var(--p-ctl); }
 
-/* client list phone page: no Log out button behind the sign-in box */
-body:has(#loginOverlay[style*="flex"]) .cl--m #logoutBtn{ display:none; }
 .iv-actions .iv-acterr{ margin:0; }
 
 /* ---------- motion and feedback (Dec 19 motion pass) ---------- */

@@ -192,35 +192,6 @@
   <a href="/contact/">Contact</a>
 </footer>
 
-<!-- Sign-in (shown by the page script when there is no admin session) -->
-<div class="p-modal p-signin adm-login" id="loginOverlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
-  <div class="p-auth__card adm-login__card">
-    <div class="p-auth__head adm-login__head">
-      <div>
-        <h2 class="p-auth__title" id="loginTitle">Admin sign-in</h2>
-      </div>
-      <a class="p-iconbtn" id="loginCloseBtn" href="/sns/" aria-label="Close and go to the public site">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </a>
-    </div>
-    <div class="p-auth__body">
-      <div class="p-field">
-        <label class="p-label" for="loginEmail">Email</label>
-        <input class="p-input" id="loginEmail" type="email" autocomplete="username">
-      </div>
-      <div class="p-field">
-        <label class="p-label" for="loginPass">Password</label>
-        <input class="p-input" id="loginPass" type="password" autocomplete="current-password">
-      </div>
-      <div class="p-alert p-alert--error adm-err" id="loginErr" role="alert" style="display:none;"></div>
-      <div class="p-auth__foot">
-        <span class="p-hint" id="loginHint"></span>
-        <button class="p-btn p-btn--primary" id="loginBtn" type="button">Sign in</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
 <script src="/assets/js/sns-inquiry-view-app.js"></script>
 <script src="/assets/js/mobile-nav.js"></script>

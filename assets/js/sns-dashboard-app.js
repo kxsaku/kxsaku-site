@@ -85,6 +85,10 @@ async function requireUser() {
     return null;
   }
 
+  // the admin account has no client dashboard: the one login page can land it here from an old link
+  const { data: prof } = await sb.from("user_profiles").select("is_admin").eq("user_id", user.id).maybeSingle();
+  if (prof?.is_admin === true) { window.location.replace("/sns-admin/"); return null; }
+
   if (who) { who.textContent = user.email; who.title = user.email; }
   return user;
 }

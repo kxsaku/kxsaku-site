@@ -14,7 +14,9 @@
     const telHref = (v) => "tel:" + String(v || "").replace(/[^+\d]/g, "");
 
     async function checkIsAdmin(userId) {
-      const { data } = await sb.from("user_profiles").select("is_admin").eq("user_id", userId).maybeSingle();
+      // true / false, or null when the check itself failed (offline, server error): then the page stays put and says so
+      const { data, error } = await sb.from("user_profiles").select("is_admin").eq("user_id", userId).maybeSingle();
+      if (error) return null;
       return data?.is_admin === true;
     }
 
@@ -35,13 +37,10 @@
     const sheetGrid = document.getElementById("sheetGrid");
     const copyJsonBtn = document.getElementById("copyJsonBtn");
 
-    const loginOverlay = document.getElementById("loginOverlay");
-    const loginBtn = document.getElementById("loginBtn");
-    const loginEmail = document.getElementById("loginEmail");
-    const loginPass = document.getElementById("loginPass");
-    const loginErr = document.getElementById("loginErr");
-    const loginHint = document.getElementById("loginHint");
-    const loginCloseBtn = document.getElementById("loginCloseBtn");
+    // One login page for clients and the admin: anyone not signed in as the admin goes there and comes back here
+    function toLogin(why){
+      location.replace("/sns-login/?next=" + encodeURIComponent(location.pathname + location.search) + (why ? "&why=" + why : ""));
+    }
 
     let allClients = [];
     let activeFilter = "all";
@@ -119,17 +118,8 @@
       return j;
     }
 
-    function lock(isLocked, hintMsg){
-      if (isLocked){
-        loginOverlay.style.display = "flex";
-        loginErr.style.display = "none";
-        loginErr.textContent = "";
-        loginHint.textContent = hintMsg || "";
-        document.getElementById("mainCard").style.display = "none";
-      } else {
-        loginOverlay.style.display = "none";
-        document.getElementById("mainCard").style.display = "block";
-      }
+    function lock(isLocked){
+      document.getElementById("mainCard").style.display = isLocked ? "none" : "block";
     }
 
     async function ensureAdminOrShowLogin(){
@@ -139,63 +129,34 @@
       if (!session){
         logoutBtn.style.display = "none";
         lock(true);
-        return;
+        toLogin();
+        return false;
       }
 
       whoami.textContent = `Signed in: ${session.user?.email || "—"}`;
       whoami.title = session.user?.email || "";
 
-      if (!(await checkIsAdmin(session.user.id))){
+      const admin = await checkIsAdmin(session.user.id);
+      if (admin === null){ showErr("Could not reach the server to check your account. Check your connection, then refresh the page."); return false; }
+      if (!admin){
         // a client's own session is left alone; they just cannot see this page
         whoami.textContent = "Not an admin account";
         logoutBtn.style.display = "none";
-        lock(true, "This account is not an admin. Sign in with your admin email.");
-        return;
+        lock(true);
+        toLogin("notadmin");
+        return false;
       }
       logoutBtn.style.display = "";
 
       lock(false);
-    }
-
-    async function login(){
-      loginErr.style.display = "none";
-      loginErr.textContent = "";
-
-      const email = (loginEmail.value || "").trim();
-      const pass = (loginPass.value || "").trim();
-      if (!email || !pass){
-        loginErr.style.display = "block";
-        loginErr.textContent = "Enter email and password.";
-        return;
-      }
-
-      loginBtn.disabled = true;
-      try{
-        const { error } = await sb.auth.signInWithPassword({ email, password: pass });
-        if (error) throw error;
-
-        await ensureAdminOrShowLogin();
-        if (loginOverlay.style.display === "none"){
-          await loadClients();
-          showOk("Signed in.");
-        }
-      }catch(e){
-        loginErr.style.display = "block";
-        loginErr.textContent = /invalid login credentials/i.test(e?.message || "") ? "That email and password don't match. Check them and try again." : await friendly(e, "Sign-in failed. Try again.");
-      }finally{
-        loginBtn.disabled = false;
-      }
+      return true;
     }
 
     async function logout(){
-      document.getElementById("closeMenu")?.click();   // the menu closes; the sign-in box takes over
+      document.getElementById("closeMenu")?.click();
       const { error } = await sb.auth.signOut();
       if (error) await sb.auth.signOut({ scope: "local" });   // offline: still end the session on this phone
-      whoami.textContent = "Not signed in";
-      logoutBtn.style.display = "none";
-      allClients = [];
-      render();
-      lock(true);
+      location.replace("/sns-login/");
     }
 
     // Refresh shows a spinner (its width held), then says Updated for a moment. The first load says nothing: a
@@ -453,20 +414,6 @@
 
     logoutBtn.addEventListener("click", logout);
 
-    loginBtn.addEventListener("click", login);
-    loginPass.addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
-    loginEmail.setAttribute("enterkeyhint", "next");
-    loginPass.setAttribute("enterkeyhint", "go");
-    loginEmail.addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
-
-    loginCloseBtn.addEventListener("click", () => { window.location.href = "/sns/"; });
-
     (async function init(){
-      await ensureAdminOrShowLogin();
-      const { data: sess } = await sb.auth.getSession();
-      if (sess?.session){
-        if (await checkIsAdmin(sess.session.user.id)){
-          await loadClients();
-        }
-      }
+      if (await ensureAdminOrShowLogin()) await loadClients();
     })();

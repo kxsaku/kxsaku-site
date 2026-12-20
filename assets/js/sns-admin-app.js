@@ -19,7 +19,9 @@ commonP.then(c => { if (c) { svcLabels = c.serviceLabels; if (allInquiries.lengt
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;   // same rule as the inquiry form
 
 async function checkIsAdmin(userId) {
-  const { data } = await sb.from("user_profiles").select("is_admin").eq("user_id", userId).maybeSingle();
+  // true / false, or null when the check itself failed (offline, server error): then the page stays put and says so
+  const { data, error } = await sb.from("user_profiles").select("is_admin").eq("user_id", userId).maybeSingle();
+  if (error) return null;
   return data?.is_admin === true;
 }
 
@@ -93,14 +95,12 @@ const errBox = document.getElementById("errBox");
 const okBox = document.getElementById("okBox");
 const whoami = document.getElementById("whoami");
 const logoutBtn = document.getElementById("logoutBtn");
-const loginCloseBtn = document.getElementById("loginCloseBtn");
 
-const loginOverlay = document.getElementById("loginOverlay");
-const loginBtn = document.getElementById("loginBtn");
-const loginEmail = document.getElementById("loginEmail");
-const loginPass = document.getElementById("loginPass");
-const loginErr = document.getElementById("loginErr");
-const loginHint = document.getElementById("loginHint");
+// One login page for clients and the admin (/sns-login/): anyone not signed in as the admin is sent there,
+// and comes back to this exact page after signing in
+function toLogin(why) {
+  location.replace("/sns-login/?next=" + encodeURIComponent(location.pathname + location.search) + (why ? "&why=" + why : ""));
+}
 
 const selectAll = document.getElementById("selectAll");
 const refreshBtn = document.getElementById("refreshBtn");
@@ -284,36 +284,6 @@ if (resetWorkOrdersBtn) {
   });
 }
 
-loginCloseBtn.addEventListener("click", () => {
-hideLogin();
-
-// Go back to the page you were on before clicking Admin (best UX)
-if (history.length > 1) history.back();
-else window.location.href = "/"; // fallback
-});
-
-
-
-function showLogin(msg) {
-// Hide the admin UI entirely (no blurred "leak" behind the modal)
-if (adminCard) adminCard.style.display = "none";
-
-loginOverlay.style.display = "flex";
-loginErr.style.display = "none";
-loginErr.textContent = "";
-loginHint.textContent = msg || "";
-
-// DO NOT prefill email
-loginEmail.value = "";
-loginPass.value = "";
-}
-
-function hideLogin() {
-  loginOverlay.style.display = "none";
-  loginErr.style.display = "none";
-  loginErr.textContent = "";
-  loginHint.textContent = "";
-}
 
 function sanitize(s) {
   return (s ?? "").toString().replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[m]));
@@ -360,23 +330,32 @@ function getSelectedIds() {
 }
 
 async function requireAdminSession() {
-  const { data: { user } } = await sb.auth.getUser();
+  const { data: { user }, error: userErr } = await sb.auth.getUser();
+
+  // offline or a server error is not "signed out": stay on the page instead of leaving for the login page
+  if (!user && userErr && !(userErr.name === "AuthSessionMissingError" || [400, 401, 403, 404].includes(userErr.status))) {
+    setLocked(false);
+    showErr("Could not reach the server to check your account. Check your connection, then refresh the page.");
+    return null;
+  }
 
   if (!user) {
     whoami.textContent = "Not signed in";
     logoutBtn.style.display = "none";
     setLocked(true);
-    showLogin("Sign in to load inquiries.");
+    toLogin();
     return null;
   }
 
-  if (!(await checkIsAdmin(user.id))) {
-    // A client who followed the footer's Admin login link: leave their own session alone
+  const admin = await checkIsAdmin(user.id);
+  if (admin === null) { setLocked(false); showErr("Could not reach the server to check your account. Check your connection, then refresh the page."); return null; }   // the message box is inside the page; the data stays behind the database rules
+  if (!admin) {
+    // A client account on an admin page: their own session is left alone; the login page says what happened
     whoami.textContent = "Not an admin account";
     whoami.title = user.email || "";
     logoutBtn.style.display = "none";
     setLocked(true);
-    if (loginOverlay.style.display !== "flex") showLogin("This account is not an admin. Sign in with your admin email.");
+    toLogin("notadmin");
     return null;
   }
 
@@ -384,7 +363,6 @@ async function requireAdminSession() {
   whoami.title = user.email;
   logoutBtn.style.display = "inline-flex";
   setLocked(false);
-  hideLogin();
   if (adminCard) adminCard.style.display = "block";
   return user;
 }
@@ -695,38 +673,9 @@ logoutBtn.addEventListener("click", async () => {
   const c = await commonP;  document.querySelector(".p-drawer.open .p-drawer__head .p-iconbtn")?.click();   // phone: close the menu first
 
   if (c) await c.signOutSafely(sb); else await sb.auth.signOut();
-  showOk("Signed out.");
-  await loadInquiries();
+  location.replace("/sns-login/");
 });
 
-let signingIn = false;
-async function doSignIn(){
-  if (signingIn) return;
-  loginErr.style.display = "none";
-  loginErr.textContent = "";
-  const email = loginEmail.value.trim();
-  const password = loginPass.value;
-  const fail = (m, el) => { loginErr.style.display = "block"; loginErr.textContent = m; if (el) el.focus(); };
-  if (!email || !password) return fail("Enter your email and password.", !email ? loginEmail : loginPass);
-
-  signingIn = true;
-  loginBtn.disabled = true;
-  try {
-    const { error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-    await loadInquiries();
-  } catch (e) {
-    fail(/invalid login credentials/i.test(e?.message || "") ? "That email and password don't match. Check them and try again." : await friendly(e, "Sign-in failed. Try again."));
-  } finally {
-    signingIn = false;
-    loginBtn.disabled = false;
-  }
-}
-// Enter in either field (the phone keyboard's Go key) signs in
-loginBtn.addEventListener("click", doSignIn);
-[loginEmail, loginPass].forEach(el => el.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); doSignIn(); } }));
-loginEmail.setAttribute("enterkeyhint", "next");
-loginPass.setAttribute("enterkeyhint", "go");
 
 // Important: This can fire during session restore. With nonce guard above, it won't duplicate rows.
 sb.auth.onAuthStateChange(() => { loadInquiries(); });

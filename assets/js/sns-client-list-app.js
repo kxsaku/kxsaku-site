@@ -8,7 +8,9 @@
     }
 
     async function checkIsAdmin(userId) {
-      const { data } = await sb.from("user_profiles").select("is_admin").eq("user_id", userId).maybeSingle();
+      // true / false, or null when the check itself failed (offline, server error): then the page stays put and says so
+      const { data, error } = await sb.from("user_profiles").select("is_admin").eq("user_id", userId).maybeSingle();
+      if (error) return null;
       return data?.is_admin === true;
     }
 
@@ -25,13 +27,10 @@
     const searchBox = document.getElementById("searchBox");
     const refreshBtn = document.getElementById("refreshBtn");
 
-    const loginOverlay = document.getElementById("loginOverlay");
-    const loginEmail = document.getElementById("loginEmail");
-    const loginPass  = document.getElementById("loginPass");
-    const loginBtn   = document.getElementById("loginBtn");
-    const loginErr   = document.getElementById("loginErr");
-    const loginHint  = document.getElementById("loginHint");
-    const loginCloseBtn = document.getElementById("loginCloseBtn");
+    // One login page for clients and the admin: anyone not signed in as the admin goes there and comes back here
+    function toLogin(why){
+      location.replace("/sns-login/?next=" + encodeURIComponent(location.pathname + location.search) + (why ? "&why=" + why : ""));
+    }
 
     const detailsModal = document.getElementById("detailsModal");
     const closeModalBtn = document.getElementById("closeModalBtn");
@@ -338,69 +337,22 @@
       const { data: sess } = await sb.auth.getSession();
       const s = sess?.session;
 
-      if (!s){ showLogin(); return; }
+      if (!s){ adminCard.style.display = "none"; toLogin(); return; }
 
-      if (!(await checkIsAdmin(s.user.id))){
-        whoami.textContent = `Forbidden: ${s.user?.email || "unknown"}`;
-        logoutBtn.style.display = "inline-flex";
-        logoutBtn.onclick = async () => { await sb.auth.signOut(); location.reload(); };
-        showErr("Forbidden. This page is admin-only.");
-        return;
-      }
+      const admin = await checkIsAdmin(s.user.id);
+      if (admin === null){ showErr("Could not reach the server to check your account. Check your connection, then refresh the page."); return; }
+      if (!admin){ adminCard.style.display = "none"; toLogin("notadmin"); return; }
 
       whoami.textContent = `Signed in: ${s.user.email}`;
       logoutBtn.style.display = "inline-flex";
-      logoutBtn.onclick = async () => { await sb.auth.signOut(); location.reload(); };
+      logoutBtn.onclick = async () => {
+        const { error } = await sb.auth.signOut();
+        if (error) await sb.auth.signOut({ scope: "local" });   // server unreachable: still end the session on this device
+        location.replace("/sns-login/");
+      };
 
       adminCard.style.display = "block";
       await loadClients(false);
     }
-
-    function showLogin(){
-      loginOverlay.style.display = "flex";
-      loginErr.style.display = "none";
-      loginHint.textContent = "";
-      adminCard.style.display = "none";
-      logoutBtn.style.display = "none";
-      whoami.textContent = "Not signed in";
-    }
-
-    function hideLogin(){ loginOverlay.style.display = "none"; }
-
-    loginCloseBtn.addEventListener("click", () => { location.href = "/sns/"; });
-
-    let signingIn = false;
-    async function doSignIn(){
-      if (signingIn) return;
-      loginErr.style.display = "none";
-      const email = normalize(loginEmail.value).toLowerCase();
-      const pass  = normalize(loginPass.value);
-      if (!email || !pass){
-        loginErr.style.display = "block";
-        loginErr.textContent = "Enter your email and password.";
-        (!email ? loginEmail : loginPass).focus();
-        return;
-      }
-      signingIn = true;
-      loginBtn.disabled = true;
-      loginHint.textContent = "Signing in…";
-      try{
-        const { error } = await sb.auth.signInWithPassword({ email, password: pass });
-        if (error) throw error;
-        hideLogin();
-        loginHint.textContent = "";
-        await ensureAdminOrShowLogin();
-      }catch(e){
-        loginHint.textContent = "";
-        loginErr.style.display = "block";
-        loginErr.textContent = /invalid login credentials/i.test(e?.message || "") ? "That email and password don't match. Check them and try again." : await friendly(e, "Sign-in failed. Try again.");
-      }finally{
-        signingIn = false;
-        loginBtn.disabled = false;
-      }
-    }
-    // Enter in either field signs in
-    loginBtn.addEventListener("click", doSignIn);
-    [loginEmail, loginPass].forEach(el => el.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); doSignIn(); } }));
 
     ensureAdminOrShowLogin();

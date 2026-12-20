@@ -15,7 +15,9 @@
     const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
     async function checkIsAdmin(userId) {
-      const { data } = await sb.from("user_profiles").select("is_admin").eq("user_id", userId).maybeSingle();
+      // true / false, or null when the check itself failed (offline, server error): then the page stays put and says so
+      const { data, error } = await sb.from("user_profiles").select("is_admin").eq("user_id", userId).maybeSingle();
+      if (error) return null;
       return data?.is_admin === true;
     }
 
@@ -24,23 +26,14 @@
     const errEl = document.getElementById("err");
     const content = document.getElementById("content");
 
-    const loginOverlay = document.getElementById("loginOverlay");
-    const loginBtn = document.getElementById("loginBtn");
-    const loginEmail = document.getElementById("loginEmail");
-    const loginPass = document.getElementById("loginPass");
-    const loginErr = document.getElementById("loginErr");
-    const loginHint = document.getElementById("loginHint");
 
     function showErr(msg) { errEl.style.display = "block"; errEl.textContent = msg; }
     function clearErr() { errEl.style.display = "none"; errEl.textContent = ""; }
 
-    function showLogin(msg) {
-      loginOverlay.style.display = "flex";
-      loginErr.style.display = "none";
-      loginErr.textContent = "";
-      loginHint.textContent = msg || "";
+    // One login page for clients and the admin: anyone not signed in as the admin goes there and comes back here
+    function toLogin(why) {
+      location.replace("/sns-login/?next=" + encodeURIComponent(location.pathname + location.search) + (why ? "&why=" + why : ""));
     }
-    function hideLogin() { loginOverlay.style.display = "none"; }
 
     function sanitize(s) {
       return (s ?? "").toString().replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[m]));
@@ -62,28 +55,37 @@
 
 
     async function requireAdminSession() {
-      const { data: { user } } = await sb.auth.getUser();
+      const { data: { user }, error: userErr } = await sb.auth.getUser();
+
+      // offline or a server error is not "signed out": stay on the page instead of leaving for the login page
+      if (!user && userErr && !(userErr.name === "AuthSessionMissingError" || [400, 401, 403, 404].includes(userErr.status))) {
+        showErr("Could not reach the server to check your account. Check your connection, then refresh the page.");
+        return null;
+      }
 
       if (!user) {
         whoami.textContent = "Not signed in";
         if (logoutBtn) logoutBtn.style.display = "none";
-        showLogin("Sign in to view this inquiry.");
+        content.style.display = "none";
+        toLogin();
         return null;
       }
 
-      if (!(await checkIsAdmin(user.id))) {
+      const admin = await checkIsAdmin(user.id);
+      if (admin === null) { showErr("Could not reach the server to check your account. Check your connection, then refresh the page."); return null; }
+      if (!admin) {
         // a client's own session is left alone; they just cannot see this page
         whoami.textContent = "Not an admin account";
         whoami.title = user.email || "";
         if (logoutBtn) logoutBtn.style.display = "none";
-        if (loginOverlay.style.display !== "flex") showLogin("This account is not an admin. Sign in with your admin email.");
+        content.style.display = "none";
+        toLogin("notadmin");
         return null;
       }
 
       whoami.textContent = "Signed in: " + user.email;
       whoami.title = user.email;
       if (logoutBtn) logoutBtn.style.display = "inline-flex";
-      hideLogin();
       return user;
     }
 
@@ -334,43 +336,13 @@ if (saveNotesBtn && notesBoxEl) {
 }
 
 
-    let signingIn = false;
-    async function doSignIn() {
-      if (signingIn) return;
-      loginErr.style.display = "none";
-      loginErr.textContent = "";
-      const email = loginEmail.value.trim();
-      const password = loginPass.value;
-      const fail = (m, el) => { loginErr.style.display = "block"; loginErr.textContent = m; if (el) el.focus(); };
-      if (!email || !password) return fail("Enter your email and password.", !email ? loginEmail : loginPass);
-      signingIn = true;
-      loginBtn.disabled = true;
-      try {
-        const { error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        await loadInquiry();
-      } catch (e) {
-        fail(/invalid login credentials/i.test(e?.message || "") ? "That email and password don't match. Check them and try again." : await friendly(e, "Sign-in failed. Try again."));
-      } finally {
-        signingIn = false;
-        loginBtn.disabled = false;
-      }
-    }
-    // Enter in either field (the phone keyboard's Go key) signs in
-    loginBtn.addEventListener("click", doSignIn);
-    [loginEmail, loginPass].forEach(el => el.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); doSignIn(); } }));
-    loginEmail.setAttribute("enterkeyhint", "next");
-    loginPass.setAttribute("enterkeyhint", "go");
 
-    // Log out: same as the inquiries list (sign out, then the page re-checks and shows the sign-in box)
+    // Log out: back to the login page
     if (logoutBtn) logoutBtn.addEventListener("click", async () => {
   document.querySelector(".p-drawer.open .p-drawer__head .p-iconbtn")?.click();   // phone: close the menu first
       const { error } = await sb.auth.signOut();
       if (error) await sb.auth.signOut({ scope: "local" });   // server unreachable: still end the session on this device
-      logoutBtn.style.display = "none";
-      whoami.textContent = "Not signed in";
-      content.style.display = "none";
-      showLogin("Signed out. Sign in to view this inquiry.");
+      location.replace("/sns-login/");
     });
 
     sb.auth.onAuthStateChange(() => { loadInquiry(); });

@@ -203,35 +203,6 @@
   <a href="/contact/">Contact</a>
 </footer>
 
-<!-- Sign-in (shown by the page script when there is no admin session) -->
-<div class="p-modal p-signin adm-login" id="loginOverlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
-  <div class="p-auth__card adm-login__card">
-    <div class="p-auth__head adm-login__head">
-      <div>
-        <h2 class="p-auth__title" id="loginTitle">Admin sign-in</h2>
-      </div>
-      <button class="p-iconbtn" id="loginCloseBtn" type="button" aria-label="Close and go back">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
-    </div>
-    <div class="p-auth__body">
-      <div class="p-field">
-        <label class="p-label" for="loginEmail">Email</label>
-        <input class="p-input" id="loginEmail" type="email" autocomplete="username">
-      </div>
-      <div class="p-field">
-        <label class="p-label" for="loginPass">Password</label>
-        <input class="p-input" id="loginPass" type="password" autocomplete="current-password">
-      </div>
-      <div class="p-alert p-alert--error adm-err" id="loginErr" role="alert" style="display:none;"></div>
-      <div class="p-auth__foot">
-        <span class="p-hint" id="loginHint"></span>
-        <button class="p-btn p-btn--primary" id="loginBtn" type="button">Sign in</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- Quick look (the page script fills it; hidden on the card layout, where every field is already shown) -->
 <div id="qlTooltip" class="adm-ql" role="tooltip"></div>
 

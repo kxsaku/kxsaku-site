@@ -233,10 +233,6 @@ body[data-mode="broadcast"] #clientSearch{ display:none !important; }
 .cc-pick-empty{ margin:0; padding:1rem; color:var(--paper-ink-2); }
 .cc-notes__list .cc-pick-empty{ font-size:.92rem; }
 
-/* sign-in overlay (the script shows it with style.display = "flex") */
-body:has(#loginOverlay[style*="flex"]) .p-top__actions{ visibility:hidden; }
-/* (the overlay itself is portal.css .p-signin) */
-.cc-login__err::before{ content:"Error: "; font-weight:800; }   /* in words, as on the other admin sign-ins */
 
 /* ---------- internal notes (swapped in for the chat) ---------- */
 .cc-notes__shell{ position:relative; display:grid; grid-template-columns:minmax(16rem, 21rem) minmax(0, 1fr); height:var(--cc-h); overflow:hidden; }

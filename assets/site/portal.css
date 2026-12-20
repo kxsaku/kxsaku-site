@@ -682,14 +682,6 @@ tr.is-flash > td,.p-kv > div.is-flash{ animation:p-flash 1.2s var(--glide) both;
 .p-auth__body{ padding:1.25rem 1.5rem 1.5rem; display:grid; gap:1rem; }
 .p-auth__foot{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; }
 .p-captcha{ min-height:65px; max-width:100%; min-width:0; overflow:hidden; }   /* the 300px widget: pages render it compact where it would not fit */
-/* sign-in over a page (.p-modal.p-signin around a .p-auth__card; the page script shows it with style.display = "flex") */
-.p-signin{ justify-content:center; align-items:center; background:rgba(22,21,20,.86); }
-.p-signin > .p-auth__card{ max-height:calc(100vh - 2rem); max-height:calc(100svh - 2rem); overflow:auto; animation:p-rise .18s var(--ease) both; }
-.p-signin .p-auth__head{ display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; padding-right:1rem; }
-.p-signin .p-auth__head .p-iconbtn{ margin-top:-.35rem; flex-shrink:0; }
-.p-signin .p-auth__foot .p-hint{ font-weight:600; }
-.p-signin .p-auth__foot .p-hint:empty{ display:none; }
-.p-signin .p-auth__foot .p-btn{ margin-left:auto; }
 
 /* ---------- chat ----------
    .p-chat holds a thread list (.p-threads) and a conversation (.p-convo). Messages: .p-msg with a role

@@ -46,11 +46,11 @@
   function friendly(err, fallback) {
     const m = String(err?.message || err || "");
     if (/use the Face ID Texts app/i.test(m)) return "Only the Face ID Texts app can do that.";
-    if (/admin only/i.test(m)) return "Admins only. Sign in again.";
+    if (/admin only/i.test(m)) return "Admins only. Log in again with the admin account.";
     if (/bad number/i.test(m)) return "That doesn't look like a mobile number.";
     if (/unknown thread/i.test(m)) return "That conversation no longer exists. Refresh.";
     if (/duplicate key/i.test(m)) return "That text was already sent.";
-    if (/JWT|token|session/i.test(m)) return "Your session ended. Sign in again on the Inquiries page.";
+    if (/JWT|token|session/i.test(m)) return "Your session ended. Refresh the page to log in again.";
     return fallback || "Something went wrong. Try again.";
   }
 
@@ -401,13 +401,12 @@
   async function start() {
     const { data: s } = await sb.auth.getSession();
     const user = s?.session?.user;
-    if (!user) {
-      gate.hidden = false;
-      gate.replaceChildren(document.createTextNode("Sign in first. "), Object.assign(el("a", null, "Go to the admin sign-in"), { href: "/sns-admin/" }));
-      return;
-    }
-    const { data: prof } = await sb.from("user_profiles").select("is_admin").eq("user_id", user.id).maybeSingle();
-    if (prof?.is_admin !== true) { gate.hidden = false; gate.textContent = "This page is for the admin account only."; return; }
+    // one login page for clients and the admin: come back here after signing in
+    const toLogin = (why) => location.replace("/sns-login/?next=" + encodeURIComponent(location.pathname + location.search) + (why ? "&why=" + why : ""));
+    if (!user) { toLogin(); return; }
+    const { data: prof, error: profErr } = await sb.from("user_profiles").select("is_admin").eq("user_id", user.id).maybeSingle();
+    if (profErr) { gate.hidden = false; gate.textContent = "Could not check your account. Refresh to try again."; return; }
+    if (prof?.is_admin !== true) { toLogin("notadmin"); return; }
     if (whoami) whoami.textContent = `Signed in: ${user.email || ""}`;
     if (logoutBtn) logoutBtn.style.display = "";
     card.hidden = false;
@@ -417,6 +416,10 @@
     if (want && threads.some((t) => t.id === want)) openThread(want);
     startRealtime();
   }
-  logoutBtn?.addEventListener("click", async () => { await sb.auth.signOut(); location.href = "/sns-admin/"; });
+  logoutBtn?.addEventListener("click", async () => {
+    const { error } = await sb.auth.signOut();
+    if (error) await sb.auth.signOut({ scope: "local" });   // server unreachable: still end the session on this device
+    location.replace("/sns-login/");
+  });
   start();
 })();

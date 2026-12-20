@@ -80,13 +80,16 @@
       if (!user) {
         who.textContent = "Not signed in";
         warn.style.display = "block";
-        warn.innerHTML = 'You are signed out. <a href="/sns-login/">Log in</a> to see your inquiry history.';
+        warn.innerHTML = 'You are signed out. <a href="/sns-login/?next=%2Fsns-inquiry-history%2F">Log in</a> to see your inquiry history.';
         if (logoutBtn) logoutBtn.style.display = "none";
         if (logoutBtnMenu) logoutBtnMenu.style.display = "none";
         if (whoMenuLine) whoMenuLine.hidden = true;
         // Do NOT bounce back to dashboard. Just stop here.
         return;
       }
+      // the admin account has no inquiry history of its own: its inquiries live in the admin portal
+      const { data: prof } = await sb.from("user_profiles").select("is_admin").eq("user_id", user.id).maybeSingle();
+      if (prof?.is_admin === true) { location.replace("/sns-admin/"); return; }
 
       who.textContent = user.email;
       who.title = user.email;
