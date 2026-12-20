@@ -382,6 +382,12 @@ function chatStartRealtime(){
     }, (payload) => {
       const m = payload.new;
       if (!m?.id) return;
+      if (isSealed(m.body)){
+        if (chatMessages.some(x => x.id === m.id)) return;
+        if (m.sender_role === "admin" && document.visibilityState === "visible" && shouldPlayIncomingSound(chatThreadId)) playTone("incoming");
+        chatSyncFromServer();
+        return;
+      }
 
       const msg = {
         id: m.id,
@@ -438,6 +444,7 @@ function chatStartRealtime(){
 
       const idx = chatMessages.findIndex(x => x.id === m.id);
       if (idx === -1) return;
+      if (isSealed(m.body)){ chatSyncFromServer(); return; }
 
       chatMessages[idx] = {
         ...chatMessages[idx],
@@ -823,6 +830,35 @@ chatBody.addEventListener("click", async (e) => {
     return;
   }
 });
+
+// Realtime rows carry the stored (encrypted) text; the history function returns it readable.
+function isSealed(t){ return typeof t === "string" && t.startsWith("enc:"); }
+let chatSyncTimer = null;
+function chatSyncFromServer(){
+  clearTimeout(chatSyncTimer);
+  chatSyncTimer = setTimeout(async () => {
+    try{
+      const j = await callFn("client-chat-history", { limit: 200 });
+      if (!Array.isArray(j?.messages)) return;
+      const wasNear = chatNearBottom();
+      const byId = new Map(j.messages.map(x => [x.id, x]));
+      let addedAdmin = false;
+      chatMessages = chatMessages.map(x => byId.has(x.id) ? { ...x, ...byId.get(x.id) } : x);
+      for (const x of j.messages){
+        if (!chatMessages.some(y => y.id === x.id)){ chatMessages.push(x); if (x.sender_role === "admin") addedAdmin = true; }
+      }
+      chatMessages.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+      chatRender();
+      if (wasNear){
+        requestAnimationFrame(() => { chatBody.scrollTop = chatBody.scrollHeight; });
+        if (addedAdmin) chatMarkRead();
+      } else if (addedAdmin){
+        chatNewCount++;
+        setUnread(true);
+      }
+    }catch(e){ console.error(e); }
+  }, 120);
+}
 
 async function chatLoadHistory(){
   chatState.textContent = "Loading…";

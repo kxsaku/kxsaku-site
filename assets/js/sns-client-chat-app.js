@@ -873,6 +873,28 @@ async function goHome(){
       `;
     }
 
+    // Realtime rows carry the stored (encrypted) text; the history function returns it readable.
+    function isSealed(t){ return typeof t === "string" && t.startsWith("enc:"); }
+    let syncTimer = null;
+    function syncFromServer(){
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(async () => {
+        if (!activeClient) return;
+        const thread = activeThreadId;
+        try{
+          const data = await callEdge("admin-chat-history", { user_id: activeClient.user_id, limit: 60 });
+          if (thread !== activeThreadId || !Array.isArray(data?.messages)) return;
+          const byId = new Map(data.messages.map(x => [x.id, x]));
+          const wasNear = (messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight) < 140;
+          messages = messages.map(x => byId.has(x.id) ? { ...x, ...byId.get(x.id) } : x);
+          for (const x of data.messages){ if (!messages.some(y => y.id === x.id)) messages.push(x); }
+          messages.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+          renderMessages({ preserveScroll: true });
+          if (wasNear){ requestAnimationFrame(() => { messagesEl.scrollTop = messagesEl.scrollHeight; }); } else { updateJump(); }
+        }catch(e){ console.error(e); }
+      }, 120);
+    }
+
     function startRealtime(){
       stopRealtime();
       if (!activeThreadId) return;
@@ -887,6 +909,13 @@ async function goHome(){
         }, (payload) => {
           const m = payload.new;
           if (!m?.id) return;
+          if (isSealed(m.body)){
+            if (messages.some(x => x.id === m.id)) return;
+            if (m.sender_role === "client") maybePlayIncoming(activeThreadId);
+            syncFromServer();
+            loadClientList({ quiet: true }).catch(() => {});
+            return;
+          }
 
           // normalize to your UI shape
           const msg = {
@@ -940,6 +969,7 @@ async function goHome(){
 
           const idx = messages.findIndex(x => x.id === m.id);
           if (idx === -1) return;
+          if (isSealed(m.body) || isSealed(m.original_body)){ syncFromServer(); return; }
 
           messages[idx] = {
             ...messages[idx],
@@ -1397,7 +1427,8 @@ ${(Array.isArray(m.attachments) && m.attachments.length > 1) ? `
         const data = await callEdge("admin-chat-send", payload);
         const msg = data?.message;
         if (msg){
-          messages.push(msg);
+          const at = messages.findIndex(x => x.id === msg.id);   // realtime may have added it first
+          if (at === -1) messages.push(msg); else messages[at] = { ...messages[at], ...msg };
           renderMessages();
           scrollToBottom(true);
           clearReply();
