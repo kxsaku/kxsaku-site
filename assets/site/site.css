@@ -184,7 +184,7 @@ ul,ol{ margin:0; padding:0; }
   .nav a::after,.top-row > .login::after{ content:""; position:absolute; inset:-8px -.2rem; }
   .nav .login{ margin-left:0; }
   .nav a:hover{ transform:none; }
-  /* "Client login" on the brand row (site.js moves it there when it fits beside the name) */
+  /* "Log in" on the brand row (site.js moves it there when it fits beside the name) */
   .top-row > .login{ position:relative; margin-left:auto; flex:0 0 auto; font-size:.875rem; padding:.55em .78em .5em; }
   .top-row > .login:active{ transform:translateY(1px); }
   /* the tape strip's own tap areas overlap the bottom 4px, so this one reaches up to the screen edge instead: 44px kept */

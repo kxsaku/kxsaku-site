@@ -2,7 +2,7 @@
    Loaded after /assets/site/site.css and /assets/site/portal.css; only page layout and the classes
    the page scripts write themselves (#msg, the password meter) live here. */
 
-/* ---------- client login ---------- */
+/* ---------- login (clients and the admin) ---------- */
 .au-auth{ min-height:min(calc(100vh - 4.25rem), 52rem); min-height:min(calc(100svh - 4.25rem), 52rem); padding-block:clamp(2rem, 6vw, 4.5rem); }
 .au-auth__inner{ width:min(27rem, 100%); display:grid; gap:1.1rem; }
 .au-auth .au-card{ width:100%; }

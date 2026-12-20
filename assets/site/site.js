@@ -443,7 +443,7 @@
     var login = nav && nav.querySelector(".login");
     // the header's height, for anchors and for the sticky bars that sit under it (--top-h in site.css)
     function setH() { doc.style.setProperty("--top-h", topEl.offsetHeight + "px"); }
-    // phones: "Client login" sits on the brand row, so a returning client never has to swipe the tab strip to find it.
+    // phones: "Log in" sits on the brand row, so a returning client never has to swipe the tab strip to find it.
     // Where it doesn't fit beside the name (very narrow screens) it stays at the end of the strip.
     var rowMq = window.matchMedia("(max-width: 819px)");
     function placeLogin() {
