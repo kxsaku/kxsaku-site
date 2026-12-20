@@ -1036,6 +1036,22 @@ html.lenis{ scroll-behavior:auto; }
 .tier--main .tier-best{ color:color-mix(in srgb, var(--rack-ink) 75%, transparent); }
 .tier--main .ticks{ border-top-color:color-mix(in srgb, var(--rack-ink) 18%, transparent); }
 @media (max-width:960px){ .tiers{ grid-template-columns:1fr; } .tier-best{ min-height:0; } }
+/* the hourly rate: one slim tag across the width of the three tiers */
+.rate{ display:grid; grid-template-columns:minmax(9rem, 1fr) auto minmax(0, 2.4fr) auto; align-items:center; column-gap:clamp(1.2rem, 3vw, 2.5rem); row-gap:.8rem;
+  margin-top:clamp(1rem, 2vw, 1.5rem); padding:clamp(1.2rem, 2.2vw, 1.6rem) clamp(1.4rem, 2.6vw, 2rem); background:var(--plate); border:1px solid rgba(23,19,14,.14);
+  box-shadow:0 18px 40px -28px rgba(41,31,15,.5); }
+.rate header{ display:grid; gap:.25rem; }
+.rate h3{ margin:0; font-size:1.25rem; }
+.rate .tier-price{ margin:0; font-size:clamp(2rem, 3.2vw, 2.8rem); }
+.rate .tier-fee{ margin:0 0 .3rem; }
+.rate .tier-best{ margin:0; min-height:0; }
+.rate .tier-best a{ color:inherit; text-decoration:underline; text-decoration-color:var(--orange); text-underline-offset:.18em; white-space:nowrap; }
+.rate .btn{ justify-self:end; }
+@media (max-width:960px){
+  .rate{ grid-template-columns:1fr auto; align-items:end; }
+  .rate-body{ grid-column:1 / -1; }
+  .rate .btn{ grid-column:1 / -1; justify-self:start; }
+}
 @media (prefers-reduced-motion:reduce){ .tier--main::before{ animation:none; } }
 
 /* answers open and close smoothly */
@@ -1155,12 +1171,12 @@ html.motion:not(.returning) .shot img{ animation:shot-in 1.8s var(--glide) both;
 .stp-art .tagw{ transform-box:fill-box; transform-origin:100% 50%; transform:scale(1.45); }
 
 /* ---------- paper: anything printed or taped onto the board reads dark-on-light ---------- */
-.tape,.btn--plain,.plate,.creds,.panel,.prices,.faq details,.photo,.sheet-meta,.doc,.stp-art,.tier:not(.tier--main),.in-short,.aside-plate,.standards,.terms .doc,.cmp{
+.tape,.btn--plain,.plate,.creds,.panel,.prices,.faq details,.photo,.sheet-meta,.doc,.stp-art,.tier:not(.tier--main),.rate,.in-short,.aside-plate,.standards,.terms .doc,.cmp{
   --ink:var(--paper-ink); --ink-2:var(--paper-ink-2); --rule:var(--paper-rule); color:var(--ink);
 }
 /* the focus ring is drawn on the paper inside these, so it switches to the action blue there (4.9:1);
    not on .tape or .btn--plain: their ring sits outside them, on the board */
-.plate,.creds,.panel,.prices,.faq details,.photo,.sheet-meta,.doc,.stp-art,.tier:not(.tier--main),.in-short,.aside-plate,.standards,.cmp{ --focus:var(--cat6); }
+.plate,.creds,.panel,.prices,.faq details,.photo,.sheet-meta,.doc,.stp-art,.tier:not(.tier--main),.rate,.in-short,.aside-plate,.standards,.cmp{ --focus:var(--cat6); }
 .tape--ink{ background:var(--black); color:var(--plate); box-shadow:0 0 0 1px rgba(233,228,218,.16), 0 3px 6px -2px rgba(13,11,8,.5); }
 .nav .login{ --ink:var(--board-ink); color:var(--ink); box-shadow:inset 0 0 0 2px rgba(233,228,218,.7); }
 .nav .login:hover{ background:var(--plate); color:var(--black); }
