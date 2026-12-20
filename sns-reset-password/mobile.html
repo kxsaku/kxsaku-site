@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en" class="p-portal">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reset password | Saku Network Solutions</title>
+<meta name="description" content="Choose a new password for your Saku Network Solutions account.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.kxsaku.com wss://api.kxsaku.com https://*.supabase.co wss://*.supabase.co https://api.stripe.com; img-src 'self' data: blob: https://api.kxsaku.com https://*.supabase.co; font-src 'self'; frame-src https://js.stripe.com https://challenges.cloudflare.com;" />
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1e1d1c">
+<meta name="color-scheme" content="light only">
+<meta name="darkreader-lock">
+<script src="/assets/js/sns-reset-early.js"></script>
+<!-- Cloudflare Turnstile CAPTCHA -->
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/site/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Saku Network">
+<link rel="preload" href="/assets/site/fonts/overpass-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+<!-- no unstyled flash: the body stays hidden until site.css shows it; if site.css never arrives it shows after 3 s
+     (the page CSP blocks the onerror fallback the public pages use) -->
+<style>html{background:#1e1d1c}body{visibility:hidden;animation:nocss 0s 3s forwards}@keyframes nocss{to{visibility:visible}}</style>
+<link rel="stylesheet" href="/assets/site/site.css">
+<link rel="stylesheet" href="/assets/site/portal.css">
+<link rel="stylesheet" href="/assets/site/portal/auth.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="/home/" aria-label="Saku Network Solutions, home">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round">
+  <rect x="2.5" y="2.5" width="35" height="35" rx="3.4"/>
+  <path d="M19.54 18.33L21.78 12.68M16.73 19.27L13.33 17.17M20.94 19.98L26.52 18.75M17.16 22.18L12.76 27.1M20.14 22.26L24.51 27.68"/>
+  <circle cx="18.69" cy="20.47" r="2.3"/><circle cx="22.63" cy="10.54" r="2.3"/><circle cx="11.37" cy="15.97" r="2.3"/><circle cx="28.77" cy="18.26" r="2.3"/><circle cx="11.23" cy="28.81" r="2.3"/><circle cx="25.96" cy="29.47" r="2.3"/>
+</svg>
+      <span class="brand-name">Saku Network Solutions<small>Business network setup and support</small></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a class="tape" href="/home/">Home</a>
+      <a class="tape" href="/sns/">Services</a>
+      <a class="tape" href="/credibility/">Credibility</a>
+      <a class="tape" href="/resources/">Resources</a>
+      <a class="tape" href="/contact/">Contact</a>
+      <a class="tape login" href="/sns-login/">Log in</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="p-auth au-auth">
+  <div class="au-auth__inner">
+    <div class="p-auth__card au-card">
+      <div class="p-auth__head">
+        <h1 class="p-auth__title" id="rpTitle">Reset your password</h1>
+        <p class="p-auth__sub" id="rpSub">Enter the email you log in with. We will email you a link to choose a new password.</p>
+      </div>
+
+      <!-- step 1: ask for a reset link -->
+      <form class="p-auth__body" id="askForm" novalidate>
+        <div id="msg" class="msg" role="alert"></div>
+
+        <div class="p-field">
+          <label class="p-label" for="email">Email</label>
+          <input class="p-input" id="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="send" required placeholder="you@company.com" />
+        </div>
+
+        <!-- Cloudflare Turnstile CAPTCHA -->
+        <div class="p-captcha au-captcha">
+          <div class="cf-turnstile" data-sitekey="0x4AAAAAAC1o4UuVJmbO1jR2" data-theme="light" data-callback="onTurnstileSuccess" data-expired-callback="onTurnstileExpired"></div>
+          <script src="/assets/js/sns-turnstile-size.js"></script>
+        </div>
+
+        <div class="p-auth__foot au-foot">
+          <a class="au-link" href="/sns-login/">Back to log in</a>
+          <button id="askBtn" class="p-btn p-btn--primary p-btn--async" type="submit">Email me a link</button>
+        </div>
+      </form>
+
+      <!-- step 2a: the emailed link opens this page with a one-time code in the address; it is used only when the person
+           presses Continue, so a mail scanner that opens links cannot use it up first -->
+      <form class="p-auth__body" id="goForm" novalidate hidden>
+        <div id="msg3" class="msg" role="alert"></div>
+        <div class="p-auth__foot au-foot">
+          <a class="au-link" href="/sns-login/">Back to log in</a>
+          <button id="goBtn" class="p-btn p-btn--primary p-btn--async" type="submit">Continue</button>
+        </div>
+      </form>
+
+      <!-- step 2b: signed in through the link: choose the new password -->
+      <form class="p-auth__body" id="newForm" novalidate hidden>
+        <div id="msg2" class="msg" role="alert"></div>
+
+        <div class="p-field">
+          <label class="p-label" for="acct">Email</label>
+          <input class="p-input" id="acct" type="email" autocomplete="username" readonly />
+        </div>
+
+        <div class="p-field">
+          <label class="p-label" for="pw">New password</label>
+          <input class="p-input" id="pw" type="password" autocomplete="new-password" aria-describedby="meterText pwRules" required />
+          <div class="meterWrap" aria-hidden="true">
+            <div class="meterBar"><div id="meterFill" class="meterFill"></div></div>
+          </div>
+          <div id="meterText" class="hint">Strength: none yet</div>
+          <ul class="au-rules" id="pwRules">
+            <li data-rule="lenOk">7 to 30 characters<span class="p-sr"> (not met)</span></li>
+            <li data-rule="upperOk">One uppercase letter<span class="p-sr"> (not met)</span></li>
+            <li data-rule="numOk">One number<span class="p-sr"> (not met)</span></li>
+            <li data-rule="specialOk">One of !@#$%^&amp;*()<span class="p-sr"> (not met)</span></li>
+            <li data-rule="allowedOk">Only letters, numbers and those symbols<span class="p-sr"> (not met)</span></li>
+          </ul>
+        </div>
+
+        <div class="p-field">
+          <label class="p-label" for="pw2">Confirm new password</label>
+          <input class="p-input" id="pw2" type="password" autocomplete="new-password" aria-describedby="pwMatch" enterkeyhint="done" required />
+          <p class="au-match" id="pwMatch" aria-live="polite"></p>
+        </div>
+
+        <div class="p-auth__foot au-foot">
+          <a class="au-link" href="/sns-login/" id="notNow">Not now</a>
+          <button id="newBtn" class="p-btn p-btn--primary p-btn--async" type="submit">Save new password</button>
+        </div>
+      </form>
+    </div>
+    <p class="au-after">Not a client yet? <a href="/sns-inquiry/">Start an inquiry</a>.</p>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <strong>Saku Network Solutions</strong>
+      <nav aria-label="Footer">
+        <a href="/sns-inquiry/">Start an inquiry</a>
+        <a href="/sns/">Services</a>
+        <a href="/credibility/">Credibility</a>
+        <a href="/resources/">Terms</a>
+        <a href="/resources/policies/">Policies</a>
+        <a href="/resources/policies/#sms">SMS terms</a>
+        <a href="/contact/">Contact</a>
+        <a href="/sns-login/">Log in</a>
+        <a class="admin" href="#" id="viewDesktop">View desktop site</a>
+      </nav>
+    </div>
+  </div>
+  <div class="wrap colophon">
+    <p class="colophon-copy"><span class="cpy">&copy;</span> 2026 Saku Network Solutions</p>
+    <dl class="colophon-meta" aria-label="Page revision"><div><dt>Sheet</dt><dd>Reset password</dd></div><div><dt>Revised</dt><dd>2026-12-20</dd></div></dl>
+  </div>
+  <div class="wordmark" aria-hidden="true"><span>Saku</span></div>
+</footer>
+
+<!-- the "View desktop site" footer link -->
+<script src="/assets/js/desktop-toggle.js"></script>
+<script src="/vendor/supabase-js.min.js" integrity="sha384-0VpB0wAYDdhWCEv3+IjT0Z9Kgpvszkf70RFX3ro7l4QR5nywxsMaOpmvZKsfRF8I" crossorigin="anonymous"></script>
+<script type="module" src="/assets/js/sns-reset-password-app.js"></script>
+<script src="/assets/site/site.js"></script>
+</body>
+</html>

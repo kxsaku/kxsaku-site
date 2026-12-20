@@ -41,6 +41,11 @@ if (pwToggle) pwToggle.addEventListener("click", () => {
   pwToggle.textContent = show ? "Hide" : "Show";
   pwToggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
 });
+// "Forgot password?": the reset page fills in the email already typed here (sessionStorage, never the address)
+const forgotLink = document.getElementById("forgotLink");
+if (forgotLink) forgotLink.addEventListener("click", () => {
+  try { const v = emailEl.value.trim(); if (v) sessionStorage.setItem("sns-reset-email", v); else sessionStorage.removeItem("sns-reset-email"); } catch {}
+});
 function hidePassword(){
   if (passEl.type === "password") return;
   passEl.type = "password";   // a password manager offers to save only from a password field

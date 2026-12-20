@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light only"><title>Reset your password</title></head>
+<!-- Password-reset email for the auth server (GoTrue GOTRUE_MAILER_TEMPLATES_RECOVERY points here).
+     The button goes to the site with a one-time code; the code is used only when the person presses Continue there,
+     so a mail scanner that opens links cannot use it up. Go template fields: .SiteURL, .TokenHash. -->
+<body style="margin:0;padding:0;background:#ebe6de;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ebe6de;padding:32px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#f7f4ef;border:1px solid #cfc7bb;border-radius:4px;">
+        <tr><td style="padding:22px 28px;border-bottom:1px solid #cfc7bb;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;color:#1e1d1c;">Saku Network Solutions</td></tr>
+        <tr><td style="padding:26px 28px 8px;font-family:Arial,Helvetica,sans-serif;color:#1e1d1c;">
+          <h1 style="margin:0 0 12px;font-size:22px;line-height:1.25;">Reset your password</h1>
+          <p style="margin:0 0 20px;font-size:15px;line-height:1.55;color:#3a3733;">Someone asked to reset the password for the account that uses this email. If that was you, open the link below and choose a new password.</p>
+          <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-radius:3px;background:#1f5bd6;">
+            <a href="{{ .SiteURL }}/sns-reset-password/?token_hash={{ .TokenHash }}&amp;type=recovery" style="display:inline-block;padding:12px 22px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">Choose a new password</a>
+          </td></tr></table>
+          <p style="margin:20px 0 0;font-size:13px;line-height:1.55;color:#5a5650;">The link works once. If you did not ask for this, you can ignore this email: your password stays the same.</p>
+        </td></tr>
+        <tr><td style="padding:18px 28px 22px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#77726a;">Saku Network Solutions &middot; <a href="{{ .SiteURL }}" style="color:#77726a;">kxsaku.com</a></td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

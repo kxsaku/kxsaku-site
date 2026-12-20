@@ -14,5 +14,6 @@ Disallow: /sns-subscribe-success/
 Disallow: /sns-subscribe-cancel/
 Disallow: /sns-inquiry-success/
 Disallow: /sns-login/
+Disallow: /sns-reset-password/
 
 Sitemap: https://kxsaku.com/sitemap.xml

@@ -89,6 +89,12 @@ html.au-is-dead .au-invite__wrap{ grid-template-columns:minmax(0, 44rem); }
 .msg.ok{ background:var(--p-ok-bg); border-color:var(--p-ok-line); }
 .msg.is-note{ background:var(--p-info-bg); border-color:var(--p-info-line); }   /* login: a fact, not a mistake (a client account on an admin page) */
 .msg:empty{ display:none !important; }
+/* login: "Forgot password?" under the password field (reset page: the form for the step not in use stays hidden) */
+.au-forgot{ justify-self:start; font-size:.9rem; }
+.p-auth__body[hidden]{ display:none !important; }
+/* reset page before its script runs (sns-reset-early.js): start on the step the link asks for */
+html.rp-go #askForm,html.rp-link #askForm{ display:none !important; }
+html.rp-go #goForm{ display:grid !important; }
 
 /* ---------- touch screens: 44px hit areas for the page's own links (portal.css covers the shared header and footer) ---------- */
 @media (pointer:coarse){
