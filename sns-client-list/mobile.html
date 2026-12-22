@@ -192,6 +192,26 @@
         </div>
         <p class="p-hint">Labour is $75/h, billed in 15-minute blocks with a 1-hour minimum: 80 minutes bills as 1.5 h, $112.50.</p>
       </fieldset>
+      <fieldset class="p-fieldset bill-tax" id="billTax" hidden>
+        <legend class="p-label">Where the client gets the parts</legend>
+        <p class="p-hint">Parts carry California sales tax at the rate for this place. Labour and fees are not taxed.</p>
+        <label class="p-check"><input type="radio" name="billPlace" value="job" checked> Delivered or installed at an address</label>
+        <label class="p-check"><input type="radio" name="billPlace" value="pickup"> The client picks them up from me</label>
+        <div class="p-fields" id="billAddr">
+          <div class="p-field p-field--full">
+            <label class="p-label" for="billLine1">Street address</label>
+            <input class="p-input" id="billLine1" maxlength="120" autocomplete="off" />
+          </div>
+          <div class="p-field">
+            <label class="p-label" for="billCity">City</label>
+            <input class="p-input" id="billCity" maxlength="60" autocomplete="off" />
+          </div>
+          <div class="p-field">
+            <label class="p-label" for="billZip">ZIP code</label>
+            <input class="p-input" id="billZip" inputmode="numeric" maxlength="10" autocomplete="off" />
+          </div>
+        </div>
+      </fieldset>
     </div>
     <div class="p-modal__body" id="billStepConfirm" hidden>
       <p class="bill-confirm" id="billConfirmText"></p>

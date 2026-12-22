@@ -18,6 +18,9 @@
   const actModal = $("billActModal"), actForm = $("billActForm");
   if (!panel || !modal || !actModal) return;
 
+  const taxEl = $("billTax"), addrEl = $("billAddr");
+  const pickup = () => form.querySelector('input[name="billPlace"]:checked')?.value === "pickup";
+
   const RATE = 7500;   // cents per hour
   const esc = (s) => String(s ?? "").replace(/[&<>"'`]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;", "`": "&#96;" }[c]));
   const usd = (c) => `$${(Number(c || 0) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -73,6 +76,8 @@
   let target = null;      // { user_id, email, business, name } or null = someone without an account
   let jobId = "";
   let lineSeq = 0;
+  let taxed = null;       // { tax_cents, total_cents, tax } shown on the confirm step, or null (no parts)
+  let opened = 0;         // counts dialog openings: an answer that arrives for an earlier one is dropped
 
   function newJobId() {
     const r = new Uint8Array(6); crypto.getRandomValues(r);
@@ -125,11 +130,15 @@
       amt.textContent = l.kind === "labour" && l.minutes ? `${l.hours} h, ${usd(l.cents)}` : usd(l.cents);
     }
     const total = ls.reduce((s, l) => s + l.cents, 0);
-    totalEl.textContent = `Total ${usd(total)}`;
+    const taxed = ls.some((l) => l.kind === "parts");
+    taxEl.hidden = !taxed;
+    addrEl.hidden = pickup();
+    totalEl.textContent = `Total ${usd(total)}${taxed ? " + sales tax on parts" : ""}`;
     return { ls, total };
   }
 
   linesEl.addEventListener("input", refreshTotal);
+  taxEl.addEventListener("change", refreshTotal);
   linesEl.addEventListener("click", (e) => {
     const rm = e.target.closest("[data-rm]");
     if (!rm) return;
@@ -156,6 +165,8 @@
 
   async function openBill(userId) {
     target = null;
+    taxed = null;
+    const mine = ++opened;
     jobId = newJobId();
     lineSeq = 0;
     form.reset();
@@ -169,6 +180,7 @@
     openDlg(modal, userId ? $("billDesc") : $("billEmail"));
     if (userId) {
       const { data, error } = await sb.from("client_profiles").select("user_id,email,business_name,contact_name").eq("user_id", userId).maybeSingle();
+      if (mine !== opened) return;
       if (error || !data) { $("billWho").textContent = "Could not load this client."; return; }
       target = { user_id: data.user_id, email: data.email || "", business: data.business_name || "", name: data.contact_name || "" };
       $("billWho").textContent = `${target.business || "No business name"} (${target.email || "no email"})`;
@@ -181,7 +193,7 @@
     if (b && b.getAttribute("data-bill")) { e.preventDefault(); openBill(b.getAttribute("data-bill")); }
   });
   $("billNewBtn").addEventListener("click", () => openBill(null));
-  backBtn.addEventListener("click", () => { showStep(false); $("billDesc").focus(); });
+  backBtn.addEventListener("click", () => { showStep(false); refreshTotal(); $("billDesc").focus(); });
 
   function validate() {
     const { ls, total } = refreshTotal();
@@ -203,7 +215,61 @@
       if (l.kind !== "labour" && !l.cents) return { err: "Enter an amount like 45.99.", el: l.row.querySelector('[data-f="amount"]') };
     }
     if (total > 2000000) return { err: "That total is over $20,000. Split it or check the amounts." };
-    return { ls, total, desc, email, business };
+    const place = {};
+    if (ls.some((l) => l.kind === "parts")) {
+      if (pickup()) place.pickup = true;
+      else {
+        const line1 = $("billLine1").value.trim(), city = $("billCity").value.trim(), zip = $("billZip").value.trim();
+        if (!/^\d+\S*\s+\S/.test(line1)) return { err: "Enter the house number and street where the parts go.", el: $("billLine1") };
+        if (!city) return { err: "Enter the city where the parts go.", el: $("billCity") };
+        if (!/^\d{5}(-\d{4})?$/.test(zip)) return { err: "Enter a 5-digit ZIP code.", el: $("billZip") };
+        place.job_address = { line1, city, zip };
+      }
+    }
+    return { ls, total, desc, email, business, place };
+  }
+  const payloadLines = (ls) => ls.map((l) => l.kind === "labour"
+    ? { kind: "labour", minutes: l.minutes, description: l.desc }
+    : { kind: l.kind, amount_cents: l.cents, description: l.desc });
+
+  // Works out the sales tax on the server (nothing is created), then shows exactly what will be sent.
+  async function review(v, note) {
+    taxed = null;
+    showStep(false);   // back to the first step until there is a fresh tax figure to confirm
+    if (v.place.pickup || v.place.job_address) {
+      const mine = opened;
+      btnState(goBtn, "busy");
+      msgEl.textContent = "";
+      try {
+        const r = await callEdge("admin-invoice-create", { preview: true, lines: payloadLines(v.ls), ...v.place });
+        if (mine !== opened || !modal.classList.contains("open")) return;
+        taxed = r;
+      } catch (err) {
+        if (mine === opened) msgEl.textContent = err?.message || "The sales tax could not be worked out. Try again.";
+        return;
+      } finally {
+        if (mine === opened) btnState(goBtn, "idle");
+      }
+      // changed while the tax was being worked out: review again rather than show an old total
+      const now = validate();
+      if (now.err || JSON.stringify([payloadLines(now.ls), now.place]) !== JSON.stringify([payloadLines(v.ls), v.place])) {
+        taxed = null;
+        msgEl.textContent = "The bill changed while the tax was being worked out. Review it again.";
+        return;
+      }
+      v = now;
+    }
+    const total = taxed ? taxed.total_cents : v.total;
+    $("billConfirmText").textContent = `Email a ${usd(total)} invoice for "${v.desc}" to ${v.email} (${v.business})?`;
+    const rows = v.ls.map((l) => [l.kind === "labour"
+      ? `Labour${l.desc ? `: ${l.desc}` : ""} (${l.minutes} min, billed ${l.hours} h)`
+      : `${l.kind === "parts" ? "Parts" : "Fee"}: ${l.desc}`, l.cents]);
+    if (taxed) rows.push([`Sales tax on parts (${taxed.tax.percent}%, ${taxed.tax.jurisdiction})`, taxed.tax_cents]);
+    $("billConfirmLines").innerHTML = rows.map(([what, c]) => `<li><span>${esc(what)}</span><span>${usd(c)}</span></li>`).join("");
+    showStep(true);
+    totalEl.textContent = `Total ${usd(total)}`;
+    if (note) msgEl.textContent = note;
+    goBtn.focus();
   }
 
   form.addEventListener("submit", async (e) => {
@@ -212,25 +278,22 @@
     if (v.err) { msgEl.textContent = v.err; if (v.el) v.el.focus(); return; }
 
     if (stepConfirm.hidden) {
-      $("billConfirmText").textContent = `Email a ${usd(v.total)} invoice for "${v.desc}" to ${v.email} (${v.business})?`;
-      $("billConfirmLines").innerHTML = v.ls.map((l) => `<li><span>${esc(l.kind === "labour"
-        ? `Labour${l.desc ? `: ${l.desc}` : ""} (${l.minutes} min, billed ${l.hours} h)`
-        : `${l.kind === "parts" ? "Parts" : "Fee"}: ${l.desc}`)}</span><span>${usd(l.cents)}</span></li>`).join("");
-      showStep(true);
-      goBtn.focus();
+      await review(v);
       return;
     }
 
+    if ((v.place.pickup || v.place.job_address) && !taxed) { await review(v); return; }   // never send parts without a confirmed tax
+    totalEl.textContent = `Total ${usd(taxed ? taxed.total_cents : v.total)}`;   // validate() rewrote it without the tax
     btnState(goBtn, "busy");
     msgEl.textContent = "";
     try {
       const payload = {
         job_id: jobId,
         description: v.desc,
-        lines: v.ls.map((l) => l.kind === "labour"
-          ? { kind: "labour", minutes: l.minutes, description: l.desc }
-          : { kind: l.kind, amount_cents: l.cents, description: l.desc }),
+        lines: payloadLines(v.ls),
+        ...v.place,
       };
+      if (taxed) payload.expected_tax_cents = taxed.tax_cents;   // the server refuses if the tax is no longer what was shown
       if (target) payload.user_id = target.user_id;
       else { payload.email = v.email; payload.business_name = v.business; }
       const r = await callEdge("admin-invoice-create", payload);
@@ -240,6 +303,7 @@
       loadInvoices();
     } catch (err) {
       btnState(goBtn, "idle");
+      if (err?.message === "tax_changed") { await review(v, "The sales tax changed since you reviewed it. Nothing was sent; check the new total."); return; }
       msgEl.textContent = err?.message || "The invoice was not sent. Try again.";
     }
   });

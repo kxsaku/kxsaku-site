@@ -364,6 +364,7 @@ body:has(.iv #err[style*="none"] + #content[style*="none"]) > .p-foot{ visibilit
 .bill-line__kind{ align-self:center; font-weight:800; font-size:.9rem; }
 .bill-line__amt{ align-self:center; text-align:right; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .bill-addrow{ gap:.4rem; flex-wrap:wrap; }
+.bill-tax .p-fields{ margin-top:.5rem; }
 @media (max-width:640px){
   .bill-line{ grid-template-columns:minmax(0, 1fr) auto; }
   .bill-line__kind{ grid-column:1; }
