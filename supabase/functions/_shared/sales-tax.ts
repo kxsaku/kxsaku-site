@@ -56,7 +56,10 @@ export async function lookupRate(a: JobAddress): Promise<TaxRate> {
   // deno-lint-ignore no-explicit-any
   let d: any, status = 0;
   try {
-    const q = new URLSearchParams({ address: a.line1, city: a.city, zip: a.zip.slice(0, 5) });
+    // The service's input check rejects any address with a space followed by "ox" (every Oxnard St address: "Invalid value: ' Ox'").
+    // With a comma there it accepts and matches the same address; the checks below still decide whether it is the right one.
+    const line1 = a.line1.replace(/,?\s+(?=ox)/gi, ", ");
+    const q = new URLSearchParams({ address: line1, city: a.city, zip: a.zip.slice(0, 5) });
     const res = await fetch(`${LOOKUP}?${q}`, { signal: AbortSignal.timeout(10_000) });
     status = res.status;
     d = await res.json();
